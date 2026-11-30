@@ -5903,5 +5903,30 @@
       "src": "url('./LiberationSerif-Bold.ttf') format('truetype')",
       "unicode-range": "U+0020"
     }
+  ],
+  "IBM Plex Mono": [
+    {
+      "font-display": "block",
+      "font-family": "'IBM Plex Mono'",
+      "font-style": "normal",
+      "font-weight": "normal",
+      "src": "url('./IBMPlexMono-Regular.ttf') format('truetype')"
+    },
+    {
+      "font-display": "block",
+      "font-family": "'IBM Plex Mono'",
+      "font-style": "normal",
+      "font-weight": "bold",
+      "src": "url('./IBMPlexMono-Bold.ttf') format('truetype')"
+    }
+  ],
+  "Monaspace Neon": [
+    {
+      "font-display": "block",
+      "font-family": "'Monaspace Neon'",
+      "font-style": "normal",
+      "font-weight": "200 800",
+      "src": "url('./MonaspaceNeon-VF.ttf') format('truetype-variations')"
+    }
   ]
 }
