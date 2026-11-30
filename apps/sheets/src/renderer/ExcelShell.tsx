@@ -2956,7 +2956,7 @@ function Ribbon({
   /// 当前活动格（0 基行列），冻结⌄ 的动态标签（冻结至第 N 行 M 列）取自它
   readonly activeCell: { readonly row: number; readonly column: number }
 }): React.JSX.Element {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   // WPS 全带降级：一个带级 stage 驱动全部组（0 平铺→1 一列两行→2 一列三行
   // →3 分组名钮平铺→4 单个分组钮），RibbonGroup 消费上下文各按档渲染
   const ribbonRef = useRef<HTMLDivElement>(null)
@@ -5024,7 +5024,7 @@ function Ribbon({
   const fontSizes = [9, 10, 11, 12, 14, 16, 18, 22, 26]
   const echoFamily = selectionFormat?.fontFamily ?? 'Aptos'
   const echoSize = selectionFormat?.fontSize ?? 11
-  const fontGroups = fontFamilyGroups(systemFontFamilies, echoFamily)
+  const fontGroups = fontFamilyGroups(lang, systemFontFamilies, echoFamily)
   const familyOptions = [
     ...fontGroups.common.map((family) => ({ value: family, label: family })),
     ...fontGroups.system.map((family, index) => ({
