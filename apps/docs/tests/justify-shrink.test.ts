@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  breakOpportunity,
   decideLineShrinks,
+  isShrinkCandidate,
   sameLine,
   type ShrinkGap,
   type ShrinkLine,
