@@ -64,4 +64,4 @@ FUSE 2 çalışma zamanına ihtiyaç duyar. Onu yüklemek istemiyorsanız `--app
 
 ## Komut satırı da birlikte gelir
 
-Her kurulum, pencerenin konuştuğu motorlarla aynı motorlarla konuşan bir `genoffice` komutuyla gelir; böylece ikisi bir dosya hakkında asla anlaşmazlığa düşmez. macOS ve Windows'ta uygulama paketinin içindedir; `genoffice install-cli` onu `PATH` değişkeninize ekler. Neler yapabildiği için **Komut satırı ve aracılar** bölümüne bakın.
+Her kurulum, pencerenin konuştuğu motorlarla aynı motorlarla konuşan bir `chaoffice` komutuyla gelir; böylece ikisi bir dosya hakkında asla anlaşmazlığa düşmez. macOS ve Windows'ta uygulama paketinin içindedir; `chaoffice install-cli` onu `PATH` değişkeninize ekler. Neler yapabildiği için **Komut satırı ve aracılar** bölümüne bakın.

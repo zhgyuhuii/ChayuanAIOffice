@@ -11,6 +11,7 @@ Pencere üç parçadan oluşur:
 - **Sekme şeridi (üstte)**: açık her dosya bir sekmedir. En soldaki Giriş sekmesi her zaman vardır ve kapatılamaz; diğer sekmeler belgelerinizdir. Dosyasını satır içinde yeniden adlandırmak için bir sekmeye çift tıklayın.
 - **İçerik alanı**: etkin sekmeye ait düzenleyici (veya Giriş).
 - **Menü çubuğu**: macOS'ta sistem menü çubuğunda, Windows/Linux'ta pencerenin üstünde. Dosya/Düzenle/Görünüm menüleri etkin düzenleyiciye göre değişir.
+- **Arayüz ölçeği**: **Görünüm ▸ Arayüzü Yakınlaştır / Arayüzü Uzaklaştır / Arayüz Yakınlaştırmasını Sıfırla** tüm pencereyi %80–%150 arasında ölçekler (macOS'ta ⌘⌃= / ⌘⌃- / ⌘⌃0; diğerlerinde ctrl+alt+= / ctrl+alt+- / ctrl+alt+0).
 
 ## Belge oluşturma
 
@@ -26,7 +27,7 @@ Yeni bir belge adsız açılır; diskteki dosya ancak ilk kayıtta oluşturulur.
 
 - Menü **Dosya ▸ Aç** (⌘O/ctrl+O) sistem seçicisini açar: .docx / .doc / .xlsx / .xls / .csv / .tsv / .pptx / .ppt / .pdf / .md / .html.
 - Giriş ekranının **Son Kullanılanlar** listesinde herhangi bir öğeye tıklayın.
-- Terminalden `genoffice <dosya>` da dosya açar.
+- Terminalden `chaoffice <dosya>` da dosya açar.
 
 ## Kayıt modeli
 

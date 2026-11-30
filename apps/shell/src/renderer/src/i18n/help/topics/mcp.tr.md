@@ -63,7 +63,7 @@ Her komut bir araçtır. İlginç olanlar:
 
 ## Şemalar ve daha küçük bir bütçe
 
-`apply` ve `create`, `ops`, `cells` ve `data` parametrelerini `genoffice guide <domain> --json` komutundan üretilen, işlem başına yazılı şemayla duyurur. Bu kesindir ama küçük değildir. Bağlam penceresi dar olan bir istemci bunun yerine düz diziler isteyebilir:
+`apply` ve `create`, `ops`, `cells` ve `data` parametrelerini `chaoffice guide <domain> --json` komutundan üretilen, işlem başına yazılı şemayla duyurur. Bu kesindir ama küçük değildir. Bağlam penceresi dar olan bir istemci bunun yerine düz diziler isteyebilir:
 
 ```sh
 genoffice mcp --compact-schemas
@@ -72,7 +72,7 @@ GENOFFICE_MCP_COMPACT_SCHEMAS=1 genoffice mcp
 
 ## Beceri neden var
 
-İşlem sözlüğünü bilmeyen bir aracı tahmin yürütür. Beceri, başvuru belgesini ve tasarım kılavuzlarını — `genoffice guide` komutunun yazdırdığı malzemenin aynısını — taşır; böylece yardımcı, spesifikasyonunu gerçekten okuduğu işlemler yazar. Üstteki bölmeden ya da bir terminalden `genoffice skill` ile yükleyin.
+İşlem sözlüğünü bilmeyen bir aracı tahmin yürütür. Beceri, başvuru belgesini ve tasarım kılavuzlarını — `chaoffice guide` komutunun yazdırdığı malzemenin aynısını — taşır; böylece yardımcı, spesifikasyonunu gerçekten okuduğu işlemler yazar. Üstteki bölmeden ya da bir terminalden `chaoffice skill` ile yükleyin.
 
 ## Uygulamada ulaşabildikleri
 
