@@ -90,9 +90,38 @@ describe('configuredDefaultSaveDir', () => {
     const custom = join(root, 'my-files')
     writeFileSync(join(userData, 'app-settings.json'), JSON.stringify({ defaultSaveDir: custom }))
     const app = {
-      getPath: (name: 'userData' | 'documents') => (name === 'userData' ? userData : documents),
+      getPath: (name: 'userData' | 'documents' | 'home') =>
+        name === 'userData' ? userData : documents,
     }
     expect(configuredDefaultSaveDir(app)).toBe(custom)
+  })
+
+  it('uses the configured folder without looking up Documents', () => {
+    const custom = join(root, 'my-files')
+    writeFileSync(join(root, 'app-settings.json'), JSON.stringify({ defaultSaveDir: custom }))
+    const app = {
+      getPath(name: string) {
+        if (name === 'userData') return root
+        throw new Error('Unexpected path lookup: ' + name)
+      },
+    }
+
+    expect(configuredDefaultSaveDir(app)).toBe(custom)
+    expect(existsSync(custom)).toBe(true)
+  })
+
+  it('uses <home>/ChayuanAIOffice when Electron cannot resolve Documents', () => {
+    const home = join(root, 'home')
+    const app = {
+      getPath(name: string) {
+        if (name === 'documents') throw new Error("Failed to get 'documents' path")
+        return name === 'home' ? home : root
+      },
+    }
+
+    const fallback = join(home, 'ChayuanAIOffice')
+    expect(configuredDefaultSaveDir(app)).toBe(fallback)
+    expect(existsSync(fallback)).toBe(true)
   })
 
   // 2026-09-23 用户明令：默认保存目录一律 <Documents>/ChayuanAIOffice，
@@ -104,7 +133,8 @@ describe('configuredDefaultSaveDir', () => {
     mkdirSync(join(documents, 'ChaOffice'), { recursive: true })
     mkdirSync(join(documents, 'ChaAI Office'), { recursive: true })
     const app = {
-      getPath: (name: 'userData' | 'documents') => (name === 'userData' ? userData : documents),
+      getPath: (name: 'userData' | 'documents' | 'home') =>
+        name === 'userData' ? userData : documents,
     }
     expect(configuredDefaultSaveDir(app)).toBe(join(documents, 'ChayuanAIOffice'))
     expect(existsSync(join(documents, 'ChayuanAIOffice'))).toBe(true)

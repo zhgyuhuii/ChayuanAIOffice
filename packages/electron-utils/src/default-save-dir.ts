@@ -9,7 +9,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path'
 
 /** the subset of Electron's `app` needed here (kept structural: this package has no Electron dependency) */
 export interface PathProvider {
-  getPath(name: 'userData' | 'documents'): string
+  getPath(name: 'userData' | 'documents' | 'home'): string
 }
 
 export const DEFAULT_SAVE_DIR_KEY = 'defaultSaveDir'
@@ -68,8 +68,12 @@ export function isUsableSaveDir(dir: string): boolean {
  * an unplugged drive or with revoked permissions degrades to the fallback
  * instead of breaking silent saves.
  */
-export function resolveDefaultSaveDir(configured: string | null, fallbackDir: string): string {
+export function resolveDefaultSaveDir(
+  configured: string | null,
+  fallback: string | (() => string),
+): string {
   if (configured && isUsableSaveDir(configured)) return configured
+  const fallbackDir = typeof fallback === 'function' ? fallback() : fallback
   if (!isUsableSaveDir(fallbackDir)) throw new Error(`default save dir not usable: ${fallbackDir}`)
   return fallbackDir
 }
@@ -77,10 +81,18 @@ export function resolveDefaultSaveDir(configured: string | null, fallbackDir: st
 /** convenience for the Electron mains: settings lookup + fallback in one call */
 export function configuredDefaultSaveDir(app: PathProvider): string {
   const settingsPath = join(app.getPath('userData'), 'app-settings.json')
-  const documents = app.getPath('documents')
   // 默认保存目录统一为 <Documents>/ChayuanAIOffice（2026-09-23 用户明令）：
   // 不再沿用 ChaOffice / ChaAI Office 等历史代目录（旧目录里的文件可手动移入，
-  // 或在首页「文件夹」面板加根目录继续访问）
-  const fallback = join(documents, 'ChayuanAIOffice')
-  return resolveDefaultSaveDir(readDefaultSaveDirSetting(settingsPath), fallback)
+  // 或在首页「文件夹」面板加根目录继续访问）。
+  // adapted(#3046): Documents 路径不可用（未挂载/权限被收回）时回退 <Home>/ChayuanAIOffice，
+  // 目录名仍守用户明令，不采上游 GenOffice 命名。
+  return resolveDefaultSaveDir(readDefaultSaveDirSetting(settingsPath), () => {
+    let base: string
+    try {
+      base = app.getPath('documents')
+    } catch {
+      base = app.getPath('home')
+    }
+    return join(base, 'ChayuanAIOffice')
+  })
 }
