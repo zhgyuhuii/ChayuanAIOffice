@@ -1,3 +1,9 @@
+import {
+  latexToOmml,
+  mathParagraphXml,
+  mathTokensOf,
+  ommlFragmentsOf,
+  ommlToMathML,
 import { latexToOmml, mathParagraphXml, mathTokensOf, ommlToMathML } from '@chaoffice/docx-engine'
 import type { Editor } from '@tiptap/core'
 import type { FormulaDisplay } from '@chaoffice/docx-engine'
@@ -18,6 +24,14 @@ export function inlineMathML(omml: string, display = false): string {
     / display="block"/g,
     display ? ' display="inline" displaystyle="true"' : ' display="inline"',
   )
+}
+
+/** Rewriting a single zone in LaTeX leaves the surrounding display paragraph in place. */
+export function keepMathParagraph(original: string, replacement: string): string {
+  if (!original.startsWith('<m:oMathPara') || replacement.startsWith('<m:oMathPara'))
+    return replacement
+  const zones = ommlFragmentsOf(original)
+  return zones.length === 1 ? original.replace(zones[0], () => replacement) : replacement
 }
 
 /**

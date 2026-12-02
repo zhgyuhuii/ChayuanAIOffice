@@ -33,6 +33,7 @@ import {
   patchTextboxParas,
   textboxParaTexts,
   generateTableModelXml,
+  bookmarkNamesOf,
   nextBookmarkIdAllocator,
   resolvePropChangeXml,
   inlinePictureDrawingXml,
@@ -1667,6 +1668,18 @@ export function runsToInline(runs: Run[]): PmNode[] {
     noted = nodes.length
     const marks = runMarks(run, isWordBoundedScaleX(runs, i))
     const atomMarks = marks.length > 0 ? { marks } : {}
+    if (run.mathTypeFieldXml !== undefined) {
+      nodes.push({
+        type: 'docMathTypeField',
+        ...atomMarks,
+        attrs: {
+          text: run.text,
+          xml: run.mathTypeFieldXml,
+          ...bookmarkNamesOf(run.mathTypeFieldXml),
+        },
+      })
+      continue
+    }
     if (run.math) {
       // MathType OLE equations carry a negative w:position on the run only to
       // align their WMF preview image's bottom edge with the text baseline.
@@ -2288,7 +2301,7 @@ export function pmDocToSavePlan(inputDoc: PmNode, originalBlocks: Block[]): Save
   newPictureSeq = 0
   newPictureTokenOf = new WeakMap()
   const doc = normalizeZoteroFieldParts(inputDoc)
-  readRangeBookmarks(doc)
+  const fieldBookmarkXml = readSaveBookmarks(doc)
   const originalByIndex = new Map<number, Block>()
   for (const block of originalBlocks) {
     if (!block.hidden && block.docxIndex !== null) originalByIndex.set(block.docxIndex, block)
@@ -2302,7 +2315,7 @@ export function pmDocToSavePlan(inputDoc: PmNode, originalBlocks: Block[]): Save
   // pre-rendered blocks), so one save never mints the same id twice.
   const tableBookmarkCtx = {
     allocateBookmarkId: nextBookmarkIdAllocator(
-      originalBlocks.map((b) => b.originalXml ?? '').join(''),
+      originalBlocks.map((b) => b.originalXml ?? '').join('') + fieldBookmarkXml,
     ),
   }
 
@@ -2485,7 +2498,10 @@ export function pmDocToSavePlan(inputDoc: PmNode, originalBlocks: Block[]): Save
             : null
         if (structurallyUnchanged && formattingUnchanged && tableTexts && original.originalXml) {
           changedCount++
-          pushBlock({ kind: 'xml', xml: patchTableCellTexts(original.originalXml, tableTexts) })
+          pushBlock({
+            kind: 'xml',
+            xml: patchTableCellTexts(original.originalXml, tableTexts, original.table),
+          })
         } else if (structurallyUnchanged && formattingUnchanged) {
           pushBlock({ kind: 'original', docxIndex: idx! })
         } else {
@@ -3512,10 +3528,19 @@ function tableTextsPatchFromModel(
 }
 
 function cellParaMathChanged(current: Run[], original: Run[] | undefined): boolean {
-  const cur = current.filter((r) => r.math).map((r) => `${r.math!.omml}\0${r.math!.oleXml ?? ''}`)
-  const orig = (original ?? [])
-    .filter((r) => r.math)
-    .map((r) => `${r.math!.omml}\0${r.math!.oleXml ?? ''}`)
+  const mathItems = (runs: Run[]) => {
+    const items: string[] = []
+    let offset = 0
+    for (const run of runs) {
+      if (run.math) items.push(JSON.stringify([offset, run.math.omml, run.math.oleXml]))
+      if (run.mathTypeFieldXml !== undefined)
+        items.push(JSON.stringify([offset, run.mathTypeFieldXml]))
+      offset += run.text.length
+    }
+    return items
+  }
+  const cur = mathItems(current)
+  const orig = mathItems(original ?? [])
   return cur.length !== orig.length || cur.some((m, i) => m !== orig[i])
 }
 
@@ -4350,12 +4375,16 @@ function markBookmarkRanges(content: PmNode[]): void {
 let rangeEnds = new WeakMap<PmNode, { start: string[]; end: string[] }>()
 let rangeNames = new Set<string>()
 
-function readRangeBookmarks(doc: PmNode): void {
+/** Locate live bookmark ranges and reserve the ids of any pasted equation numbers. */
+function readSaveBookmarks(doc: PmNode): string {
   rangeEnds = new WeakMap()
   rangeNames = new Set()
+  const fields: string[] = []
   const first = new Map<string, PmNode>()
   const last = new Map<string, PmNode>()
   const walk = (node: PmNode): void => {
+    if (node.type === 'docMathTypeField' && (node.attrs?.bookmarks || node.attrs?.hiddenBookmarks))
+      fields.push(String(node.attrs.xml))
     for (const mark of node.marks ?? []) {
       if (mark.type !== RANGE_BOOKMARK_MARK) continue
       const name = String(mark.attrs?.name ?? '')
@@ -4376,6 +4405,7 @@ function readRangeBookmarks(doc: PmNode): void {
     endsOf(node).start.push(name)
     endsOf(last.get(name)!).end.push(name)
   }
+  return fields.join('')
 }
 
 /** pictures the editor placed in cells this save: placeholder token -> bytes (see SaveOptions.newPictures) */
@@ -4543,6 +4573,7 @@ export function inlineToRuns(inline: PmNode[]): Run[] {
           prev.sym ||
           prev.ruby ||
           prev.eqLayout ||
+          prev.mathTypeFieldXml !== undefined ||
           prev.image)
       if (node.marks?.length) runs.push(runFromMarks(ch, node.marks))
       // an unformatted break joins a plain run only: folding it into a
@@ -4622,6 +4653,17 @@ export function inlineToRuns(inline: PmNode[]): Run[] {
             ...(oleRawRPr ? { oleRawRPr } : {}),
             ...(oleProgId ? { oleProgId } : {}),
           },
+        })
+      }
+      continue
+    }
+    if (node.type === 'docMathTypeField') {
+      const xml = node.attrs?.xml
+      if (typeof xml === 'string' && xml) {
+        runs.push({
+          ...atomBase(node),
+          text: String(node.attrs?.text ?? ''),
+          mathTypeFieldXml: xml,
         })
       }
       continue
@@ -4937,6 +4979,7 @@ function mergeRuns(runs: Run[]): Run[] {
       run.sym ||
       run.ruby ||
       run.eqLayout ||
+      run.mathTypeFieldXml !== undefined ||
       run.image ||
       prev?.noteRef ||
       prev?.xeTerm !== undefined ||
@@ -4946,6 +4989,7 @@ function mergeRuns(runs: Run[]): Run[] {
       prev?.sym ||
       prev?.ruby ||
       prev?.eqLayout ||
+      prev?.mathTypeFieldXml !== undefined ||
       prev?.image
     if (prev && !atomic && runStyleKey(prev) === runStyleKey(run)) prev.text += run.text
     else merged.push({ ...run })
@@ -5037,6 +5081,7 @@ function runStyleKey(run: Run): string {
     run.sym ? [run.sym.font, run.sym.char] : null,
     run.ruby?.xml ?? null,
     run.eqLayout ?? null,
+    run.mathTypeFieldXml ?? null,
   ])
 }
 
@@ -5117,6 +5162,7 @@ function normalizedRuns(runs: Run[]): unknown[] {
           r.sym ? [r.sym.font, r.sym.char] : null,
           r.ruby?.xml ?? null,
           r.eqLayout ?? null,
+          r.mathTypeFieldXml ?? null,
           r.image?.xml ?? null,
         ],
   )
