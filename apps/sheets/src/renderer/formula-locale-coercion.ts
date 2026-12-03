@@ -16,7 +16,7 @@
  */
 import { NumberValueObject, StringValueObject } from '@univerjs/engine-formula'
 
-import type { Lang } from '@genoffice/i18n'
+import type { Lang } from '@chaoffice/i18n'
 
 /** languages whose number formatting uses a comma decimal separator (Excel's
     locale table; conservative — ar/he conventions vary by region and stay out) */

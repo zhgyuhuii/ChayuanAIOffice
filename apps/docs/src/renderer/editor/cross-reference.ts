@@ -12,8 +12,7 @@ import {
   type Block,
   type NoteInfo,
   type NumberingDef,
-import { Selection, TextSelection } from '@tiptap/pm/state'
-import type { Block, NoteInfo, NumberingDef } from '@chaoffice/docx-engine'
+} from '@chaoffice/docx-engine'
 import { collectCaptions } from '../commands/reference-commands'
 import type { ListNumberingStorage } from './extensions'
 import { noteMarkOf, relativeNoteRef } from './note-ref-fields'

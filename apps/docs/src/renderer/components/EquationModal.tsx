@@ -7,7 +7,7 @@ import {
   ommlToLatex,
   ommlToMathML,
   patchMathTokens,
-import { latexToOmml, ommlToMathML } from '@chaoffice/docx-engine'
+} from '@chaoffice/docx-engine'
 import { t, useI18n, type StringKey } from '../i18n/locale'
 import { autoCaptionInserted } from '../editor/auto-caption'
 import {

@@ -29,7 +29,7 @@ import {
 } from '@tiptap/pm/transform'
 import { authorName } from '../author-name'
 import { charScaleEm, wordKerns } from '../line-metrics'
-import type { Run, TextboxDisplay } from '@genoffice/docx-engine'
+import type { Run, TextboxDisplay } from '@chaoffice/docx-engine'
 import type { StoryLocation } from './story-revisions'
 import {
   gridColTwips,

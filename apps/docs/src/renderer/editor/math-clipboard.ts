@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core'
 import { Fragment, Slice, type Attrs, type Node as PmNode } from '@tiptap/pm/model'
 import { Plugin, type EditorState } from '@tiptap/pm/state'
-import { bookmarkNamesOf, type Block } from '@genoffice/docx-engine'
+import { bookmarkNamesOf, type Block } from '@chaoffice/docx-engine'
 
 const sourceBlocks = new WeakMap<Editor, readonly Block[]>()
 
