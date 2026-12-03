@@ -720,7 +720,12 @@ export class TabManager {
 
   openDocsTab(
     openPath?: string,
-    options?: { newBlank?: boolean; aiContent?: AiDocContent; resultDoc?: ResultDoc },
+    options?: {
+      newBlank?: boolean
+      aiContent?: AiDocContent
+      resultDoc?: ResultDoc
+      afterTabId?: string
+    },
   ): string {
     const view = createDocsView(openPath)
     const id = `t${this.nextId++}`
@@ -731,7 +736,13 @@ export class TabManager {
     view.setVisible(false)
     this.trackHtmlFullScreen(id, view)
     this.watchViewLifetime(id, view)
-    this.tabs.push({
+    // adapted(2026-12-03): #3055 拖入 Docs 插到目标 tab 之后（anchor 缺失/非 docs 则表尾追加）
+    const afterTabId = options?.afterTabId
+    const targetIndex =
+      afterTabId === undefined
+        ? -1
+        : this.tabs.findIndex((tab) => tab.kind === 'docs' && tab.id === afterTabId)
+    this.tabs.splice(targetIndex < 0 ? this.tabs.length : targetIndex + 1, 0, {
       id,
       lastActiveAt: Date.now(),
       kind: 'docs',

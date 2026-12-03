@@ -1241,7 +1241,13 @@ contextBridge.exposeInMainWorld(
 )
 
 // open documents dragged from the OS anywhere over Home or the tab strip
-installDropOpenBridge()
+// adapted(2026-12-03): #3055——拖放落点解析 data-docs-drop-tab-id，新 Docs 页插到目标 tab 之后
+installDropOpenBridge((target) => {
+  if (!(target instanceof Element)) return undefined
+  return (
+    target.closest('[data-docs-drop-tab-id]')?.getAttribute('data-docs-drop-tab-id') ?? undefined
+  )
+})
 
 // Knowledge-base read surface (docs/kb-integration-plan.md): one dedicated
 // global so every app shell / editor window shares the same facade contract.
