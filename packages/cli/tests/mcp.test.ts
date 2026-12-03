@@ -319,13 +319,14 @@ describe('mcp server', () => {
     })
   })
 
-  it('falls back to untyped arrays with compactSchemas', async () => {
+  // adapted(2026-12-03): 本地 schema 恒为 zod array|object 联合（无 typed 目录/compactSchemas 开关），直接断言联合形态
+  it('serves slides_apply ops as the array|object union', async () => {
     const ctx2 = createContext({
       cwd: dir,
       env: { ...process.env, GENOFFICE_AUDIT_LOG: 'off' },
       log: () => {},
     })
-    const server = await createMcpServer(ctx2, { registry, compactSchemas: true })
+    const server = await createMcpServer(ctx2, { registry })
     const [a, b] = InMemoryTransport.createLinkedPair()
     await server.connect(a)
     const client2 = new Client({ name: 'test3', version: '0' })

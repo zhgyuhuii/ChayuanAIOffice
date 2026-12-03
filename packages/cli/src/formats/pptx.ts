@@ -161,7 +161,7 @@ export interface ElementSummary {
   kind?: string
   name?: string
   placeholder?: string
-  box: { x: number; y: number; cx: number; cy: number }
+  box: { x: number; y: number; cx: number; cy: number; unit?: ReadUnit }
   text?: string
   /** the text was clipped to the preview length; `--full` or `--max-chars` returns the rest */
   truncated?: true

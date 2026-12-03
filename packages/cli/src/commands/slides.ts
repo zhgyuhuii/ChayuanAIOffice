@@ -21,7 +21,6 @@ import {
   replaceSlideFromSpec,
   stageContext,
 } from '../formats/slide-spec'
-import { parseOutline } from '@chaoffice/pipelines/slides'
 import {
   outlineRequest,
   pageRepairRequest,

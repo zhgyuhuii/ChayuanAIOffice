@@ -39,11 +39,8 @@ Write `deck/outline.json`: `{"topic":"…","core_hook":"…","pages":[{"title":"
 Layout names in common use (a vocabulary, not a menu):
 {{layout_library}}
 
-Then `chaoffice slides check deck/outline.json --json`: errors (a missing title, type, layout or brief, placeholder copy, a missing core hook) exit 1 and must be fixed in the file; warnings are advice. Rules the check enforces and the ones it cannot:
+Then `chaoffice slides check deck/outline.json --json`: errors (a missing title, type, layout or brief, placeholder copy, a missing core hook) exit 1 and must be fixed in the file; warnings are advice.
 
-- A core hook for the whole deck: one sentence with tension, a number or a counter-intuitive contrast.
-- Content pages in one deck must not repeat the same layout variant back to back, and the deck should use at least three different variants (both are warnings; the check reports them, it cannot refuse the file).
-- Pick the variant from the content: three parallel points → `three_column_cards`; one key number → `hero_big_number`; comparison → `two_column_comparison` or `two_by_two_grid`; a sequence → `timeline_horizontal`; metrics → `kpi_cards_row`.
 - Facts: every figure and name comes from the material you have, which you read yourself. With web search configured, look up what a brief needs before writing pages (`chaoffice search "<query>" --json`). Without material and without search, tell the user which figures are illustrative; never present invented numbers as facts.
 - Photos: with image search configured, fetch candidates for a query with `chaoffice search --images "<query>" --max 6 --json`, look at a result before you place it, and leave out one that does not show what the page is about. Put a result's `imageUrl` straight into the page's image element (the builder downloads it) and keep its `sourceUrl` (the page the picture came from) for the closing page's credits: the `imageUrl` is often a search-provider proxy that says nothing about origin or license. Give the image box roughly the picture's aspect ratio; a portrait shot squeezed into a flat strip is center-cropped to a sliver and reported by `slides check`. With image generation configured, `chaoffice image "<prompt>" --aspect 16:9 --out assets/p3.jpg` makes a photo or illustration in the deck's palette. With neither, plan pages that need no photo.
 
