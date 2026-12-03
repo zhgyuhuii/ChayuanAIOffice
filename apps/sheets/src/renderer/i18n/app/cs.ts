@@ -575,6 +575,9 @@ export const cs = {
   appClosureActive: "{count} 个公式实时重算（闭包模式）；其余部分按需流式加载。",
   appRecalcPartial: "公式已按你的编辑重算——{count} 个保留了缓存值（回退引擎不支持的函数）。",
   appRecalcDone: 'Vzorce přepočítány podle vašich úprav ({count} buněk, záložní modul).',
+  appReadOnlyIndexing: 'Náhled jen pro čtení během kontroly ochrany listu.',
+  appReadOnlyMetadataFailed:
+    'Ochranu listu se nepodařilo načíst předem. List lze pouze číst, dokud se nedokončí indexování.',
   appIndexing: 'Indexuje se {name}: {rows} řádků připraveno.',
   appStreamingRows: 'Načítá se {name}: {rows} řádků k dispozici.',
   appLoadRangeFailed: 'Nelze načíst viditelnou oblast.',

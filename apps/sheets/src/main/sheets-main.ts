@@ -3375,6 +3375,7 @@ export function registerSheetsIpc(): void {
         restoreTarget: prepared.restoreTarget,
         blankDraft,
         password,
+        progressive: true,
       })
     } catch (error) {
       if (prepared.importTempDir !== undefined) {
@@ -5309,11 +5310,25 @@ async function openWorkbookSession(
     importTempDir?: string | undefined
     restoreTarget?: string | undefined
     blankDraft?: boolean | undefined
+    emptySource?: boolean | undefined
+    unsavedNew?: boolean | undefined
     password?: string | undefined
+    progressive?: boolean | undefined
   },
 ): Promise<WorkbookFile> {
-  const { suggestSaveAs, csvImport, csvSourcePath, emptyCsv, importTempDir, restoreTarget, blankDraft, password } =
-    options ?? {}
+  const {
+    suggestSaveAs,
+    csvImport,
+    csvSourcePath,
+    emptyCsv,
+    importTempDir,
+    restoreTarget,
+    blankDraft,
+    emptySource,
+    unsavedNew,
+    password,
+    progressive,
+  } = options ?? {}
   // Only a CFB container (the encrypted wrapper) is read into memory; a plain
   // zip package keeps the streamed copy + file digest so large workbooks do
   // not double their footprint at open.
@@ -5331,7 +5346,7 @@ async function openWorkbookSession(
   const snapshotPath = await snapshotWorkbook(path, snapshotBytes)
   try {
     const [rawOpened, digest, fileBytes, restoreTargetSha, csvSourceSha] = await Promise.all([
-      client.open(snapshotPath, getUiLang(), systemShortDate()),
+      client.open(snapshotPath, getUiLang(), systemShortDate(), progressive),
       sourceBytes
         ? createHash('sha256').update(sourceBytes).digest('hex')
         : sha256File(snapshotPath),

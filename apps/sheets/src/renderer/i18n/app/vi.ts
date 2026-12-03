@@ -575,9 +575,15 @@ export const vi = {
   appLinkInternal: 'Liên kết trỏ vào bên trong sổ làm việc: {location}',
   appLinkSheetNotFound: 'Không tìm thấy trang tính "{name}".',
   appLinkJumpFailed: 'Không thể nhảy tới {location}.',
-  appClosureActive: '{count} 个公式实时重算（闭包模式）；其余部分按需流式加载。',
-  appRecalcPartial: '公式已按你的编辑重算——{count} 个保留了缓存值（回退引擎不支持的函数）。',
-  appRecalcDone: '公式已按你的编辑重算（{count} 个单元格，引擎回退）。',
+  appClosureActive:
+    '{count} công thức được tính toán lại trực tiếp (chế độ bao đóng); phần còn lại của sổ làm việc tải theo yêu cầu.',
+  appRecalcPartial:
+    'Các công thức được tính toán lại từ các chỉnh sửa của bạn — {count} công thức giữ lại giá trị đệm (các hàm mà công cụ dự phòng còn thiếu).',
+  appRecalcDone:
+    'Các công thức đã được tính toán lại từ các chỉnh sửa của bạn ({count} ô, công cụ dự phòng).',
+  appReadOnlyIndexing: 'Chỉ xem trong khi kiểm tra chế độ bảo vệ trang tính.',
+  appReadOnlyMetadataFailed:
+    'Không thể kiểm tra trước chế độ bảo vệ trang tính. Bạn có thể chỉnh sửa sau khi lập chỉ mục xong.',
   appIndexing: 'Đang lập chỉ mục {name}: {rows} hàng đã sẵn sàng.',
   appStreamingRows: 'Đang tải theo luồng {name}: {rows} hàng khả dụng.',
   appLoadRangeFailed: 'Không thể tải vùng hiển thị.',
