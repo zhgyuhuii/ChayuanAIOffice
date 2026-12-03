@@ -4,7 +4,6 @@ import { createPortal } from 'react-dom'
 import { BooleanNumber, numfmt } from '@univerjs/core'
 import { shapePreviewPath } from '@chaoffice/ui/shape-gallery'
 import { Dropdown, useDismissablePopover } from '@chaoffice/ui'
-import { BooleanNumber } from '@univerjs/core'
 
 import { formatNumberForDisplay } from './numfmt-fix'
 import { numberTextToLocal } from './number-separators'
