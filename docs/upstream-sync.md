@@ -787,6 +787,61 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 **R41 起点=0ac588ff**（v0.12.852-28-g0ac588ff）。
 
 
+## 第四十七轮（2026-12-04，上游 2c17f6a8e..8f303083 34 提交全吸收（31 快照一次并入+3 逐件 pick），施工于 sync/47-upstream；终点含 tag v0.14.96（=快照 91a9ae18 处），chaofficeUpstreamVersion 0.13.886→0.14.96，六段 1.0.22.0.14.96——自有版本本轮已至 1.0.23 已打包，本轮未发新包 Z 不动）
+
+> 上游 34 提交=三引擎数据驱动重构大轮（快照 #3058=Sync snapshot 2026-12-02 为主体 31 提交 + 尾随 3 件：#3048 sheets 双面打印/f1690808 #3055 shell 拖放定位/8f303083 #2757 大流式 XLSX）。核心面：**切换引擎** transition-kinds 注册表（画廊 TRANSITION_GALLERY/CHOICES/时长表/变体+patchSlideTransitionDurationXml/VariantXml 专用 setter+resolveTransitionKind 旧词兼容）；**动画引擎**程序模型（animProgramOf/anim-presets/anim-behaviors/motionPath/triggerSeqs）+TransitionCanvas/AnimPreviewOverlay 播放预览；**参考线入文件**（useGridGuides，master/layout 继承+GuideLines 三层拖拽）；**图片双件套**（SVG asvg:svgBlip extLst 刷新+TransparentColorOverlay）；**SmartArtInlineEdit/CropOverlay matrix/InkOverlay eraser/lasso/customShows**；**docs** 写作视图字体自选（#2936）/MathType 公式号与交叉引用保持（#3014/#3015）/Documents 路径不可用自愈（#3046）/文本框段落属性修订（#2903）；**cli** pdf/图片能力族+typed op-schemas 目录（本地未收 zod 联合保持）；**#2757** xlsx-engine 惰性 SharedStrings（SharedStrings::open 按需解码）+index_scheduler/preload_ranges/formula_dependencies 流式件+univer-sync 渐进渲染。
+
+### 施工形态（本轮特殊点）
+
+- **快照一次并入**：31 提交以 91a9ae18 快照整体落地（上游自己 squash 的形态），逐件 pick 放弃——上轮（R45）已验证快照吸收+逐件重写不可行，本轮直接快照+D 区回植；尾随 3 件（#3048/#3055/#2757）恢复逐件 cherry-pick，各自独立提交保留溯源。
+- **冲突量级**：快照 176 文件冲突（i18n 三面 23 语×3 shard 走 3way union 脚本 49 件/MECH theirs 11 件/keep-both union 62 件/别名配置 9 件/手工+子代理 54 件）；三件 pick 追加 13 处（#3048 干净 0、#3055 shell 三件 hunk 融合、#2757 九件 Rust theirs 收编+TS hunk union）。
+- **并行会话共存**：chaMind 第七编辑器（apps/chamind+shell 接线+根 workspaces）全程在同一工作区施工，LOCAL(2026-12-03) 标记 hunks 全保留，门禁与提交均含其进行中产物（快照提交信息已注明）；tab-manager 测试按其铁律补 chamind RENAMABLE 件（ipcMain/fs mock+模块 mock 归位）。
+
+### 《冲突与裁决清单》（合并门禁规则 v2 三栏，供事后审计）
+
+| 上游意图 | 本地状态 | 裁决 |
+|---|---|---|
+| 切换引擎画廊化（kinds/variants/durations 入注册表+专用 setter） | 本地 WPS 预设声音链（synth+sndAc+setSlideTransitionSound）+newsflash 旧 kind | **双取融合**：画廊架构全收；本地 setter 改名 setSlideTransitionSoundPreset 并存；newsflash 注册进画廊（CHOICES/DEFAULT_MS=1000）；7 个旧词（checker/randomBar/ferris/wheel/wedge/diamond/plus/strips）入 LEGACY_KINDS 映射表；transition-spec 测试整体重写到新 API（adapted） |
+| 动画程序模型（animProgramOf 预设程序+letter/word build 管线） | 本地 41 例手绘特效分派+AnimClipMode/clip+rewind/variant echo | **三段分派**（收敛代理实验裁决）：上游程序模型→本地手绘（LEGACY_HAND_EFFECTS 裁剪为 preset 表与兜底 switch 均未覆盖的 box/boxOut/circleIn/crawlIn/diamond 5 例）→上游方向感知兜底；原「程序前短路」方案经测试实证否决（会遮蔽 letter/word build 管线）；grpId 语义（READ_GRP/keptGrp 逐字保留+preset-default 过滤跳过 echo）由引擎二轮收口 |
+| #2757 惰性 SharedStrings（SharedStrings::open 按需解码） | 本地 R46 mmap spill 设计（SharedStringsStore 542 行，is_mapped 仅 #[cfg(test)]，TS 零消费） | **theirs 整体收编，本地设计退役**：引擎六件 theirs；行为断言（注音过滤/富文本/preserve/坏索引降级）保留，spill 专项断言退役；测试 oversized_shared_string_table_serves_from_the_mmap_store→decodes_on_demand（adapted）；上游 dimension_cell_attrs 已内含 #1794 坏地址容错（本地重复适配随之收编） |
+| #3055 拖放 Docs 插到目标 tab 后 | 本地 routeDocumentPath dock 形参（P1 停靠契约）+openDocsTab watchViewLifetime/trackHtmlFullScreen(id,view) | **hunk 融合**：参数序 placement(上游)前/dock(本地)后，三 dock 调用点补 undefined；生命周期钩子保本地签名；preload installDropOpenBridge 带回调版与 chaOfficeKb/chaOfficePurchase 两本地面并存 |
+| typed op-schemas 目录（每 op anyOf 严格变体+60-98KB） | 本地 zod array\|object 无类型联合（~31KB） | **本地形态保持**：mcp.test 逐断言 adapt（ops 联合形状/必填性/关键字白名单重述本地版+尺寸预算 20-48KB）；pdf_read 上游工具本地未采纳（无 pdf 命令支撑）随注释删除 |
+| slides-skill 云端优先生成链（isCloudPageGenEnabled+generatePageCloud） | 本地功能（上游 mock 无云） | **测试侧重构**：makeAccess 云默认改 opt-in `{cloudEnabled:true}`（上游测试按最小 mock 跑本地管线，未来吸收不再撞）；云用例 4 处显式开启；retryBackoffMs:0 回补 makeAccess |
+| #2757 progressive 渐进渲染（univer-sync 475 行+App.tsx 三函数组） | 本地 sheets App.tsx 3258 行 D 区增量 | **hunk 级 union**：三函数组+statusMessage 三态收进；本地 visuals/onStatus/print-area 刷新挂 afterViewport 双路保持；formatPainterActive/onOpenWorkbook 本地 ExcelShell 无消费面未收（挂账，上游面板面整进时再评估） |
+| plan_deck 上游无 | 本地规划工具（进度清单 chaoffice#1100 链） | **本地保留**：快照 union 误删（注册+case 全量丢失、genFailed.push 断链、BACKOFF_MS 悬空、imageDetails query 丢失、loadStyleTemplate layout 签名旧值）——逐项修复回植；i18n ai 23 语补 aiFailPlan/aiSumPlan 双 key |
+| 品牌 | 全量重放 @genoffice/@genspark→@chaoffice、GenOffice/Genspark→ChaAI Office（豁免 GENOFFICE_*/genspark.ai/LEGACY_PROFILE_ID/GensparkMark） | **非豁免区 0**；分支 37 处 vs main 44（-7：docs-properties 测试×3+docx-engine doc-properties 源×3+compare.ts×1 均随本地品牌修正有意消除）；+1 default-save-dir.ts 偏差说明合法提及上游品牌名 |
+
+### 施工事故与修复
+
+1. **品牌守卫过保护两例**：①`genspark-ai` 守卫（本意护仓库组织名）误伤 lib.rs 缓存目录前缀 `genspark-ai-excel`（本地临时目录名非豁免面）→ 两缓存目录测试红，重放为 chatoffice-ai-excel；② identifier 修复正则 `([A-Za-z0-9_])ChaAI Office→\1ChaOffice`（既有坑 §3.2 再验证）。教训：**豁免守卫按 pattern 而非语义放行，重放后须以「非豁免区 0+基线计数对账」双验**。
+2. **快照 union 五断链**（slides-skill.ts）：plan_deck 注册/case 全量丢失、genFailed.push 断链（重试轮失效）、BACKOFF_MS 定义丢失、imageDetails query 关联丢失、loadStyleTemplate layout 签名未跟——**union 保留消费端而丢供给端是快照吸收典型断面**，修复依赖逐错误溯源而非重跑脚本。
+3. **CJK 泄漏定性**：i18n 各语 shard 约 340 处中文值泄漏经三方对账（main=HEAD=worktree）确认为 **main 基线存量**（未译回退），非本轮引入；vi.ts 冲突解决顺带修 3 处。挂账观察，待补译流程处理，不属同步工作。
+4. **docs/1204/ 存储网页产物**（1.html 3.3MB+第三方脚本）于快照吸收窗内混入工作区并被快照提交扫入——已解除跟踪（文件留盘+本地 exclude），2643 个 lint 噪声错误随之消除；来历待用户确认。
+5. **长度单位接线三断**：length-units 快照恢复漏 ElementSummary.box 接口面（unit?: ReadUnit）、describeDeck 参数链、slides.ts unitsFlag——cli conversion_failed exit 3 兜出。
+6. **vitest alias 前缀序坑⑨三犯**：slides vitest.config 四个长前缀别名落在 `@chaoffice/pipelines/slides` 之后→11 个测试文件 import 解析炸；r47-alias-reorder.cjs 批修 5 处配置。
+7. **chamind 无测试文件**：根链 vitest exit 1（"No test files found"）——test 脚本加 --passWithNoTests（台账披露，并行会话补测试后可移除）。
+8. **pipeline 吞退出码坑⑦再现身**：后台跑根链时包装器 exit 0 但日志真实 ROOT-TEST-EXIT=1（pipelines design-parts 红）——**后台任务通知的 exit code 不可信，必须查日志尾部真实退出码**。
+
+### adapted 清单（测试适配）
+
+- pptx-engine transition-spec.test 整体重写（新 API：duration setter echo/preset 声音 setter 改名/newsflash/LEGACY 映射）；transition-kinds.test 49→50
+- cli mcp.test 四断言 adapt（见上）+docs-properties.test 三处 ChaAI Office+help-sync README_FENCE_OPTION_OMISSIONS 加 stage；skills/chaoffice/SKILL.md 补 --units 行（文档守卫不弱化）
+- slides generate-deck/slide-progress 云端 opt-in 重构（8 处）；ribbon-home-layout 9 断言按融合后 Home 实态；regenerate-slide 重试 1→2 次；5 个 IPC 测试 electron mock 补 nativeImage.createFromPath
+- shell tab-manager 补 chamind RENAMABLE 件+ipcMain/fs mock；electron-utils drop-open 测试随 #3055
+- pptx-ops equation-ops 改走 @chaoffice/pptx-engine/omml-text 子路径（omml-linear 上游已删）；tsconfig lib/paths 三处登记
+
+### 门禁终态
+
+（本轮门禁完成后回填）typecheck 全链 0 error；check:* 十二门全绿；品牌非豁免区 0；根测试链全工作区 exit 0（详见 §5 进度表）；lint 待孤儿清理代理终报后回填；build:web 待跑；cargo 344/344（xlsx-engine，含 #2757 流式测试族）。
+
+### 并行会话与挂账
+
+- **chaMind 第七编辑器**（apps/chamind 26 文件+shell 接线+根 workspaces 三链注册）：并行会话全程施工，本轮门禁按「共存全绿」口径收口；其终态由该会话自行提交收敛。
+- **挂账**：① sheets Ribbon formatPainterActive/onOpenWorkbook 上游面板面未收（等上游面板整进）；② i18n CJK 泄漏 ~340 处 main 存量（补译流程）；③ tools 基线品牌债四件（R41 挂账延续）；④ docs/1204 来历待用户确认。
+
+**R47 起点=dacbab231，终点=8f303083**（=upstream/main 当前）。快照链：93c8a3daa（快照）→de00954c2（#3048）→382cabdd4（#3055）→4432d2c6e（#2757）→03b3dea80（门禁收口）→2f8917689（docs/1204 解除跟踪）→本轮终链待门禁定稿。
+
+
 ## 第四十六轮（2026-11-28，上游 c57dc1a2a..2c17f6a8e 23 提交全吸收，施工于 sync/46-upstream；区间无新 tag（describe=v0.13.886-23-g2c17f6a8e），chaofficeUpstreamVersion 维持 0.13.886，六段 1.0.22.0.13.886 不动，本轮未打包 Z 不动）
 
 > 上游 23 提交=纯加固/修复批（69 文件 +2160/−469，无巨件无删除）：docx-engine 页眉图片链两件（#2976 空关系根页眉图片保留/#2978 嵌套页眉部件旁图片链接定位）+列表/形状 XML `$` 序列字面化（#2979）+w:customXml 块/行/单元格遍历解包（#2977）+超链接 tgtFrame/docLocation 导入保留（#2982）+EMF/WMF 光栅上限（#2996）+非有限域编号留给 Word（#3008）；sheets 网格线精度+垂直缩略图滚动延迟（#2907，gridline-precision/vertical-thumb-scroll 新件）；滚轮缩放共享手势上下文（#2923，ui/wheel-zoom 新件+docs/sheets/slides 三端测试）；ui ScreenTips 小图标避让光标（#2991）；slides BYOK 生成图缩略图同源化（#2997，electron-utils/generated-image-url 新件+renderer-scheme `/generated-images/` 受限服务）；pdf Bates 字号非有限值拒绝（#2998）+extractPagesBytes 页索引去重（#3002）+编辑 op 四边/颜色校验（#3006）；hwp 最小 JPEG 头本征尺寸（#3000）；xlsx 图表值轴非有限极值拦截（#3001）+CSV 引号空字段成格（#3003）+表保护 spin 次数 fail-closed（#3005）；zip-gate 注释内 EOCD 签名防伪（#2999）+非有限 inflate cap 拒绝（#3007）；pptx hasDefaultFor 字面比较（#3009）+3D 边界任一轴溢出拒绝（#3010）；xlsx-engine crates RUSTSEC 升级（#2893：calamine 0.37→0.38、quick-xml 0.38→0.42、rustix，非 UTF-8 部件经 DecodingReader 解码）。

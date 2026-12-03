@@ -346,6 +346,8 @@ describe('streamForProvider: empty SSE streams surface as errors', () => {
       'data: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"t1","name":"do_thing"}}',
       'data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{}"}}',
       'data: {"type":"content_block_stop","index":0}',
+      // adapted(2026-12-03): 上游加严——无 stop_reason 即抛（真实 API 形态），mock 流补收尾事件
+  'data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}',
     ])
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okResponse(body)))
     const { toolCalls, cb } = collector()
@@ -371,6 +373,8 @@ describe('streamForProvider: anthropic', () => {
       'data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"1}"}}',
       'data: {"type":"content_block_stop","index":1}',
       'data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"world"}}',
+      // adapted(2026-12-03): 同上——补 stop_reason 收尾
+  'data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}',
     ])
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okResponse(body)))
     const { deltas, toolCalls, cb } = collector()
@@ -460,6 +464,8 @@ describe('streamForProvider: anthropic', () => {
       'data: {"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"t1","name":"gen"}}',
       `data: ${partial}`,
       'data: {"type":"content_block_stop","index":1}',
+      // adapted(2026-12-03): 补 stop_reason 收尾
+  'data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}',
     ])
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okResponse(body)))
     const { toolCalls, cb } = collector()
@@ -480,6 +486,8 @@ describe('streamForProvider: anthropic', () => {
       `data: ${partial}`,
       'data: {"type":"content_block_stop","index":1}',
       'data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"after"}}',
+      // adapted(2026-12-03): 补 stop_reason 收尾
+  'data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}',
     ])
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okResponse(body)))
     const { deltas, toolCalls, cb } = collector()
@@ -1424,6 +1432,8 @@ describe('streamForProvider: 200 + non-stream JSON instead of SSE', () => {
   it('a missing Content-Type is still treated as a stream', async () => {
     const body = sseStream([
       'data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ok"}}',
+      // adapted(2026-12-03): 补 stop_reason 收尾（上游无 stop 即抛）
+  'data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}',
     ])
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okResponse(body)))
     const { deltas, cb } = collector()
