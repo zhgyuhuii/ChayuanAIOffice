@@ -17,7 +17,7 @@
 | 上游 | `/Users/zyh/work/genoffice`（origin `git@github.com:genspark-ai/chaoffice.git`） |
 | 历史关系 | **无共同祖先**：本仓 `8d108c3` 为整树导入（2026-08-30），禁止一次性 merge（空树基准 → 两千个 add/add 冲突） |
 | 目标 | 全部拉齐到上游 HEAD `6d16796`（2026-09-07），本地全部功能改动保持不变 |
-| 状态 | **第四十六轮完成（2026-11-28，上游 c57dc1a2a..2c17f6a8e 23 提交全吸收，施工于 sync/46-upstream；纯加固批：docx-engine 页眉图片链/超链接属性/EMF 上限、sheets 网格线+缩略滚动、滚轮缩放共享手势、ui ScreenTips、slides BYOK 图同源化、pdf/xlsx/pptx/zip-gate 非有限值防御族、xlsx-engine RUSTSEC 升级；chaofficeUpstreamVersion 维持 0.13.886、六段 1.0.22.0.13.886；冲突 6 处三档裁决+adapted 三件（shared_strings Rust 迁移/zip-gate EOCD×zip64 融合/品牌收尾）——详见 §R46 小节**；历史轮次见 §5 进度表与各轮小节 |
+| 状态 | **第四十七轮完成（2026-12-04，上游 2c17f6a8e..8f303083 34 提交全吸收（快照 #3058 31 提交一次并入+#3048/#3055/#2757 三件逐 pick），施工于 sync/47-upstream；三引擎数据驱动重构大轮：切换画廊注册表/动画程序模型/参考线入文件/#2757 大流式 XLSX（本地 mmap spill 设计退役）；chaofficeUpstreamVersion 0.13.886→0.14.96、六段 1.0.22.0.14.96；并行 chaMind 第七编辑器同工作区共存施工——详见 §R47 小节**；历史轮次见 §5 进度表与各轮小节 |
 
 ## 2. 基准定位（调研结论，已核实）
 
