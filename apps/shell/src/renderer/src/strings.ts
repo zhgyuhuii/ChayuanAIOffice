@@ -80,6 +80,7 @@ const upstreamStrings = {
     newSlide: '新建演示稿',
     newMarkdown: '新建MD文档',
     newHtml: '新建HTML',
+    newChamind: '新建导图',
     newPdf: '新建PDF文档',
     openLocal: '打开本地文件',
     dropToOpenTitle: '松开以打开文件',
@@ -168,9 +169,9 @@ const upstreamStrings = {
     untitled: '未命名',
     account: '账号',
     login: '登录',
-    loginGenspark: '登录 察元AIOffice 账号',
+    loginChaOffice: '登录 察元AIOffice 账号',
     loggedIn: '已登录',
-    loggedInGenspark: '已登录 察元AIOffice',
+    loggedInChaOffice: '已登录 察元AIOffice',
     waitingLogin: '等待浏览器登录…点击可重新拉起登录页',
     waitingShort: '等待登录…',
     loginTimeout: '登录超时,点击重试',
@@ -418,7 +419,7 @@ const upstreamStrings = {
     setAiEndpointAdd: '添加端点',
     setAiEndpointRemove: '删除',
     setAiEndpointName: '名称',
-    setAiGensparkHint: '使用 察元AIOffice 账号登录，无需 API key。',
+    setAiChaOfficeHint: '使用 察元AIOffice 账号登录，无需 API key。',
     setAiCodexPath: 'Codex 可执行文件',
     setAiCodexPathHint: '仅自定义安装时填写；留空会自动检测。',
     setAiCodexAutoPlaceholder: '留空自动检测（推荐）',
@@ -436,8 +437,8 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       '一次回合的输出预算。推理模型会先消耗预算用于思考，预算用完时回复可能变成空白，遇到这种情况请调大此项。',
     setSecAiMedia: '生图、媒体与搜索',
-    setAiMediaGensparkHint: '生图与图片/视频解析使用 察元AIOffice 账号登录。',
-    setAiSearchGensparkHint:
+    setAiMediaChaOfficeHint: '生图与图片/视频解析使用 察元AIOffice 账号登录。',
+    setAiSearchChaOfficeHint:
       '网页与图片搜索使用 察元AIOffice 账号登录；未登录或关闭云工具时改用免费来源。',
     setAiSearchSerperHint: 'Serper 用你的 key 同时提供网页与图片搜索。',
     setAiSearchSerplyHint: 'Serply 用你的 key 同时提供网页与图片搜索。',
@@ -644,6 +645,7 @@ const upstreamStrings = {
     newSlide: 'Slides',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'PDF Doc',
     openLocal: 'Open Local File',
     dropToOpenTitle: 'Drop to open',
@@ -733,9 +735,9 @@ const upstreamStrings = {
     untitled: 'Untitled',
     account: 'Account',
     login: 'Sign in',
-    loginGenspark: 'Sign in with ChaAI Office',
+    loginChaOffice: 'Sign in with ChaAI Office',
     loggedIn: 'Signed in',
-    loggedInGenspark: 'Signed in to ChaAI Office',
+    loggedInChaOffice: 'Signed in to ChaAI Office',
     waitingLogin: 'Waiting for browser sign-in… Click to relaunch the sign-in page',
     loginTimeout: 'Sign-in timed out — click to retry',
     loginLaunchFailed: 'Could not start sign-in — click to retry',
@@ -995,7 +997,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'Add endpoint',
     setAiEndpointRemove: 'Remove',
     setAiEndpointName: 'Name',
-    setAiGensparkHint: 'Uses your ChaAI Office sign-in; no API key needed.',
+    setAiChaOfficeHint: 'Uses your ChaAI Office sign-in; no API key needed.',
     setAiCodexPath: 'Codex executable',
     setAiCodexPathHint: 'Only set this for a custom install; leave blank to auto-detect.',
     setAiCodexAutoPlaceholder: 'Auto-detect (recommended)',
@@ -1013,8 +1015,8 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'Output budget for one turn. Reasoning models spend part of it thinking, so an answer can come back empty once the budget runs out; raise this value if that happens.',
     setSecAiMedia: 'AI Media & Search',
-    setAiMediaGensparkHint: 'Image generation and image/video analysis use your ChaAI Office sign-in.',
-    setAiSearchGensparkHint:
+    setAiMediaChaOfficeHint: 'Image generation and image/video analysis use your ChaAI Office sign-in.',
+    setAiSearchChaOfficeHint:
       'Web and image search use your ChaAI Office sign-in; signed out or with cloud tools off they fall back to free sources.',
     setAiSearchSerperHint: 'Serper serves both web and image search with your key.',
     setAiSearchSerplyHint: 'Serply serves both web and image search with your key.',
@@ -1230,6 +1232,7 @@ const upstreamStrings = {
     newSlide: 'Bản trình bày AI',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'PDF',
     openLocal: 'Mở tệp cục bộ',
     dropToOpenTitle: 'Thả để mở',
@@ -1318,9 +1321,9 @@ const upstreamStrings = {
     untitled: 'Chưa có tiêu đề',
     account: 'Tài khoản',
     login: 'Đăng nhập',
-    loginGenspark: 'Đăng nhập bằng ChaAI Office',
+    loginChaOffice: 'Đăng nhập bằng ChaAI Office',
     loggedIn: 'Đã đăng nhập',
-    loggedInGenspark: 'Đã đăng nhập vào ChaAI Office',
+    loggedInChaOffice: 'Đã đăng nhập vào ChaAI Office',
     waitingLogin: 'Đang đợi đăng nhập trên trình duyệt… Nhấp để mở lại trang đăng nhập',
     loginTimeout: 'Hết thời gian chờ đăng nhập — nhấp để thử lại',
     loginLaunchFailed: 'Không thể mở trang đăng nhập — nhấp để thử lại',
@@ -1583,7 +1586,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'Thêm điểm cuối',
     setAiEndpointRemove: 'Xóa',
     setAiEndpointName: 'Tên',
-    setAiGensparkHint: 'Sử dụng thông tin đăng nhập ChaAI Office của bạn; không cần khóa API.',
+    setAiChaOfficeHint: 'Sử dụng thông tin đăng nhập ChaAI Office của bạn; không cần khóa API.',
     setAiCodexPath: 'Tệp thực thi Codex',
     setAiCodexPathHint: 'Chỉ đặt mục này nếu cài đặt tùy chỉnh; để trống để tự động phát hiện.',
     setAiCodexAutoPlaceholder: 'Tự động phát hiện (khuyến nghị)',
@@ -1601,9 +1604,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'Ngân sách đầu ra cho một lượt trao đổi. Các mô hình suy luận dành một phần trong đó để suy nghĩ, do đó câu trả lời có thể trống nếu hết ngân sách; hãy tăng giá trị này nếu gặp tình trạng trên.',
     setSecAiMedia: 'Phương tiện AI & Tìm kiếm',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       'Tạo hình ảnh và phân tích hình ảnh/video sử dụng thông tin đăng nhập ChaAI Office của bạn.',
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       'Tìm kiếm web và hình ảnh sử dụng thông tin đăng nhập ChaAI Office của bạn; khi đăng xuất hoặc tắt công cụ đám mây, hệ thống sẽ chuyển sang dùng các nguồn miễn phí.',
     setAiSearchSerperHint: 'Serper cung cấp cả tìm kiếm web và hình ảnh bằng khóa của bạn.',
     setAiSearchSerplyHint: 'Serply cung cấp cả tìm kiếm web và hình ảnh bằng key của bạn.',
@@ -1820,6 +1823,7 @@ const upstreamStrings = {
     newSlide: 'Slides',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'PDF',
     openLocal: 'Yerel Dosya Aç',
     dropToOpenTitle: 'Açmak için bırakın',
@@ -1909,9 +1913,9 @@ const upstreamStrings = {
     untitled: 'Adsız',
     account: 'Hesap',
     login: 'Giriş yap',
-    loginGenspark: 'ChaAI Office ile giriş yap',
+    loginChaOffice: 'ChaAI Office ile giriş yap',
     loggedIn: 'Giriş yapıldı',
-    loggedInGenspark: 'ChaAI Office’a giriş yapıldı',
+    loggedInChaOffice: 'ChaAI Office’a giriş yapıldı',
     waitingLogin: 'Tarayıcıda giriş bekleniyor… Giriş sayfasını yeniden açmak için tıklayın',
     loginTimeout: 'Giriş zaman aşımına uğradı — yeniden denemek için tıklayın',
     loginLaunchFailed: 'Giriş başlatılamadı — yeniden denemek için tıklayın',
@@ -2174,7 +2178,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'Uç nokta ekle',
     setAiEndpointRemove: 'Kaldır',
     setAiEndpointName: 'Ad',
-    setAiGensparkHint: 'ChaAI Office girişinizi kullanır; API anahtarı gerekmez.',
+    setAiChaOfficeHint: 'ChaAI Office girişinizi kullanır; API anahtarı gerekmez.',
     setAiCodexPath: 'Codex yürütülebilir dosyası',
     setAiCodexPathHint:
       'Yalnızca özel bir kurulum için ayarlayın; otomatik algılama için boş bırakın.',
@@ -2193,9 +2197,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'Tek bir tur için çıktı bütçesi. Akıl yürüten modeller bunun bir kısmını düşünmeye harcar, bu yüzden bütçe bittiğinde yanıt boş dönebilir; böyle olursa bu değeri artırın.',
     setSecAiMedia: 'AI Medya ve Arama',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       'Görüntü oluşturma ve görüntü/video analizi ChaAI Office girişinizi kullanır.',
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       'Web ve görüntü araması ChaAI Office girişinizi kullanır; çıkış yapılmışsa veya bulut araçları kapalıysa ücretsiz kaynaklara döner.',
     setAiSearchSerperHint: 'Serper, anahtarınızla hem web hem görüntü aramasını sağlar.',
     setAiSearchSerplyHint: 'Serply, anahtarınızla hem web hem görüntü aramasını sağlar.',
@@ -2416,6 +2420,7 @@ const upstreamStrings = {
     newSlide: 'Slides',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'PDF Doc',
     openLocal: 'Helyi fájl megnyitása',
     dropToOpenTitle: 'Húzd ide a megnyitáshoz',
@@ -2507,9 +2512,9 @@ const upstreamStrings = {
     untitled: 'Névtelen',
     account: 'Fiók',
     login: 'Bejelentkezés',
-    loginGenspark: 'Bejelentkezés ChaAI Office-fiókkal',
+    loginChaOffice: 'Bejelentkezés ChaAI Office-fiókkal',
     loggedIn: 'Bejelentkezve',
-    loggedInGenspark: 'Bejelentkezve a ChaAI Officeba',
+    loggedInChaOffice: 'Bejelentkezve a ChaAI Officeba',
     waitingLogin:
       'Várakozás a böngészős bejelentkezésre… Kattints a bejelentkezési oldal újraindításához',
     loginTimeout: 'A bejelentkezés időkorlátja lejárt — kattints az újrapróbálkozáshoz',
@@ -2775,7 +2780,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'Végpont hozzáadása',
     setAiEndpointRemove: 'Eltávolítás',
     setAiEndpointName: 'Név',
-    setAiGensparkHint: 'A ChaAI Office-bejelentkezésedet használja; nincs szükség API-kulcsra.',
+    setAiChaOfficeHint: 'A ChaAI Office-bejelentkezésedet használja; nincs szükség API-kulcsra.',
     setAiCodexPath: 'Codex végrehajtható fájl',
     setAiCodexPathHint:
       'Csak egyéni telepítés esetén állítsd be; az automatikus észleléshez hagyd üresen.',
@@ -2794,9 +2799,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'Egy kör kimeneti kerete. A gondolkodó modellek ennek egy részét a gondolkodásra fordítják, ezért ha a keret kifogy, a válasz üres lehet; ilyenkor emeld meg ezt az értéket.',
     setSecAiMedia: 'AI média és keresés',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       'A képgenerálás, valamint a kép- és videóelemzés a ChaAI Office-bejelentkezésedet használja.',
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       'A webes és a képkeresés a ChaAI Office-bejelentkezésedet használja; kijelentkezés vagy kikapcsolt felhőeszközök esetén ingyenes forrásokra vált.',
     setAiSearchSerperHint: 'A Serper a kulcsoddal a webes és a képkeresést is biztosítja.',
     setAiSearchSerplyHint: 'A Serply a kulcsoddal a webes és a képkeresést is biztosítja.',
@@ -3018,6 +3023,7 @@ const upstreamStrings = {
     newSlide: 'スライド',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'PDF文書',
     openLocal: 'ローカルファイルを開く',
     dropToOpenTitle: 'ドロップして開く',
@@ -3107,9 +3113,9 @@ const upstreamStrings = {
     untitled: '無題',
     account: 'アカウント',
     login: 'サインイン',
-    loginGenspark: 'ChaAI Office アカウントでサインイン',
+    loginChaOffice: 'ChaAI Office アカウントでサインイン',
     loggedIn: 'サインイン済み',
-    loggedInGenspark: 'ChaAI Office にサインイン済み',
+    loggedInChaOffice: 'ChaAI Office にサインイン済み',
     waitingLogin:
       'ブラウザーでのサインインを待っています… クリックするとサインインページを再表示します',
     waitingShort: 'サインイン待ち…',
@@ -3375,7 +3381,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'エンドポイントを追加',
     setAiEndpointRemove: '削除',
     setAiEndpointName: '名前',
-    setAiGensparkHint: 'ChaAI Office アカウントでサインインするため、API キーは不要です。',
+    setAiChaOfficeHint: 'ChaAI Office アカウントでサインインするため、API キーは不要です。',
     setAiCodexPath: 'Codex 実行ファイル',
     setAiCodexPathHint: 'カスタムインストール時のみ指定します。空欄なら自動検出します。',
     setAiCodexAutoPlaceholder: '自動検出（推奨）',
@@ -3392,8 +3398,8 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       '1 ターンの出力予算です。推論モデルは思考にも消費するため、使い切ると返信が空になることがあります。その場合は値を大きくしてください。',
     setSecAiMedia: 'AI メディアと検索',
-    setAiMediaGensparkHint: '画像生成と画像/動画解析は ChaAI Office のサインインを使用します。',
-    setAiSearchGensparkHint:
+    setAiMediaChaOfficeHint: '画像生成と画像/動画解析は ChaAI Office のサインインを使用します。',
+    setAiSearchChaOfficeHint:
       'Web 検索と画像検索は ChaAI Office のサインインを使用します。サインアウト時やクラウドツールがオフのときは無料ソースにフォールバックします。',
     setAiSearchSerperHint: 'Serper はあなたのキーで Web 検索と画像検索の両方を提供します。',
     setAiSearchSerplyHint: 'Serply はあなたのキーで Web 検索と画像検索の両方を提供します。',
@@ -3609,6 +3615,7 @@ const upstreamStrings = {
     newSlide: '슬라이드',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'PDF 문서',
     openLocal: '로컬 파일 열기',
     dropToOpenTitle: '놓아서 파일 열기',
@@ -3697,9 +3704,9 @@ const upstreamStrings = {
     untitled: '제목 없음',
     account: '계정',
     login: '로그인',
-    loginGenspark: 'ChaAI Office 계정으로 로그인',
+    loginChaOffice: 'ChaAI Office 계정으로 로그인',
     loggedIn: '로그인됨',
-    loggedInGenspark: 'ChaAI Office에 로그인됨',
+    loggedInChaOffice: 'ChaAI Office에 로그인됨',
     waitingLogin: '브라우저 로그인을 기다리는 중… 클릭하면 로그인 페이지를 다시 엽니다',
     waitingShort: '로그인 대기 중…',
     loginTimeout: '로그인 시간이 초과되었습니다. 클릭하여 다시 시도',
@@ -3956,7 +3963,7 @@ const upstreamStrings = {
     setAiEndpointAdd: '엔드포인트 추가',
     setAiEndpointRemove: '삭제',
     setAiEndpointName: '이름',
-    setAiGensparkHint: 'ChaAI Office 로그인으로 사용하며 API 키가 필요 없습니다.',
+    setAiChaOfficeHint: 'ChaAI Office 로그인으로 사용하며 API 키가 필요 없습니다.',
     setAiCodexPath: 'Codex 실행 파일',
     setAiCodexPathHint: '사용자 지정 설치에만 입력하세요. 비워 두면 자동 감지합니다.',
     setAiCodexAutoPlaceholder: '자동 감지(권장)',
@@ -3973,8 +3980,8 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       '한 턴의 출력 예산입니다. 추론 모델은 생각하는 데 소모하므로 예산이 떨어지면 응답이 비어 올 수 있습니다. 그럴 때 값을 키우세요.',
     setSecAiMedia: 'AI 미디어 및 검색',
-    setAiMediaGensparkHint: '이미지 생성과 이미지/동영상 분석은 ChaAI Office 로그인을 사용합니다.',
-    setAiSearchGensparkHint:
+    setAiMediaChaOfficeHint: '이미지 생성과 이미지/동영상 분석은 ChaAI Office 로그인을 사용합니다.',
+    setAiSearchChaOfficeHint:
       '웹 검색과 이미지 검색은 ChaAI Office 로그인을 사용합니다. 로그아웃 상태거나 클라우드 도구가 꺼져 있으면 무료 소스로 대체됩니다.',
     setAiSearchSerperHint: 'Serper는 내 키로 웹 검색과 이미지 검색을 모두 제공합니다.',
     setAiSearchSerplyHint: 'Serply는 내 키로 웹 검색과 이미지 검색을 모두 제공합니다.',
@@ -4193,6 +4200,7 @@ const upstreamStrings = {
     newSlide: 'Diapos',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'Doc PDF',
     openLocal: 'Ouvrir un fichier local',
     dropToOpenTitle: 'Déposer pour ouvrir',
@@ -4283,9 +4291,9 @@ const upstreamStrings = {
     untitled: 'Sans titre',
     account: 'Compte',
     login: 'Se connecter',
-    loginGenspark: 'Se connecter avec ChaAI Office',
+    loginChaOffice: 'Se connecter avec ChaAI Office',
     loggedIn: 'Connecté',
-    loggedInGenspark: 'Connecté à ChaAI Office',
+    loggedInChaOffice: 'Connecté à ChaAI Office',
     waitingLogin:
       'En attente de la connexion dans le navigateur… Cliquez pour rouvrir la page de connexion',
     waitingShort: 'En attente…',
@@ -4553,7 +4561,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'Ajouter un point de terminaison',
     setAiEndpointRemove: 'Supprimer',
     setAiEndpointName: 'Nom',
-    setAiGensparkHint: 'Utilise votre connexion ChaAI Office ; aucune clé API requise.',
+    setAiChaOfficeHint: 'Utilise votre connexion ChaAI Office ; aucune clé API requise.',
     setAiCodexPath: 'Exécutable Codex',
     setAiCodexPathHint:
       'À renseigner uniquement pour une installation personnalisée ; sinon, détection automatique.',
@@ -4571,9 +4579,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'Budget de sortie pour un tour. Les modèles à raisonnement le dépensent en réflexion ; quand il est épuisé, la réponse arrive vide : augmentez cette valeur.',
     setSecAiMedia: 'Médias IA et recherche',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       "La génération d'images et l'analyse d'images/vidéos utilisent votre connexion ChaAI Office.",
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       "La recherche web et d'images utilise votre connexion ChaAI Office ; déconnecté ou avec les outils cloud désactivés, elle se rabat sur des sources gratuites.",
     setAiSearchSerperHint:
       "Serper assure la recherche web et la recherche d'images avec votre clé.",
@@ -4796,6 +4804,7 @@ const upstreamStrings = {
     newSlide: 'Folien',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'PDF-Dok',
     openLocal: 'Lokale Datei öffnen',
     dropToOpenTitle: 'Zum Öffnen ablegen',
@@ -4889,9 +4898,9 @@ const upstreamStrings = {
     untitled: 'Unbenannt',
     account: 'Konto',
     login: 'Anmelden',
-    loginGenspark: 'Mit ChaAI Office anmelden',
+    loginChaOffice: 'Mit ChaAI Office anmelden',
     loggedIn: 'Angemeldet',
-    loggedInGenspark: 'Bei ChaAI Office angemeldet',
+    loggedInChaOffice: 'Bei ChaAI Office angemeldet',
     waitingLogin:
       'Warten auf Anmeldung im Browser… Klicken Sie, um die Anmeldeseite erneut zu öffnen',
     waitingShort: 'Warten…',
@@ -5158,7 +5167,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'Endpunkt hinzufügen',
     setAiEndpointRemove: 'Entfernen',
     setAiEndpointName: 'Name',
-    setAiGensparkHint: 'Nutzt Ihre ChaAI Office-Anmeldung; kein API-Schlüssel nötig.',
+    setAiChaOfficeHint: 'Nutzt Ihre ChaAI Office-Anmeldung; kein API-Schlüssel nötig.',
     setAiCodexPath: 'Codex-Programmdatei',
     setAiCodexPathHint:
       'Nur bei einer benutzerdefinierten Installation angeben; leer lassen für automatische Erkennung.',
@@ -5176,9 +5185,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'Ausgabe-Budget pro Durchlauf. Denk-Modelle verbrauchen es beim Reasoning; ist es erschöpft, kommt eine leere Antwort zurück — dann diesen Wert erhöhen.',
     setSecAiMedia: 'KI-Medien & Suche',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       'Bildgenerierung und Bild-/Videoanalyse nutzen deine ChaAI Office-Anmeldung.',
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       'Web- und Bildsuche nutzen deine ChaAI Office-Anmeldung; abgemeldet oder mit ausgeschalteten Cloud-Tools greifen sie auf kostenlose Quellen zurück.',
     setAiSearchSerperHint: 'Serper liefert mit deinem Schlüssel Web- und Bildsuche.',
     setAiSearchSerplyHint: 'Serply liefert mit deinem Schlüssel Web- und Bildsuche.',
@@ -5396,6 +5405,7 @@ const upstreamStrings = {
     newSlide: 'Diapos',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'Doc PDF',
     openLocal: 'Abrir archivo local',
     dropToOpenTitle: 'Suelta para abrir',
@@ -5487,9 +5497,9 @@ const upstreamStrings = {
     untitled: 'Sin título',
     account: 'Cuenta',
     login: 'Iniciar sesión',
-    loginGenspark: 'Iniciar sesión con ChaAI Office',
+    loginChaOffice: 'Iniciar sesión con ChaAI Office',
     loggedIn: 'Sesión iniciada',
-    loggedInGenspark: 'Sesión iniciada en ChaAI Office',
+    loggedInChaOffice: 'Sesión iniciada en ChaAI Office',
     waitingLogin:
       'Esperando el inicio de sesión en el navegador… Haga clic para volver a abrir la página de inicio de sesión',
     waitingShort: 'Esperando…',
@@ -5755,7 +5765,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'Añadir endpoint',
     setAiEndpointRemove: 'Eliminar',
     setAiEndpointName: 'Nombre',
-    setAiGensparkHint: 'Usa tu inicio de sesión de ChaAI Office; no se necesita clave de API.',
+    setAiChaOfficeHint: 'Usa tu inicio de sesión de ChaAI Office; no se necesita clave de API.',
     setAiCodexPath: 'Ejecutable de Codex',
     setAiCodexPathHint:
       'Indícalo solo para una instalación personalizada; déjalo vacío para detectarlo automáticamente.',
@@ -5773,9 +5783,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'Presupuesto de salida por turno. Los modelos de razonamiento lo gastan en pensar; si se agota, la respuesta llega vacía: suba este valor.',
     setSecAiMedia: 'Medios de IA y búsqueda',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       'La generación de imágenes y el análisis de imágenes/vídeos usan tu inicio de sesión de ChaAI Office.',
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       'La búsqueda web y de imágenes usa tu inicio de sesión de ChaAI Office; sin sesión o con las herramientas en la nube desactivadas recurre a fuentes gratuitas.',
     setAiSearchSerperHint: 'Serper ofrece búsqueda web y de imágenes con tu clave.',
     setAiSearchSerplyHint: 'Serply ofrece búsqueda web y de imágenes con tu clave.',
@@ -5992,6 +6002,7 @@ const upstreamStrings = {
     newSlide: 'สไลด์',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'เอกสาร PDF',
     openLocal: 'เปิดไฟล์ในเครื่อง',
     dropToOpenTitle: 'วางเพื่อเปิดไฟล์',
@@ -6080,9 +6091,9 @@ const upstreamStrings = {
     untitled: 'ไม่มีชื่อ',
     account: 'บัญชี',
     login: 'ลงชื่อเข้าใช้',
-    loginGenspark: 'ลงชื่อเข้าใช้ด้วย ChaAI Office',
+    loginChaOffice: 'ลงชื่อเข้าใช้ด้วย ChaAI Office',
     loggedIn: 'ลงชื่อเข้าใช้แล้ว',
-    loggedInGenspark: 'ลงชื่อเข้าใช้ ChaAI Office แล้ว',
+    loggedInChaOffice: 'ลงชื่อเข้าใช้ ChaAI Office แล้ว',
     waitingLogin: 'กำลังรอการลงชื่อเข้าใช้ในเบราว์เซอร์… คลิกเพื่อเปิดหน้าลงชื่อเข้าใช้อีกครั้ง',
     waitingShort: 'กำลังรอ…',
     loginTimeout: 'การลงชื่อเข้าใช้หมดเวลา — คลิกเพื่อลองอีกครั้ง',
@@ -6337,7 +6348,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'เพิ่มปลายทาง',
     setAiEndpointRemove: 'ลบ',
     setAiEndpointName: 'ชื่อ',
-    setAiGensparkHint: 'ใช้การลงชื่อเข้าใช้ ChaAI Office ไม่ต้องใช้คีย์ API',
+    setAiChaOfficeHint: 'ใช้การลงชื่อเข้าใช้ ChaAI Office ไม่ต้องใช้คีย์ API',
     setAiCodexPath: 'ไฟล์ปฏิบัติการ Codex',
     setAiCodexPathHint: 'กรอกเฉพาะเมื่อติดตั้งแบบกำหนดเอง เว้นว่างไว้เพื่อค้นหาอัตโนมัติ',
     setAiCodexAutoPlaceholder: 'ค้นหาอัตโนมัติ (แนะนำ)',
@@ -6354,9 +6365,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'งบผลลัพธ์ต่อหนึ่งรอบ โมเดลแบบใช้เหตุผลจะใช้ส่วนหนึ่งไปกับการคิด หากงบหมด คำตอบอาจกลับมาว่างเปล่า ให้เพิ่มค่านี้',
     setSecAiMedia: 'สื่อ AI และการค้นหา',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       'การสร้างภาพและการวิเคราะห์ภาพ/วิดีโอใช้การลงชื่อเข้าใช้ ChaAI Office ของคุณ',
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       'การค้นหาเว็บและภาพใช้การลงชื่อเข้าใช้ ChaAI Office หากไม่ได้ลงชื่อเข้าใช้หรือปิดเครื่องมือคลาวด์ จะใช้แหล่งข้อมูลฟรีแทน',
     setAiSearchSerperHint: 'Serper ให้บริการค้นหาเว็บและภาพด้วยคีย์ของคุณ',
     setAiSearchSerplyHint: 'Serply ให้บริการค้นหาเว็บและภาพด้วยคีย์ของคุณ',
@@ -6570,6 +6581,7 @@ const upstreamStrings = {
     newSlide: 'Slide',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'Dok PDF',
     openLocal: 'Buka File Lokal',
     dropToOpenTitle: 'Lepaskan untuk membuka',
@@ -6660,9 +6672,9 @@ const upstreamStrings = {
     untitled: 'Tanpa judul',
     account: 'Akun',
     login: 'Masuk',
-    loginGenspark: 'Masuk dengan ChaAI Office',
+    loginChaOffice: 'Masuk dengan ChaAI Office',
     loggedIn: 'Sudah masuk',
-    loggedInGenspark: 'Sudah masuk ke ChaAI Office',
+    loggedInChaOffice: 'Sudah masuk ke ChaAI Office',
     waitingLogin: 'Menunggu login di browser… Klik untuk membuka kembali halaman login',
     waitingShort: 'Menunggu…',
     loginTimeout: 'Waktu login habis — klik untuk mencoba lagi',
@@ -6924,7 +6936,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'Tambah endpoint',
     setAiEndpointRemove: 'Hapus',
     setAiEndpointName: 'Nama',
-    setAiGensparkHint: 'Menggunakan login ChaAI Office; tanpa kunci API.',
+    setAiChaOfficeHint: 'Menggunakan login ChaAI Office; tanpa kunci API.',
     setAiCodexPath: 'Berkas eksekusi Codex',
     setAiCodexPathHint: 'Isi hanya untuk instalasi khusus; kosongkan agar terdeteksi otomatis.',
     setAiCodexAutoPlaceholder: 'Deteksi otomatis (disarankan)',
@@ -6941,9 +6953,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'Anggaran keluaran untuk satu giliran. Model penalaran memakainya untuk berpikir; jika habis, balasan datang kosong — naikkan nilai ini.',
     setSecAiMedia: 'Media & Pencarian AI',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       'Pembuatan gambar dan analisis gambar/video menggunakan login ChaAI Office Anda.',
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       'Pencarian web dan gambar memakai login ChaAI Office Anda; saat keluar atau alat cloud dimatikan, keduanya memakai sumber gratis.',
     setAiSearchSerperHint: 'Serper menyediakan pencarian web dan gambar dengan kunci Anda.',
     setAiSearchSerplyHint: 'Serply menyediakan pencarian web dan gambar dengan kunci Anda.',
@@ -7160,6 +7172,7 @@ const upstreamStrings = {
     newSlide: 'Слайды',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'Док PDF',
     openLocal: 'Открыть локальный файл',
     dropToOpenTitle: 'Отпустите, чтобы открыть',
@@ -7249,9 +7262,9 @@ const upstreamStrings = {
     untitled: 'Без названия',
     account: 'Учётная запись',
     login: 'Войти',
-    loginGenspark: 'Войти через ChaAI Office',
+    loginChaOffice: 'Войти через ChaAI Office',
     loggedIn: 'Вход выполнен',
-    loggedInGenspark: 'Выполнен вход в ChaAI Office',
+    loggedInChaOffice: 'Выполнен вход в ChaAI Office',
     waitingLogin: 'Ожидание входа в браузере… Нажмите, чтобы снова открыть страницу входа',
     waitingShort: 'Ожидание…',
     loginTimeout: 'Время входа истекло — нажмите, чтобы повторить',
@@ -7512,7 +7525,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'Добавить эндпоинт',
     setAiEndpointRemove: 'Удалить',
     setAiEndpointName: 'Название',
-    setAiGensparkHint: 'Использует вход в ChaAI Office; ключ API не нужен.',
+    setAiChaOfficeHint: 'Использует вход в ChaAI Office; ключ API не нужен.',
     setAiCodexPath: 'Исполняемый файл Codex',
     setAiCodexPathHint:
       'Указывайте только для нестандартной установки; оставьте пустым для автоопределения.',
@@ -7530,9 +7543,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'Бюджет вывода за один ход. Модели рассуждений тратят его на размышления: если бюджет иссякнет, ответ придёт пустым — увеличьте значение.',
     setSecAiMedia: 'Медиа и поиск ИИ',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       'Генерация изображений и анализ изображений/видео используют ваш вход в ChaAI Office.',
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       'Веб-поиск и поиск изображений используют ваш вход в ChaAI Office; без входа или при выключенных облачных инструментах используются бесплатные источники.',
     setAiSearchSerperHint: 'Serper обеспечивает веб-поиск и поиск изображений с вашим ключом.',
     setAiSearchSerplyHint: 'Serply обеспечивает веб-поиск и поиск изображений с вашим ключом.',
@@ -7750,6 +7763,7 @@ const upstreamStrings = {
     newSlide: 'شرائح',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'مستند PDF',
     openLocal: 'فتح ملف محلي',
     dropToOpenTitle: 'أفلت للفتح',
@@ -7838,9 +7852,9 @@ const upstreamStrings = {
     untitled: 'بدون عنوان',
     account: 'الحساب',
     login: 'تسجيل الدخول',
-    loginGenspark: 'تسجيل الدخول باستخدام ChaAI Office',
+    loginChaOffice: 'تسجيل الدخول باستخدام ChaAI Office',
     loggedIn: 'تم تسجيل الدخول',
-    loggedInGenspark: 'تم تسجيل الدخول إلى ChaAI Office',
+    loggedInChaOffice: 'تم تسجيل الدخول إلى ChaAI Office',
     waitingLogin: 'في انتظار تسجيل الدخول في المتصفح… انقر لإعادة فتح صفحة تسجيل الدخول',
     waitingShort: 'في الانتظار…',
     loginTimeout: 'انتهت مهلة تسجيل الدخول — انقر لإعادة المحاولة',
@@ -8099,7 +8113,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'إضافة نقطة نهاية',
     setAiEndpointRemove: 'إزالة',
     setAiEndpointName: 'الاسم',
-    setAiGensparkHint: 'يستخدم تسجيل الدخول إلى ChaAI Office؛ لا حاجة لمفتاح API.',
+    setAiChaOfficeHint: 'يستخدم تسجيل الدخول إلى ChaAI Office؛ لا حاجة لمفتاح API.',
     setAiCodexPath: 'ملف Codex التنفيذي',
     setAiCodexPathHint: 'حدده فقط للتثبيت المخصص؛ اتركه فارغًا للاكتشاف التلقائي.',
     setAiCodexAutoPlaceholder: 'اكتشاف تلقائي (موصى به)',
@@ -8116,8 +8130,8 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'ميزانية الإخراج في الدورة الواحدة. نماذج الاستدلال تصرفها على التفكير، فإذا نفدت جاء الرد فارغًا؛ ارفع هذه القيمة عندئذ.',
     setSecAiMedia: 'وسائط الذكاء الاصطناعي والبحث',
-    setAiMediaGensparkHint: 'يستخدم توليد الصور وتحليل الصور/الفيديو تسجيل دخولك إلى ChaAI Office.',
-    setAiSearchGensparkHint:
+    setAiMediaChaOfficeHint: 'يستخدم توليد الصور وتحليل الصور/الفيديو تسجيل دخولك إلى ChaAI Office.',
+    setAiSearchChaOfficeHint:
       'يستخدم البحث في الويب والصور تسجيل دخولك إلى ChaAI Office؛ وعند الخروج أو إيقاف الأدوات السحابية يعود إلى مصادر مجانية.',
     setAiSearchSerperHint: 'يوفّر Serper البحث في الويب والصور بمفتاحك.',
     setAiSearchSerplyHint: 'يوفّر Serply البحث في الويب والصور بمفتاحك.',
@@ -8333,6 +8347,7 @@ const upstreamStrings = {
     newSlide: 'Slides',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'Doc PDF',
     openLocal: 'Abrir arquivo local',
     dropToOpenTitle: 'Solte para abrir',
@@ -8423,9 +8438,9 @@ const upstreamStrings = {
     untitled: 'Sem título',
     account: 'Conta',
     login: 'Entrar',
-    loginGenspark: 'Entrar com a ChaAI Office',
+    loginChaOffice: 'Entrar com a ChaAI Office',
     loggedIn: 'Conectado',
-    loggedInGenspark: 'Conectado à ChaAI Office',
+    loggedInChaOffice: 'Conectado à ChaAI Office',
     waitingLogin: 'Aguardando o login no navegador… Clique para reabrir a página de login',
     waitingShort: 'Aguardando…',
     loginTimeout: 'O login expirou — clique para tentar novamente',
@@ -8690,7 +8705,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'Adicionar endpoint',
     setAiEndpointRemove: 'Remover',
     setAiEndpointName: 'Nome',
-    setAiGensparkHint: 'Usa seu login ChaAI Office; nenhuma chave de API necessária.',
+    setAiChaOfficeHint: 'Usa seu login ChaAI Office; nenhuma chave de API necessária.',
     setAiCodexPath: 'Executável do Codex',
     setAiCodexPathHint:
       'Preencha apenas para uma instalação personalizada; deixe em branco para detectar automaticamente.',
@@ -8708,9 +8723,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'Orçamento de saída por turno. Modelos de raciocínio gastam-no pensando; se esgotar, a resposta vem vazia — aumente este valor.',
     setSecAiMedia: 'Mídia e busca de IA',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       'A geração de imagens e a análise de imagens/vídeos usam o seu login do ChaAI Office.',
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       'A busca na web e de imagens usa o seu login do ChaAI Office; desconectado ou com as ferramentas na nuvem desativadas, recorre a fontes gratuitas.',
     setAiSearchSerperHint: 'O Serper oferece busca na web e de imagens com a sua chave.',
     setAiSearchSerplyHint: 'O Serply oferece busca na web e de imagens com a sua chave.',
@@ -8929,6 +8944,7 @@ const upstreamStrings = {
     newSlide: 'Slide',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'Doc PDF',
     openLocal: 'Apri file locale',
     dropToOpenTitle: 'Rilascia per aprire',
@@ -9019,9 +9035,9 @@ const upstreamStrings = {
     untitled: 'Senza titolo',
     account: 'Account',
     login: 'Accedi',
-    loginGenspark: 'Accedi con ChaAI Office',
+    loginChaOffice: 'Accedi con ChaAI Office',
     loggedIn: 'Accesso effettuato',
-    loggedInGenspark: 'Accesso effettuato a ChaAI Office',
+    loggedInChaOffice: 'Accesso effettuato a ChaAI Office',
     waitingLogin: "In attesa dell'accesso nel browser… Fai clic per riaprire la pagina di accesso",
     waitingShort: 'In attesa…',
     loginTimeout: 'Accesso scaduto — fai clic per riprovare',
@@ -9286,7 +9302,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'Aggiungi endpoint',
     setAiEndpointRemove: 'Rimuovi',
     setAiEndpointName: 'Nome',
-    setAiGensparkHint: 'Usa il tuo accesso ChaAI Office; nessuna chiave API richiesta.',
+    setAiChaOfficeHint: 'Usa il tuo accesso ChaAI Office; nessuna chiave API richiesta.',
     setAiCodexPath: 'Eseguibile Codex',
     setAiCodexPathHint:
       'Compila solo per un’installazione personalizzata; lascia vuoto per il rilevamento automatico.',
@@ -9304,9 +9320,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'Budget di uscita per singolo turno. I modelli di ragionamento lo consumano pensando: se si esaurisce, la risposta arriva vuota; aumentalo.',
     setSecAiMedia: 'Media e ricerca IA',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       "La generazione di immagini e l'analisi di immagini/video usano il tuo accesso ChaAI Office.",
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       'La ricerca web e di immagini usa il tuo accesso ChaAI Office; disconnesso o con gli strumenti cloud disattivati ricorre a fonti gratuite.',
     setAiSearchSerperHint: 'Serper offre ricerca web e di immagini con la tua chiave.',
     setAiSearchSerplyHint: 'Serply offre ricerca web e di immagini con la tua chiave.',
@@ -9524,6 +9540,7 @@ const upstreamStrings = {
     newSlide: 'Slajdy',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'Dok PDF',
     openLocal: 'Otwórz plik lokalny',
     dropToOpenTitle: 'Upuść, aby otworzyć',
@@ -9614,9 +9631,9 @@ const upstreamStrings = {
     untitled: 'Bez tytułu',
     account: 'Konto',
     login: 'Zaloguj się',
-    loginGenspark: 'Zaloguj się przez ChaAI Office',
+    loginChaOffice: 'Zaloguj się przez ChaAI Office',
     loggedIn: 'Zalogowano',
-    loggedInGenspark: 'Zalogowano do ChaAI Office',
+    loggedInChaOffice: 'Zalogowano do ChaAI Office',
     waitingLogin:
       'Oczekiwanie na logowanie w przeglądarce… Kliknij, aby ponownie otworzyć stronę logowania',
     waitingShort: 'Oczekiwanie…',
@@ -9879,7 +9896,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'Dodaj punkt końcowy',
     setAiEndpointRemove: 'Usuń',
     setAiEndpointName: 'Nazwa',
-    setAiGensparkHint: 'Korzysta z logowania ChaAI Office; klucz API nie jest potrzebny.',
+    setAiChaOfficeHint: 'Korzysta z logowania ChaAI Office; klucz API nie jest potrzebny.',
     setAiCodexPath: 'Plik wykonywalny Codex',
     setAiCodexPathHint:
       'Ustaw tylko dla instalacji niestandardowej; pozostaw puste, aby wykryć automatycznie.',
@@ -9897,9 +9914,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'Budżet wyjścia na jedną turę. Modele rozumowania zużywają go na myślenie; gdy się wyczerpie, odpowiedź przychodzi pusta — zwiększ tę wartość.',
     setSecAiMedia: 'Media i wyszukiwanie AI',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       'Generowanie obrazów i analiza obrazów/wideo korzystają z logowania ChaAI Office.',
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       'Wyszukiwanie w sieci i obrazów korzysta z logowania ChaAI Office; po wylogowaniu lub przy wyłączonych narzędziach chmurowych używa darmowych źródeł.',
     setAiSearchSerperHint: 'Serper zapewnia wyszukiwanie w sieci i obrazów z Twoim kluczem.',
     setAiSearchSerplyHint: 'Serply zapewnia wyszukiwanie w sieci i obrazów z Twoim kluczem.',
@@ -10117,6 +10134,7 @@ const upstreamStrings = {
     newSlide: 'Slides',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'PDF',
     openLocal: 'Otevřít místní soubor',
     dropToOpenTitle: 'Přetažením otevřete',
@@ -10205,9 +10223,9 @@ const upstreamStrings = {
     untitled: 'Bez názvu',
     account: 'Účet',
     login: 'Přihlásit se',
-    loginGenspark: 'Přihlásit se přes ChaAI Office',
+    loginChaOffice: 'Přihlásit se přes ChaAI Office',
     loggedIn: 'Přihlášeno',
-    loggedInGenspark: 'Přihlášeno ke ChaAI Office',
+    loggedInChaOffice: 'Přihlášeno ke ChaAI Office',
     waitingLogin:
       'Čeká se na přihlášení v prohlížeči… Kliknutím znovu otevřete přihlašovací stránku',
     loginTimeout: 'Vypršel čas přihlášení — kliknutím to zkusíte znovu',
@@ -10406,7 +10424,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'Přidat koncový bod',
     setAiEndpointRemove: 'Odebrat',
     setAiEndpointName: 'Název',
-    setAiGensparkHint: 'Používá vaše přihlášení ke ChaAI Office; klíč API není potřeba.',
+    setAiChaOfficeHint: 'Používá vaše přihlášení ke ChaAI Office; klíč API není potřeba.',
     setAiCodexPath: 'Spustitelný soubor Codex',
     setAiCodexPathHint:
       'Vyplňte jen u vlastní instalace; prázdné pole znamená automatickou detekci.',
@@ -10425,9 +10443,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'Rozpočet výstupu na jeden tah. Modely s uvažováním jeho část spotřebují na přemýšlení, takže po vyčerpání rozpočtu může být odpověď prázdná; v takovém případě hodnotu zvyšte.',
     setSecAiMedia: 'AI média a vyhledávání',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       'Generování obrázků a analýza obrázků/videí používají vaše přihlášení ke ChaAI Office.',
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       'Webové a obrázkové vyhledávání používá vaše přihlášení ke ChaAI Office; při odhlášení nebo vypnutých cloudových nástrojích se použijí bezplatné zdroje.',
     setAiSearchSerperHint: 'Serper zajišťuje webové i obrázkové vyhledávání s vaším klíčem.',
     setAiSearchSerplyHint: 'Serply zajišťuje webové i obrázkové vyhledávání s vaším klíčem.',
@@ -10705,6 +10723,7 @@ const upstreamStrings = {
     newSlide: 'Dia',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'Doc PDF',
     openLocal: 'Lokaal bestand openen',
     dropToOpenTitle: 'Loslaten om te openen',
@@ -10794,9 +10813,9 @@ const upstreamStrings = {
     untitled: 'Naamloos',
     account: 'Account',
     login: 'Inloggen',
-    loginGenspark: 'Inloggen met ChaAI Office',
+    loginChaOffice: 'Inloggen met ChaAI Office',
     loggedIn: 'Ingelogd',
-    loggedInGenspark: 'Ingelogd bij ChaAI Office',
+    loggedInChaOffice: 'Ingelogd bij ChaAI Office',
     waitingLogin: 'Wachten op inloggen in de browser… Klik om de inlogpagina opnieuw te openen',
     waitingShort: 'Wachten…',
     loginTimeout: 'Inloggen verlopen — klik om het opnieuw te proberen',
@@ -11058,7 +11077,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'Eindpunt toevoegen',
     setAiEndpointRemove: 'Verwijderen',
     setAiEndpointName: 'Naam',
-    setAiGensparkHint: 'Gebruikt je ChaAI Office-login; geen API-sleutel nodig.',
+    setAiChaOfficeHint: 'Gebruikt je ChaAI Office-login; geen API-sleutel nodig.',
     setAiCodexPath: 'Codex-uitvoerbaar bestand',
     setAiCodexPathHint:
       'Alleen invullen voor een aangepaste installatie; laat leeg voor automatische detectie.',
@@ -11076,9 +11095,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'Uitvoerbudget voor één beurt. Redeneermodellen geven dit uit aan denken; is het op, dan komt een leeg antwoord terug — verhoog deze waarde.',
     setSecAiMedia: 'AI-media en zoeken',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       'Afbeeldingen genereren en afbeelding-/video-analyse gebruiken je ChaAI Office-aanmelding.',
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       'Web- en afbeeldingszoeken gebruiken je ChaAI Office-aanmelding; afgemeld of met cloudtools uit vallen ze terug op gratis bronnen.',
     setAiSearchSerperHint: 'Serper levert web- en afbeeldingszoeken met je sleutel.',
     setAiSearchSerplyHint: 'Serply levert web- en afbeeldingszoeken met je sleutel.',
@@ -11296,6 +11315,7 @@ const upstreamStrings = {
     newSlide: 'Slaid',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'Dok PDF',
     openLocal: 'Buka Fail Setempat',
     dropToOpenTitle: 'Lepaskan untuk membuka',
@@ -11385,9 +11405,9 @@ const upstreamStrings = {
     untitled: 'Tanpa tajuk',
     account: 'Akaun',
     login: 'Log masuk',
-    loginGenspark: 'Log masuk dengan ChaAI Office',
+    loginChaOffice: 'Log masuk dengan ChaAI Office',
     loggedIn: 'Telah log masuk',
-    loggedInGenspark: 'Telah log masuk ke ChaAI Office',
+    loggedInChaOffice: 'Telah log masuk ke ChaAI Office',
     waitingLogin: 'Menunggu log masuk dalam pelayar… Klik untuk membuka semula halaman log masuk',
     waitingShort: 'Menunggu…',
     loginTimeout: 'Log masuk tamat masa — klik untuk cuba lagi',
@@ -11652,7 +11672,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'Tambah titik akhir',
     setAiEndpointRemove: 'Buang',
     setAiEndpointName: 'Nama',
-    setAiGensparkHint: 'Menggunakan log masuk ChaAI Office; tiada kunci API diperlukan.',
+    setAiChaOfficeHint: 'Menggunakan log masuk ChaAI Office; tiada kunci API diperlukan.',
     setAiCodexPath: 'Fail boleh laku Codex',
     setAiCodexPathHint:
       'Isi hanya untuk pemasangan tersuai; biarkan kosong untuk pengesanan automatik.',
@@ -11671,9 +11691,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'Belanjawan output untuk satu pusingan. Model penaakulan menghabiskannya untuk berfikir; jika habis, balasan datang kosong — tingkatkan nilai ini.',
     setSecAiMedia: 'Media & Carian AI',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       'Penjanaan imej dan analisis imej/video menggunakan log masuk ChaAI Office anda.',
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       'Carian web dan imej menggunakan log masuk ChaAI Office anda; apabila log keluar atau alat awan dimatikan, ia menggunakan sumber percuma.',
     setAiSearchSerperHint: 'Serper menyediakan carian web dan imej dengan kunci anda.',
     setAiSearchSerplyHint: 'Serply menyediakan carian web dan imej dengan kunci anda.',
@@ -11889,6 +11909,7 @@ const upstreamStrings = {
     newSlide: 'שקופיות',
     newMarkdown: 'Markdown',
     newHtml: 'HTML',
+    newChamind: 'New Mind Map',
     newPdf: 'מסמך PDF',
     openLocal: 'פתיחת קובץ מקומי',
     dropToOpenTitle: 'שחרר כדי לפתוח',
@@ -11977,9 +11998,9 @@ const upstreamStrings = {
     untitled: 'ללא שם',
     account: 'חשבון',
     login: 'התחברות',
-    loginGenspark: 'התחברות עם ChaAI Office',
+    loginChaOffice: 'התחברות עם ChaAI Office',
     loggedIn: 'מחובר',
-    loggedInGenspark: 'מחובר ל-ChaAI Office',
+    loggedInChaOffice: 'מחובר ל-ChaAI Office',
     waitingLogin: 'ממתין להתחברות בדפדפן… לחצו כדי לפתוח שוב את דף ההתחברות',
     waitingShort: 'ממתין…',
     loginTimeout: 'פג תוקף ההתחברות — לחצו כדי לנסות שוב',
@@ -12233,7 +12254,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'הוספת נקודת קצה',
     setAiEndpointRemove: 'הסרה',
     setAiEndpointName: 'שם',
-    setAiGensparkHint: 'משתמש בכניסת ChaAI Office שלך; אין צורך במפתח API.',
+    setAiChaOfficeHint: 'משתמש בכניסת ChaAI Office שלך; אין צורך במפתח API.',
     setAiCodexPath: 'קובץ ההפעלה של Codex',
     setAiCodexPathHint: 'יש למלא רק בהתקנה מותאמת; השאר ריק לזיהוי אוטומטי.',
     setAiCodexAutoPlaceholder: 'זיהוי אוטומטי (מומלץ)',
@@ -12250,8 +12271,8 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'תקציב פלט לסיבוב אחד. מודלי היסק מנצלים חלק ממנו לחשיבה, ואם הוא נגמר התשובה עלולה לחזור ריקה — במקרה כזה העלו את הערך.',
     setSecAiMedia: 'מדיה וחיפוש AI',
-    setAiMediaGensparkHint: 'יצירת תמונות וניתוח תמונות/וידאו משתמשים בהתחברות ChaAI Office שלך.',
-    setAiSearchGensparkHint:
+    setAiMediaChaOfficeHint: 'יצירת תמונות וניתוח תמונות/וידאו משתמשים בהתחברות ChaAI Office שלך.',
+    setAiSearchChaOfficeHint:
       'חיפוש באינטרנט ובתמונות משתמש בהתחברות ChaAI Office שלך; כשלא מחוברים או כשכלי הענן כבויים הוא חוזר למקורות חינמיים.',
     setAiSearchSerperHint: 'Serper מספק חיפוש באינטרנט ובתמונות עם המפתח שלך.',
     setAiSearchSerplyHint: 'Serply מספק חיפוש באינטרנט ובתמונות עם המפתח שלך.',
@@ -12464,6 +12485,7 @@ const upstreamStrings = {
     newSlide: '新增簡報',
     newMarkdown: 'Markdown',
     newHtml: '新增HTML',
+    newChamind: 'New Mind Map',
     newPdf: '新增PDF文件',
     openLocal: 'स्थानीय फ़ाइल खोलें',
     dropToOpenTitle: 'खोलने के लिए छोड़ें',
@@ -12554,9 +12576,9 @@ const upstreamStrings = {
     untitled: 'बिना शीर्षक',
     account: 'खाता',
     login: 'साइन इन करें',
-    loginGenspark: 'ChaAI Office से साइन इन करें',
+    loginChaOffice: 'ChaAI Office से साइन इन करें',
     loggedIn: 'साइन इन हो गया',
-    loggedInGenspark: 'ChaAI Office में साइन इन है',
+    loggedInChaOffice: 'ChaAI Office में साइन इन है',
     waitingLogin:
       'ब्राउज़र में साइन इन की प्रतीक्षा है… साइन इन पेज दोबारा खोलने के लिए क्लिक करें',
     waitingShort: 'प्रतीक्षा में…',
@@ -12816,7 +12838,7 @@ const upstreamStrings = {
     setAiEndpointAdd: 'एंडपॉइंट जोड़ें',
     setAiEndpointRemove: 'हटाएँ',
     setAiEndpointName: 'नाम',
-    setAiGensparkHint: 'आपके ChaAI Office साइन-इन का उपयोग करता है; API कुंजी की आवश्यकता नहीं।',
+    setAiChaOfficeHint: 'आपके ChaAI Office साइन-इन का उपयोग करता है; API कुंजी की आवश्यकता नहीं।',
     setAiCodexPath: 'Codex निष्पादन फ़ाइल',
     setAiCodexPathHint: 'केवल कस्टम इंस्टॉलेशन के लिए भरें; स्वतः पहचान के लिए खाली छोड़ें।',
     setAiCodexAutoPlaceholder: 'स्वतः पहचान (अनुशंसित)',
@@ -12834,9 +12856,9 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       'एक टर्न का आउटपुट बजट। रीज़निंग मॉडल इसका कुछ हिस्सा सोचने में खर्च करते हैं; बजट खत्म होने पर उत्तर खाली आ सकता है — ऐसा हो तो इसे बढ़ाएँ।',
     setSecAiMedia: 'AI मीडिया और खोज',
-    setAiMediaGensparkHint:
+    setAiMediaChaOfficeHint:
       'इमेज जनरेशन और इमेज/वीडियो विश्लेषण आपके ChaAI Office साइन-इन का उपयोग करते हैं।',
-    setAiSearchGensparkHint:
+    setAiSearchChaOfficeHint:
       'वेब और इमेज खोज आपके ChaAI Office साइन-इन का उपयोग करती हैं; साइन-आउट होने पर या क्लाउड टूल बंद होने पर वे मुफ़्त स्रोतों पर लौट जाती हैं।',
     setAiSearchSerperHint: 'Serper आपकी कुंजी से वेब और इमेज खोज दोनों देता है।',
     setAiSearchSerplyHint: 'Serply आपकी कुंजी से वेब और इमेज खोज दोनों देता है।',
@@ -13048,6 +13070,7 @@ const upstreamStrings = {
     newSlide: '新增簡報',
     newMarkdown: 'Markdown',
     newHtml: '新增HTML',
+    newChamind: 'New Mind Map',
     newPdf: '新增PDF文件',
     openLocal: '開啟本機檔案',
     dropToOpenTitle: '放開以開啟檔案',
@@ -13136,9 +13159,9 @@ const upstreamStrings = {
     untitled: '未命名',
     account: '帳號',
     login: '登入',
-    loginGenspark: '登入 察元AIOffice 帳號',
+    loginChaOffice: '登入 察元AIOffice 帳號',
     loggedIn: '已登入',
-    loggedInGenspark: '已登入 察元AIOffice',
+    loggedInChaOffice: '已登入 察元AIOffice',
     waitingLogin: '正在等待瀏覽器登入…點按可重新開啟登入頁面',
     waitingShort: '等待登入…',
     loginTimeout: '登入逾時，點按重試',
@@ -13386,7 +13409,7 @@ const upstreamStrings = {
     setAiEndpointAdd: '新增端點',
     setAiEndpointRemove: '刪除',
     setAiEndpointName: '名稱',
-    setAiGensparkHint: '使用 察元AIOffice 帳號登入，無需 API key。',
+    setAiChaOfficeHint: '使用 察元AIOffice 帳號登入，無需 API key。',
     setAiCodexPath: 'Codex 可執行檔',
     setAiCodexPathHint: '僅自訂安裝時填寫；留空會自動偵測。',
     setAiCodexAutoPlaceholder: '留空自動偵測（建議）',
@@ -13404,8 +13427,8 @@ const upstreamStrings = {
     setAiMaxTokensDesc:
       '一次回合的輸出預算。推理模型會先消耗預算用於思考，預算用畢時回覆可能變成空白，遇到此情況請調高本項。',
     setSecAiMedia: '生圖、媒體與搜尋',
-    setAiMediaGensparkHint: '生圖與圖片/影片解析使用 察元AIOffice 帳號登入。',
-    setAiSearchGensparkHint:
+    setAiMediaChaOfficeHint: '生圖與圖片/影片解析使用 察元AIOffice 帳號登入。',
+    setAiSearchChaOfficeHint:
       '網頁與圖片搜尋使用 察元AIOffice 帳號登入；未登入或關閉雲端工具時改用免費來源。',
     setAiSearchSerperHint: 'Serper 用你的 key 同時提供網頁與圖片搜尋。',
     setAiSearchSerplyHint: 'Serply 用你的 key 同時提供網頁與圖片搜尋。',

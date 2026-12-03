@@ -94,6 +94,7 @@ import {
   formatHeadlessEnvelope,
   headlessExitCode,
   parseHeadlessExportArgv,
+  isHiddenExportPath,
   setHeadlessMode,
   type HeadlessArgvParse,
   showOpenDialogWithMemory,
@@ -219,6 +220,7 @@ import {
   setRelayEventForwarder,
   exportDocsHeadless,
   setDocsExtraFileMenuItems,
+  setDocsMenuDecorator,
   setDocsMenuGate,
   setDocsShellHooks,
   createAiDocument,
@@ -294,8 +296,10 @@ import {
   replaceSlidesRecentFile,
   requestSlidesClose,
   setSlidesCloseTabHook,
+  setSlidesNewDeckHook,
   setSlidesExtraFileMenuItems,
   setSlidesOpenedHook,
+  setSlidesFileMovedHook,
   setSlidesHostWindowHook,
   setSlidesShellWindow,
   setSlidesShowBleed,
@@ -318,8 +322,10 @@ import {
   pdfUntitledRecoveryCopy,
 } from '../../../pdf/src/main/pdf-main'
 import { PDF_CHANNELS } from '../../../pdf/src/shared/ipc'
-import { convertPdfFileToDocxLocalWithPrompt, PdfLoadError } from './pdf2docx-local'
+import { convertPdfFileToDocxLocalWithPrompt, ensurePdfium, PdfLoadError } from './pdf2docx-local'
 import { convertPdfFileToPptxLocalWithPrompt } from './pdf2pptx-local'
+import { renderObjectPreview, type ObjectPreviewDeps } from './object-preview'
+import { extract as pdfExtract } from '../../../../packages/pdf2docx/src'
 import { convertPdfFileToXlsxLocalWithPrompt } from './pdf2xlsx-local'
 import { closePdfPasswordDialog, promptPdfPassword } from './pdf-password-dialog'
 import {
@@ -354,6 +360,13 @@ import {
   setHtmlPresentHooks,
   setHtmlProvisionalTitleHook,
 } from '../../../html/src/main/html-main'
+// LOCAL(2026-12-03, main@3ac661d35): chaMind 第七编辑器主进程装配
+import {
+  chamindFileRenamed,
+  configureChamindRuntime,
+  requestChamindSave,
+  sendChamindExportRequest,
+} from '../../../chamind/src/main/chamind-main'
 import type {
   AccountLoginEvent,
   AutoSaveDefault,
@@ -625,6 +638,10 @@ const MARKDOWN_OUT = app.isPackaged
 const HTML_OUT = app.isPackaged
   ? join(process.resourcesPath, 'modules', 'html')
   : join(APPS_ROOT, 'html', 'out')
+// LOCAL(2026-12-03, main@3ac661d35): chaMind 产物根
+const CHAMIND_OUT = app.isPackaged
+  ? join(process.resourcesPath, 'modules', 'chamind')
+  : join(APPS_ROOT, 'chamind', 'out')
 const SIDECAR_BIN = app.isPackaged
   ? join(process.resourcesPath, 'native', SIDECAR_EXE)
   : join(APPS_ROOT, 'sheets', 'native', 'xlsx-engine', 'target', 'release', SIDECAR_EXE)
@@ -644,12 +661,42 @@ configureSheetsRuntime({
   // creation flow, like the pdf app below.
   createDocument: createAiDocument,
 })
+const OBJECT_PREVIEW_TIMEOUT_MS = 45_000
+const objectPreviewDeps: ObjectPreviewDeps = {
+  exportPdf: (module, input, outPath) =>
+    module === 'docs'
+      ? exportDocsHeadless(input, outPath, 'pdf', OBJECT_PREVIEW_TIMEOUT_MS)
+      : module === 'sheets'
+        ? exportSheetsPdfHeadless(input, outPath, OBJECT_PREVIEW_TIMEOUT_MS)
+        : exportSlidesPdfHeadless(input, outPath, OBJECT_PREVIEW_TIMEOUT_MS),
+  firstPage: async (pdf, scale) => {
+    const pdfium = await ensurePdfium()
+    const drawn = pdfExtract.withPdfDocument(pdfium, pdf, (doc) => {
+      const page = pdfium._FPDF_LoadPage(doc, 0)
+      if (!page) return null
+      try {
+        return pdfExtract.renderPagePng(pdfium, page, scale)
+      } finally {
+        pdfium._FPDF_ClosePage(page)
+      }
+    })
+    if (!drawn) return null
+    const image = nativeImage.createFromBuffer(Buffer.from(drawn.data))
+    return { pixels: image.toBitmap(), ...image.getSize() }
+  },
+  toPng: (page, rect) =>
+    nativeImage
+      .createFromBitmap(Buffer.from(page.pixels), { width: page.width, height: page.height })
+      .crop(rect)
+      .toPNG(),
+}
 configureSlidesRuntime({
   preloadPath: join(SLIDES_OUT, 'preload', 'index.js'),
   rendererDevUrl: process.env.SLIDES_RENDERER_URL,
   rendererFilePath: join(SLIDES_OUT, 'renderer', 'index.html'),
   openGeneratedPath: (path) => openGeneratedDocument(path),
   untitledSaveDir: () => pendingProjectSaveDir('slide'),
+  renderObjectPreview: (bytes, ext) => renderObjectPreview(bytes, ext, objectPreviewDeps),
 })
 configurePdfRuntime({
   preloadPath: join(PDF_OUT, 'preload', 'index.js'),
@@ -668,6 +715,13 @@ configureHtmlRuntime({
   preloadPath: join(HTML_OUT, 'preload', 'index.js'),
   rendererUrl: process.env.HTML_RENDERER_URL,
   rendererFile: join(HTML_OUT, 'renderer', 'index.html'),
+  openGeneratedPath: (path) => openGeneratedDocument(path),
+})
+// LOCAL(2026-12-03, main@3ac661d35): chaMind 运行时注册
+configureChamindRuntime({
+  preloadPath: join(CHAMIND_OUT, 'preload', 'index.js'),
+  rendererUrl: process.env.CHAMIND_RENDERER_URL,
+  rendererFile: join(CHAMIND_OUT, 'renderer', 'index.html'),
   openGeneratedPath: (path) => openGeneratedDocument(path),
 })
 // privileged-scheme registration is only legal before app ready
@@ -995,6 +1049,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'MD文档',
     menuNewPdf: 'PDF文档',
     menuNewHtml: 'HTML文档',
+    menuNewChamind: '导图',
+    menuExportSvg: '导出为 SVG…',
+    menuExportMd: '导出 Markdown 大纲…',
+    menuExportPng: '导出为 PNG…',
     menuExportPdf: '导出为 PDF…',
     menuExportImages: '导出为图片…',
     menuExportHtml: '导出为单文件 HTML…',
@@ -1140,6 +1198,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'PDF Doc',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'Export as PDF…',
     menuExportImages: 'Export as Images…',
     menuExportHtml: 'Export as Single-File HTML…',
@@ -1289,6 +1351,10 @@ const tMain = createI18n({
     menuNewSlide: 'Slides',
     menuNewMarkdown: 'Markdown',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuNewPdf: 'PDF',
     menuExportPdf: 'Xuất dưới dạng PDF…',
     menuExportImages: 'Xuất dưới dạng hình ảnh…',
@@ -1444,6 +1510,10 @@ const tMain = createI18n({
     menuNewSlide: 'Slides',
     menuNewMarkdown: 'Markdown',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuNewPdf: 'PDF',
     menuExportPdf: 'PDF Olarak Dışa Aktar…',
     menuExportImages: 'Görüntü Olarak Dışa Aktar…',
@@ -1618,6 +1688,10 @@ const tMain = createI18n({
     menuNewSlide: 'Slides',
     menuNewMarkdown: 'Markdown',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuNewPdf: 'PDF Doc',
     menuExportPdf: 'Exportálás PDF-ként…',
     menuExportImages: 'Exportálás képként…',
@@ -1746,6 +1820,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'PDF文書',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'PDF として書き出す…',
     menuExportImages: '画像としてエクスポート…',
     menuExportHtml: '単一ファイル HTML として書き出す…',
@@ -1900,6 +1978,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'PDF 문서',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'PDF로 내보내기…',
     menuExportImages: '이미지로 내보내기…',
     menuExportHtml: '단일 파일 HTML로 내보내기…',
@@ -2053,6 +2135,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'Doc PDF',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'Exporter en PDF…',
     menuExportImages: 'Exporter en images…',
     menuExportHtml: 'Exporter en HTML (fichier unique)…',
@@ -2208,6 +2294,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'PDF-Dok',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'Als PDF exportieren…',
     menuExportImages: 'Als Bilder exportieren…',
     menuExportHtml: 'Als Einzeldatei-HTML exportieren…',
@@ -2363,6 +2453,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'Doc PDF',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'Exportar como PDF…',
     menuExportImages: 'Exportar como imágenes…',
     menuExportHtml: 'Exportar como HTML de archivo único…',
@@ -2518,6 +2612,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'เอกสาร PDF',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'ส่งออกเป็น PDF…',
     menuExportImages: 'ส่งออกเป็นรูปภาพ…',
     menuExportHtml: 'ส่งออกเป็น HTML ไฟล์เดียว…',
@@ -2668,6 +2766,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'Dok PDF',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'Ekspor sebagai PDF…',
     menuExportImages: 'Ekspor sebagai gambar…',
     menuExportHtml: 'Ekspor sebagai HTML satu file…',
@@ -2823,6 +2925,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'Док PDF',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'Экспортировать в PDF…',
     menuExportImages: 'Экспорт в изображения…',
     menuExportHtml: 'Экспортировать в один файл HTML…',
@@ -2978,6 +3084,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'مستند PDF',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'تصدير بتنسيق PDF…',
     menuExportImages: 'تصدير كصور…',
     menuExportHtml: 'تصدير كملف HTML واحد…',
@@ -3128,6 +3238,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'Doc PDF',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'Exportar como PDF…',
     menuExportImages: 'Exportar como imagens…',
     menuExportHtml: 'Exportar como HTML de arquivo único…',
@@ -3283,6 +3397,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'Doc PDF',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'Esporta come PDF…',
     menuExportImages: 'Esporta come immagini…',
     menuExportHtml: 'Esporta come HTML a file singolo…',
@@ -3438,6 +3556,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'Dok PDF',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'Eksportuj jako PDF…',
     menuExportImages: 'Eksportuj jako obrazy…',
     menuExportHtml: 'Eksportuj jako pojedynczy plik HTML…',
@@ -3592,6 +3714,10 @@ const tMain = createI18n({
     menuNewSlide: 'Slides',
     menuNewMarkdown: 'Markdown',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuNewPdf: 'PDF',
     menuExportPdf: 'Exportovat jako PDF…',
     menuExportImages: 'Exportovat jako obrázky…',
@@ -3743,6 +3869,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'Doc PDF',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'Exporteren als PDF…',
     menuExportImages: 'Exporteren als afbeeldingen…',
     menuExportHtml: 'Exporteren als één HTML-bestand…',
@@ -3898,6 +4028,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'Dok PDF',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'Eksport sebagai PDF…',
     menuExportImages: 'Eksport sebagai imej…',
     menuExportHtml: 'Eksport sebagai HTML fail tunggal…',
@@ -4052,6 +4186,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'מסמך PDF',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'ייצוא כ-PDF…',
     menuExportImages: 'ייצוא כתמונות…',
     menuExportHtml: 'ייצוא כ-HTML בקובץ יחיד…',
@@ -4201,6 +4339,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'PDF दस्तावेज़',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: 'PDF के रूप में निर्यात…',
     menuExportImages: 'छवियों के रूप में निर्यात…',
     menuExportHtml: 'एकल-फ़ाइल HTML के रूप में निर्यात…',
@@ -4356,6 +4498,10 @@ const tMain = createI18n({
     menuNewMarkdown: 'Markdown',
     menuNewPdf: 'PDF文件',
     menuNewHtml: 'HTML',
+    menuNewChamind: 'Mind Map',
+    menuExportSvg: 'Export as SVG…',
+    menuExportMd: 'Export Markdown Outline…',
+    menuExportPng: 'Export as PNG…',
     menuExportPdf: '匯出為 PDF…',
     menuExportImages: '匯出為圖片…',
     menuExportHtml: '匯出為單檔 HTML…',
@@ -4473,7 +4619,7 @@ let tabManager: TabManager | null = null
  * created, and the tab's first save moves the fresh file there.
  * key: 'doc' | 'sheet' | 'slide' | 'markdown' | 'html' | 'pdf'
  */
-/** folders the user excluded from recents, search and session restore (genoffice#2844) */
+/** folders the user excluded from recents, search and session restore (chaoffice#2844) */
 function excludedFolderPaths(): string[] {
   return readExcludedFolders(readAppSettings(APP_SETTINGS_PATH()))
 }
@@ -4675,6 +4821,8 @@ function afterFileMoved(oldPath: string, newPath: string): void {
     else if (t.kind === 'sheets') sheetsFileRenamed(t.webContents, oldPath, newPath)
     else if (t.kind === 'markdown') markdownFileRenamed(t.webContents, oldPath, newPath)
     else if (t.kind === 'html') htmlFileRenamed(t.webContents, oldPath, newPath)
+    // LOCAL(2026-12-03, main@3ac661d35): chaMind 重命名跟随
+    else if (t.kind === 'chamind') chamindFileRenamed(t.webContents, oldPath, newPath)
     else if (t.kind === 'pdf') pdfFileRenamed(t.webContents, oldPath, newPath)
   }
 }
@@ -5225,11 +5373,14 @@ fileMoved: afterFileMoved,
     if (focused && focused !== win) focused.close()
     else manager.closeActiveTab()
   })
+  setSlidesNewDeckHook(() => newSlideTab())
   // When ⌘O opens a file inside a tab, sync the tab title/path (used for de-dup by path) and record it as recent.
   // The first save / save-as fires this too, so applyPendingProject also runs here.
   setSheetsWorkbookOpenedHook((wc, path, fromBlankDraft) => {
     // A blank draft's first save just made it a real file: drop its registry entry.
     if (fromBlankDraft) removePendingUntitled(fromBlankDraft)
+    // LOCAL(2026-12-03, dad10a12b)+upstream #3058: 隐藏导出路径不进 tab/recent（上游新守卫）
+    if (isHiddenExportPath(path)) return
     manager.setTabFileFor(wc.id, path)
     detachedSetFileFor(wc.id, path)
     recordRecentFile(path)
@@ -5240,11 +5391,13 @@ fileMoved: afterFileMoved,
     registerPendingUntitled({ kind: 'sheet', tempPath, defaultDir: saveDir })
   })
   setSlidesOpenedHook((wc, path) => {
+    if (isHiddenExportPath(path)) return
     manager.setTabFileFor(wc.id, path)
     detachedSetFileFor(wc.id, path)
     recordRecentFile(path)
     applyPendingDir(wc.id, path)
   })
+  setSlidesFileMovedHook(afterFileMoved)
   // docs' save-as / silent first save lands on a new path → sync the tab title too
   setDocsFileSavedHook((wc, path) => {
     manager.setTabFileFor(wc.id, path)
@@ -5257,6 +5410,7 @@ fileMoved: afterFileMoved,
   // contract as the sheets/slides opened hooks (a plain save to the original
   // path never renames the tab, so the open must — r115)
   setDocsFileOpenedHook((wcId, path) => {
+    if (isHiddenExportPath(path)) return
     manager.setTabFileFor(wcId, path)
     detachedSetFileFor(wcId, path)
     recordRecentFile(path)
@@ -5422,6 +5576,10 @@ function applyMenuFor(kind: TabKind): void {
     case 'html':
       buildHtmlMenu()
       break
+    // LOCAL(2026-12-03, main@3ac661d35): chaMind 原生菜单
+    case 'chamind':
+      buildChamindMenu()
+      break
     default:
       buildHomeMenu()
   }
@@ -5441,6 +5599,8 @@ function applyMenuFor(kind: TabKind): void {
  * into the docs/slides import filters (converted copies).
  */
 const OPEN_DIALOG_EXTENSIONS = [
+  // LOCAL(2026-12-03, main@3ac661d35): .xmind → chaMind
+  'xmind',
   'docx',
   'doc',
   'dot',
@@ -5534,6 +5694,7 @@ function openDocumentPath(filePath: string): boolean {
  * overwrite the file we just exported.
  */
 function openGeneratedDocument(filePath: string): boolean {
+  if (isHiddenExportPath(filePath)) return true
   if (tabManager && PDF_RE.test(filePath)) {
     const existing = tabManager.findPdfTabByPath(filePath)
     if (existing) {
@@ -5917,6 +6078,16 @@ function newHtmlTab(): void {
     bindPendingDir('html', tabManager?.openHtmlTab())
     recordStarPromptDocOpen()
     analytics.track('file_new', { kind: 'html' })
+  } catch (err) {
+    surfaceNewTabError(err)
+  }
+}
+
+// LOCAL(2026-12-03, main@3ac661d35): 新建导图（chaMind）
+function newChamindTab(): void {
+  try {
+    bindPendingDir('chamind', tabManager?.openChamindTab())
+    analytics.track('file_new', { kind: 'chamind' })
   } catch (err) {
     surfaceNewTabError(err)
   }
@@ -6500,6 +6671,12 @@ function registerHomeIpc(): void {
   ipcMain.handle(HOME_CHANNELS.newHtml, (_event, opts?: NewFileOpts) => {
     rememberPendingDir('html', opts)
     newHtmlTab()
+  })
+
+  // LOCAL(2026-12-03, main@3ac661d35): Home 新建导图通道
+  ipcMain.handle(HOME_CHANNELS.newChamind, (_event, opts?: NewFileOpts) => {
+    rememberPendingDir('chamind', opts)
+    newChamindTab()
   })
 
   ipcMain.handle(HOME_CHANNELS.newPdf, (_event, opts?: NewFileOpts) => {
@@ -7342,6 +7519,8 @@ function menuIcons(): MenuIconSet {
 const TAB_MENU_ICON: Record<TabKind, keyof MenuIconSet> = {
   home: 'home',
   docs: 'docx',
+  // LOCAL(2026-12-03, main@3ac661d35): chaMind 复用 html 图标
+  chamind: 'html',
   sheets: 'xlsx',
   slides: 'pptx',
   pdf: 'pdf',
@@ -7696,6 +7875,95 @@ function activeMarkdownTarget() {
 function activeHtmlTarget() {
   return activeEditorTarget('html', () => tabManager?.activeHtmlTab())
 }
+// LOCAL(2026-12-03, main@3ac661d35): chaMind 活动标签
+function activeChamindTarget() {
+  return activeEditorTarget('chamind', () => tabManager?.activeChamindTab())
+}
+
+// LOCAL(2026-12-03, main@3ac661d35): chaMind 原生菜单（画布内另有 XMind 顶栏）
+function buildChamindMenu(): void {
+  const labels = appMenuLabels(currentLang())
+  const appMenu = appMenuTemplate(process.platform, labels, {
+    appLabel: app.name,
+    extra: [settingsMenuItem(labels)],
+  })
+  const template: MenuItemConstructorOptions[] = [
+    ...(appMenu ? [appMenu] : []),
+    {
+      label: tm('menuFile'),
+      submenu: [
+        {
+          label: tm('menuOpen'),
+          accelerator: 'CmdOrCtrl+O',
+          click: () => void openFileViaDialog(),
+        },
+        { type: 'separator' },
+        {
+          label: tm('backToHome'),
+          accelerator: 'Shift+CmdOrCtrl+H',
+          click: () => tabManager?.openHomeTab(),
+        },
+        { type: 'separator' },
+        {
+          label: tm('menuSave'),
+          accelerator: 'CmdOrCtrl+S',
+          click: () => {
+            const tab = activeChamindTarget()
+            if (tab) void requestChamindSave(tab.webContents, 'save')
+          },
+        },
+        {
+          label: tm('menuSaveAs'),
+          accelerator: 'CmdOrCtrl+Shift+S',
+          click: () => {
+            const tab = activeChamindTarget()
+            if (tab) void requestChamindSave(tab.webContents, 'saveAs')
+          },
+        },
+        { type: 'separator' },
+        {
+          label: tm('menuExportSvg'),
+          click: () => {
+            const tab = activeChamindTarget()
+            if (tab) sendChamindExportRequest(tab.webContents, 'svg')
+          },
+        },
+        {
+          label: tm('menuExportMd'),
+          click: () => {
+            const tab = activeChamindTarget()
+            if (tab) sendChamindExportRequest(tab.webContents, 'md')
+          },
+        },
+        {
+          label: tm('menuExportPng'),
+          click: () => {
+            const tab = activeChamindTarget()
+            if (tab) sendChamindExportRequest(tab.webContents, 'png')
+          },
+        },
+        { type: 'separator' },
+        {
+          label: tm('menuClose'),
+          accelerator: 'CmdOrCtrl+W',
+          click: () => closeFocusedEditor(),
+        },
+      ],
+    },
+    windowMenuTemplate(process.platform, appMenuLabels(currentLang())),
+    {
+      role: 'help',
+      label: tm('menuHelp'),
+      submenu: [
+        { label: tm('thirdPartyNotices'), click: () => void openThirdPartyNotices() },
+        { type: 'separator' },
+        checkUpdatesMenuItem(appMenuLabels(currentLang())),
+        aboutMenuItem(appMenuLabels(currentLang())),
+      ],
+    },
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
 
 /** files of tabs that were closed, newest last, so "Reopen closed tab" can bring them back */
 const recentlyClosed = createRecentlyClosedTracker()
@@ -7731,6 +7999,10 @@ function tabMenuActions(): TabMenuActions {
           void requestHtmlSave(contents, mode)
         },
         printHtml: sendHtmlPrintRequest,
+        // LOCAL(2026-12-03, main@3ac661d35): chaMind 保存/另存
+        saveChamind: (contents, mode) => {
+          void requestChamindSave(contents, mode)
+        },
       },
       id,
       action,
@@ -7978,6 +8250,12 @@ function registerTabsIpc(): void {
         click: () => newHtmlTab(),
       },
       {
+        // LOCAL(2026-12-03, main@3ac661d35): 新建导图入口
+        label: tm('menuNewChamind'),
+        icon: menuIcons().html,
+        click: () => newChamindTab(),
+      },
+      {
         label: tm('menuNewPdf'),
         icon: menuIcons().pdf,
         click: () => void newPdfTab(),
@@ -8141,6 +8419,7 @@ function buildHomeMenu(): void {
         { label: tm('menuNewSlide'), click: () => newSlideTab() },
         { label: tm('menuNewMarkdown'), click: () => newMarkdownTab() },
         { label: tm('menuNewHtml'), click: () => newHtmlTab() },
+        { label: tm('menuNewChamind'), click: () => newChamindTab() },
         { label: tm('menuNewPdf'), click: () => void newPdfTab() },
         { type: 'separator' },
         {
@@ -9060,6 +9339,10 @@ function installBackToHomeItems(): void {
   const inDocs =
     process.platform === 'darwin' ? { ...backToHomeItem, accelerator: undefined } : backToHomeItem
   setDocsExtraFileMenuItems([inDocs])
+  setDocsMenuDecorator(() => {
+    withUserGuide()
+    withViewMenu()
+  })
   setSheetsExtraFileMenuItems([backToHomeItem])
   setSlidesExtraFileMenuItems([backToHomeItem])
 }
@@ -9591,12 +9874,12 @@ app.whenReady().then(async () => {
 /**
  * The last session's documents ahead of the launch paths. The restore is
  * armed while it runs and disarmed once the documents have finished loading
- * — or once a grace period has passed, whichever comes first (#2891, review
- * of #2905): one crashed launch no longer costs the whole list, but a
+ * — or once a grace period has passed, whichever comes first (chaoffice#2891, review
+ * of chaoffice#2905): one crashed launch no longer costs the whole list, but a
  * document that crashes the app at launch twice in a row still drops it —
  * the crash-loop guard. The writes straddle the open on purpose: a crash
  * between them is what the arm records. Excluded folders never reopen
- * (#2906).
+ * (chaoffice#2906).
  */
 function openWithLastSession(launchPaths: readonly string[]): void {
   const settings = readAppSettings(APP_SETTINGS_PATH())
@@ -9626,7 +9909,7 @@ let pendingRestoreRelease: RestoreRelease | null = null
 /**
  * Disarm the restore only once the restored documents have actually finished
  * loading — or once the app has survived the grace period, whichever comes
- * first (review of #2905). `openLaunchPaths` merely creates the tabs; the
+ * first (review of chaoffice#2905). `openLaunchPaths` merely creates the tabs; the
  * documents load asynchronously afterwards, so disarming in the same tick
  * would let a document that crashes the app mid-load be restored again on
  * every launch, forever. Each tab this launch created carries the
@@ -9677,7 +9960,7 @@ app.on('before-quit', () => {
   stopMcpSync()
   // a quit path that skips the window 'closed' event must not leave a
   // still-armed restore behind: it would count as a crashed attempt at the
-  // next launch (review of #2905). Idempotent with the closed-handler flush.
+  // next launch (review of chaoffice#2905). Idempotent with the closed-handler flush.
   pendingRestoreRelease?.flush()
   // best-effort: close outbound MCP client connections (kills spawned stdio servers)
   void externalMcp.shutdown()

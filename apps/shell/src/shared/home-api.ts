@@ -365,6 +365,8 @@ export interface HomeApi {
   newMarkdown(opts?: NewFileOpts): Promise<void>
   /** open a blank html editor tab */
   newHtml(opts?: NewFileOpts): Promise<void>
+  // LOCAL(2026-12-03, main@3ac661d35): chaMind 新建导图
+  newChamind(opts?: NewFileOpts): Promise<void>
   /** create a blank single-page PDF in the default save folder and open it */
   newPdf(opts?: { projectId?: string } & NewFileOpts): Promise<void>
   /** Untitled temp-backed documents (crashed before first save) offered on the Home restore banner */
@@ -493,7 +495,7 @@ export interface HomeApi {
   /** whether the documents open at the last close reopen at launch (default off) */
   getRestoreLastSession(): Promise<boolean>
   setRestoreLastSession(on: boolean): Promise<void>
-  /** folders excluded from recents, search and session restore (genoffice#2844) */
+  /** folders excluded from recents, search and session restore (chaoffice#2844) */
   getExcludedFolders(): Promise<string[]>
   setExcludedFolders(paths: string[]): Promise<string[]>
   /** a directory picker for the exclusion editor; no side effects */
@@ -1028,6 +1030,8 @@ export const HOME_CHANNELS = {
   newSlide: 'home:new-slide',
   newMarkdown: 'home:new-markdown',
   newHtml: 'home:new-html',
+  // LOCAL(2026-12-03, main@3ac661d35): chaMind
+  newChamind: 'home:new-chamind',
   newPdf: 'home:new-pdf',
   listPendingUntitled: 'home:list-pending-untitled',
   restorePendingUntitled: 'home:restore-pending-untitled',

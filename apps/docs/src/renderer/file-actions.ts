@@ -104,6 +104,7 @@ import {
   setHyphenation,
   type HyphenationSettings,
 } from './editor/hyphenation'
+import { forgetKeptIgnoredOnce } from './editor/spell-menu'
 import { setMathWrapRules } from './editor/math-wrap'
 import { documentTextContext } from './text-layout/document-context'
 import { setOpenDocumentText } from './text-layout/open-document'
@@ -412,8 +413,10 @@ export function hasUnanchoredComments(comments: CommentInfo[], blocks: Block[]):
     for (const r of b.runs ?? []) for (const id of r.commentIds ?? []) anchored.add(id)
     for (const row of b.table?.rows ?? [])
       for (const cell of row)
-        for (const p of cell.richParas ?? [])
+        for (const p of cell.richParas ?? []) {
+          for (const id of [...(p.commentStarts ?? []), ...(p.commentEnds ?? [])]) anchored.add(id)
           for (const r of p.runs) for (const id of r.commentIds ?? []) anchored.add(id)
+        }
     // bare w:commentReference on a text-less run never becomes a mark, but the
     // margin bubble overlay anchors it to the block (margin-annotations.ts)
     if (b.originalXml) {
@@ -542,6 +545,7 @@ function applyDocLayoutSettings(editor: Editor, parsed: ParsedDocFull): void {
   if (lang) editor.view.dom.setAttribute('lang', lang)
   else editor.view.dom.removeAttribute('lang')
   setHyphenation(editor, hyphenationConfigOf(parsed, parsed.autoHyphenation === true))
+  forgetKeptIgnoredOnce()
 }
 
 /**
@@ -646,7 +650,7 @@ let openGeneration = 0
  * them may be known under another spelling (a CJK font declared by its
  * localized name needs the English one the browser takes). The main process
  * reads the name tables of the installed faces, so the answer needs no user
- * activation; it lands over IPC and never blocks the open (genoffice#2449).
+ * activation; it lands over IPC and never blocks the open (chaoffice#2449).
  */
 function requestFontAliases(declared: readonly string[]): void {
   void resolveFontAliases(declared.filter((name) => !isBundledFont(name) && !isFontAvailable(name)))
@@ -700,7 +704,7 @@ export async function loadFile(
     // the font picker's family list needs the Local Font Access query, which
     // wants transient user activation: an open often has none (window boot, a
     // native open dialog, an AI-created document), so it never blocks the
-    // open and a rejected query is not cached (genoffice#2449)
+    // open and a rejected query is not cached (chaoffice#2449)
     void loadSystemFontFamilies()
     // the localized-name aliases come from the main process, which reads the
     // installed faces' name tables: no user activation needed, and the answer
@@ -893,7 +897,8 @@ export async function withDesignDefault(
     !look?.spacing &&
     !look?.page &&
     !look?.font &&
-    !look?.styles
+    !look?.styles &&
+    !look?.drawingGrid
   )
     return blank
   const parsed = await parseDocx(blank)
@@ -926,6 +931,7 @@ export async function withDesignDefault(
     themeFonts: look.fonts,
     themeColors: look.colors,
     themeFormat: look.format,
+    drawingGrid: look.drawingGrid,
     ...(page && section && fits
       ? {
           section,
@@ -990,7 +996,7 @@ export async function newFile(ctx: FileActionContext): Promise<boolean | undefin
     // the font picker's family list needs the Local Font Access query, which
     // wants transient user activation: an open often has none (window boot, a
     // native open dialog, an AI-created document), so it never blocks the
-    // open and a rejected query is not cached (genoffice#2449)
+    // open and a rejected query is not cached (chaoffice#2449)
     void loadSystemFontFamilies()
     // the localized-name aliases come from the main process, which reads the
     // installed faces' name tables: no user activation needed, and the answer

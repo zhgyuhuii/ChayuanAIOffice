@@ -3092,6 +3092,7 @@ textarea:focus {
 }
 
 .page-break-line {
+  position: relative;
   width: 100%;
   height: 100%;
   box-sizing: border-box;
@@ -3134,6 +3135,25 @@ textarea:focus {
   box-sizing: border-box;
   border: 1.5px dashed var(--sheets-excel-blue);
   pointer-events: none;
+.page-break-handle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  touch-action: none;
+.page-break-handle.row {
+  height: 7px;
+  cursor: row-resize;
+.page-break-handle.col {
+  width: 7px;
+  cursor: col-resize;
+.page-break-drag-guide {
+  position: fixed;
+  z-index: 1000;
+.page-break-drag-guide.row {
+  border-top: 2px solid var(--sheets-excel-blue);
+.page-break-drag-guide.col {
+  border-left: 2px solid var(--sheets-excel-blue);
 }
 
 .allow-edit-list {
@@ -6177,7 +6197,7 @@ textarea:focus {
   color-scheme: dark;
 }
 
-/* The right-click menu must never be taller than the window (genoffice#2603).
+/* The right-click menu must never be taller than the window (chaoffice#2603).
  * Univer caps its panel with an inline `max-height` that React writes once,
  * and a second hook (`useScrollYOverContainer`) erases that inline value the
  * first time any menu fits — a row/column header menu, or the cell menu in a

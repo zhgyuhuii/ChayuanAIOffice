@@ -336,7 +336,8 @@ describe('chaoffice docs (document properties)', () => {
     // the first save of a new document is revision 1, like Word's first Ctrl+S
     expect(core).toContain('<cp:revision>1</cp:revision>')
     const app = await zip.file('docProps/app.xml')!.async('string')
-    expect(app).toContain('<Application>GenOffice</Application>')
+    // adapted: 91a9ae18 the brand writes "ChaAI Office" as its Application stamp
+    expect(app).toContain('<Application>ChaAI Office</Application>')
     expect(app).toContain('<Template>Normal.dotm</Template>')
     expect(app).toMatch(/<AppVersion>[^<]+<\/AppVersion>/)
     expect(await zip.file('[Content_Types].xml')!.async('string')).toContain(
@@ -345,7 +346,7 @@ describe('chaoffice docs (document properties)', () => {
     const read = await run(['docs', 'read', out, '--properties', '--json'])
     expect(read.code).toBe(0)
     expect(read.json().detail.properties.core.created).toMatch(/Z$/)
-    expect(read.json().detail.properties.app.application).toBe('GenOffice')
+    expect(read.json().detail.properties.app.application).toBe('ChaAI Office')
     expect(read.json().detail.properties.custom).toEqual({})
     expect(read.json().detail.properties.customTypes).toEqual({})
   })
@@ -386,8 +387,9 @@ describe('chaoffice docs (document properties)', () => {
     ).toBe(0)
     const zip = await JSZip.loadAsync(readFileSync(out))
     expect(zip.file('docProps/core.xml')).not.toBeNull()
+    // adapted: 91a9ae18 the brand writes "ChaAI Office" as its Application stamp
     expect(await zip.file('docProps/app.xml')!.async('string')).toContain(
-      '<Application>GenOffice</Application>',
+      '<Application>ChaAI Office</Application>',
     )
   })
 

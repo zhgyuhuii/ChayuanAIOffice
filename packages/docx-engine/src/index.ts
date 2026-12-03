@@ -65,6 +65,7 @@ export {
   type RasterMime,
 } from './media-reduce'
 export { tiffToDataUrlAsync } from './tiff'
+export { pictureCropOf, type PictureCrop } from './picture-crop'
 export {
   KCM_ALT,
   KCM_COMMAND,
@@ -165,6 +166,8 @@ export {
   applyImageZOrder,
   applyShapeWrapAt,
   applyShapeZOrderAt,
+  moveShapeAnchorAt,
+  type ShapeAnchorMove,
   type ShapeDrawingLocation,
   buildAnchoredTextboxParagraphXml,
   buildShapeParagraphXml,
@@ -513,7 +516,11 @@ export {
   type TrackedFlags,
   type TrackedState,
 } from './compare'
-export { labelUnattributedRevisions, labelUnattributedRevisionsXml } from './revision-label'
+export {
+  hasTrackedRevisions,
+  labelUnattributedRevisions,
+  labelUnattributedRevisionsXml,
+} from './revision-label'
 export { keepsHangulKanaSingle } from './parse-block-passes'
 export {
   charClass,
@@ -552,7 +559,9 @@ export {
   LINK_FIELD_RE,
   blockLinkFields,
   breakBlockLinkField,
+  applyLinkFieldEdits,
   editBlockLinkField,
+  editedBlockLinkFields,
   includeTextInstruction,
   isWordDocumentLink,
   LINK_SOURCE_PREFIX,
@@ -565,6 +574,8 @@ export {
   withLinkSource,
   withPictureLink,
   type BlockLinkField,
+  type LinkFieldEdit,
+  type LinkFieldEdits,
   type LinkFieldInfo,
   type LinkFieldKind,
 } from './link-fields'

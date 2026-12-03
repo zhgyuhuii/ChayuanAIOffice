@@ -8,6 +8,8 @@ import tabIconXlsx from '@chaoffice/ui/file-tiles/file-xlsx.svg'
 import tabIconPptx from '@chaoffice/ui/file-tiles/file-pptx.svg'
 import tabIconMd from '@chaoffice/ui/file-tiles/file-md.svg'
 import tabIconPdf from '@chaoffice/ui/file-tiles/file-pdf.svg'
+// LOCAL(2026-12-03, main@3ac661d35): chaMind tab 图标
+import tabIconMind from '@chaoffice/ui/file-tiles/file-mind.svg'
 import tabIconHtml from '@chaoffice/ui/file-tiles/file-html.svg'
 
 // help tabs ship no binary asset; a small inline question-mark book glyph keeps the Record total
@@ -23,6 +25,8 @@ const KIND_ICONS: Record<DockTabSummary['kind'], string> = {
   pdf: tabIconPdf,
   markdown: tabIconMd,
   html: tabIconHtml,
+  // LOCAL(2026-12-03, main@3ac661d35): chaMind tab 图标
+  chamind: tabIconMind,
   help: HELP_ICON_SRC,
 }
 

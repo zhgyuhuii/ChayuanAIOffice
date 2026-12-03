@@ -2,7 +2,7 @@
  * The print handler must read its silent-job options from `PrintSlidesOp.job`:
  * the dialog nests the printer choice there, so `printJobOptions(op)` saw no
  * `deviceName`, reported "system dialog" for every job and the picker, copies,
- * duplex and driver options never took effect (genoffice#2378 review).
+ * duplex and driver options never took effect (chaoffice#2378 review).
  */
 import { tmpdir } from 'node:os'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -196,16 +196,16 @@ describe('slides:print job options', () => {
     expect(mocks.printPdfViaCups).not.toHaveBeenCalled()
   })
 
-  it('hands the handout layout and thumbnail order to the page assembly', async () => {
+  it('hands the handout layout to the page assembly; a slide order sent by an older window is ignored', async () => {
     const result = (await call('slides:print', {
       ...OP,
       layout: 'handout6',
       orientation: 'portrait',
-      order: 'vertical',
+      ...({ order: 'vertical' } as object),
     })) as { ok: boolean }
     expect(result).toEqual({ ok: true })
     const [html] = mocks.printSlidesHtml.mock.calls[0]! as unknown as [string]
-    expect(html).toContain('grid-auto-flow: column;')
+    expect(html).toContain('grid-auto-flow: row;')
     expect(html).toContain('@page { size: 8.27in 11.69in; margin: 0; }')
   })
 })

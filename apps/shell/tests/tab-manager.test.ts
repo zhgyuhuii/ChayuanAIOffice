@@ -15,7 +15,9 @@ vi.mock('node:fs', () => {
     return path
   }) as typeof import('node:fs').realpathSync.native
 
-  return { realpathSync }
+  // adapted(2026-12-03): chaMind 第七编辑器接线——grantAndTrack 探测落盘路径；
+  // 测试环境一律视作不存在，避免真实 fs.watch 启动
+  return { realpathSync, existsSync: () => false }
 })
 
 /**
@@ -67,6 +69,9 @@ function makeFakeView(): FakeView {
 
 vi.mock('electron', () => ({
   BrowserWindow: class {},
+  // adapted(2026-12-03): chaMind 第七编辑器接线——createChamindView 的
+  // registerChamindIpc 在导入期注册 ipcMain 通道，mock 需提供空实现
+  ipcMain: { handle: () => {}, on: () => {}, removeHandler: () => {} },
   // editor mains build their brand window icon at import time (see
   // tools/gen-app-icon.mjs); the mock must expose nativeImage for that
   nativeImage: { createFromPath: () => ({ addRepresentation: () => {} }) },
@@ -175,6 +180,16 @@ vi.mock('../../html/src/main/html-main', () => ({
   htmlIsDirty: (...args: unknown[]) => htmlIsDirty(...(args as [])),
   requestHtmlClose: (...args: unknown[]) => requestHtmlClose(...(args as [])),
   queueHtmlAiContent: (...args: unknown[]) => queueHtmlAiContent(...(args as [])),
+}))
+
+// adapted(2026-12-03): chaMind 第七编辑器接线——与其他编辑器 main 同构 mock，
+// 免去真实 chamind-main 的导入期 IPC 注册
+const createChamindView = vi.fn(() => makeFakeView())
+const chamindIsDirty = vi.fn(() => false)
+
+vi.mock('../../chamind/src/main/chamind-main', () => ({
+  createChamindView: (...args: unknown[]) => createChamindView(...(args as [])),
+  chamindIsDirty: (...args: unknown[]) => chamindIsDirty(...(args as [])),
 }))
 
 import { TabManager } from '../src/main/tab-manager'
@@ -889,6 +904,15 @@ describe('file path bookkeeping', () => {
       open: () => {
         manager.openHtmlTab('/tmp/one.html')
         return lastCreatedView(createHtmlView)
+      },
+    },
+    {
+      kind: 'chamind',
+      file: '/tmp/one.xmind',
+      renamed: '/tmp/two.xmind',
+      open: () => {
+        manager.openChamindTab('/tmp/one.xmind')
+        return lastCreatedView(createChamindView)
       },
     },
   ]

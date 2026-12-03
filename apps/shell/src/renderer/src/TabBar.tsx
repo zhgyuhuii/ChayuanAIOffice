@@ -11,6 +11,8 @@ import tabIconPptx from '@chaoffice/ui/file-tiles/file-pptx.svg'
 import tabIconMd from '@chaoffice/ui/file-tiles/file-md.svg'
 import tabIconPdf from '@chaoffice/ui/file-tiles/file-pdf.svg'
 import tabIconHtml from '@chaoffice/ui/file-tiles/file-html.svg'
+// LOCAL(2026-12-03, main@3ac661d35): chaMind tab 图标
+import tabIconMind from '@chaoffice/ui/file-tiles/file-mind.svg'
 import tabIconLogo from './assets/logo.png'
 
 declare global {
@@ -170,6 +172,11 @@ function MarkdownIcon() {
   return <img src={tabIconMd} style={{ height: 16, width: 'auto' }} alt="" aria-hidden="true" />
 }
 
+// LOCAL(2026-12-03, main@3ac661d35): chaMind tab 图标
+function MindIcon() {
+  return <img src={tabIconMind} style={{ height: 16, width: 'auto' }} alt="" aria-hidden="true" />
+}
+
 function HtmlIcon() {
   // 单字形品牌瓦片（与 OS 关联图标同源 SVG），方形 16px
   return <img src={tabIconHtml} style={{ height: 16, width: 'auto' }} alt="" aria-hidden="true" />
@@ -183,6 +190,8 @@ const KIND_ICON: Record<TabSummary['kind'], ReactElement> = {
   pdf: <PdfIcon />,
   markdown: <MarkdownIcon />,
   html: <HtmlIcon />,
+  // LOCAL(2026-12-03, main@3ac661d35): chaMind tab 图标
+  chamind: <MindIcon />,
   help: <HelpIcon />,
 }
 

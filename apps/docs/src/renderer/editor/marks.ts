@@ -282,6 +282,16 @@ export const HIGHLIGHT_CSS: Record<string, string> = {
   white: '#FFFFFF',
 }
 
+/** run shading / highlight as a background plus its dark-page twin (highlight wins over shading) */
+export function runFillDecls(attrs: Record<string, unknown>): string[] {
+  const shading = (attrs.shadingDisplay ?? attrs.shading) as string | null
+  const highlight = attrs.highlight as string | null
+  if (!shading && !highlight) return []
+  const fill = highlight ? (HIGHLIGHT_CSS[highlight] ?? highlight) : `#${shading}`
+  const decls = [`background-color:${fill}`, dkBackground(fill)]
+  return shading && highlight ? [`background-color:#${shading}`, ...decls] : decls
+}
+
 /** Cross-reference (REF field): gray background, title hints the target bookmark, text is the cached display result */
 export const RefFieldMark = Mark.create({
   name: 'refField',
@@ -459,7 +469,7 @@ export const InstrFieldMark = Mark.create({
         // getAttrs the mark falls back to its defaults, so a pasted citation
         // loses its instruction and saves as an empty w:instrText — which the
         // next parse turns into a protected passthrough, locking the whole
-        // paragraph (genoffice#2099).
+        // paragraph (chaoffice#2099).
         // a code still being typed pastes as its text: it has no instruction to carry
         getAttrs: (el) =>
           el.classList.contains('doc-field-code-open')
@@ -818,25 +828,10 @@ export const TextStyleMark = Mark.create({
     else if (charSpacingTwips === 0) styles.push('letter-spacing:0')
     if (mark.attrs.kern != null) styles.push(`font-kerning:${mark.attrs.kern ? 'normal' : 'none'}`)
     const shading = (mark.attrs.shadingDisplay ?? mark.attrs.shading) as string | null
-    // shading first: when both are set the later highlight declaration wins (Word behavior)
-    if (shading) styles.push(`background-color:#${shading}`)
     if (mark.attrs.border && !mark.attrs.bdr)
       styles.push(`border:1px solid currentColor`, `border-radius:1px`)
-    if (mark.attrs.highlight) {
-      styles.push(
-        `background-color:${HIGHLIGHT_CSS[mark.attrs.highlight as string] ?? mark.attrs.highlight}`,
-      )
-    }
-    if (mark.attrs.highlight || shading) {
-      // twin of whichever background wins (highlight over shading)
-      styles.push(
-        dkBackground(
-          mark.attrs.highlight
-            ? (HIGHLIGHT_CSS[mark.attrs.highlight as string] ?? String(mark.attrs.highlight))
-            : `#${shading}`,
-        ),
-      )
-    }
+    // shading/highlight fill + dark-page twin; highlight wins over shading (Word behavior)
+    styles.push(...runFillDecls(mark.attrs))
     if (mark.attrs.textOutline) {
       const outline = parseTextOutlineAttr(String(mark.attrs.textOutline))
       if (outline) styles.push(textOutlineDecl(outline))

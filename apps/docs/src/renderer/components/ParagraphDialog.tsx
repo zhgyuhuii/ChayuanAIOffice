@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Editor } from '@tiptap/core'
-import { StyleInfo, StyleParaProps } from '@chaoffice/docx-engine'
+import type { Editor } from '@tiptap/core'
+import type { StyleInfo, StyleParaProps } from '@chaoffice/docx-engine'
 import { Dropdown } from '@chaoffice/ui'
+import { withStepName } from '../commands/undo-names'
 import { useI18n, type StringKey } from '../i18n/locale'
 import { setParaAttrs, activeParaAttrs } from './ribbon-tabs'
 import { setSelectionAlign } from '../editor/direction'
@@ -193,7 +194,8 @@ export function ParagraphDialog({
   const specialAttrs = () =>
     specialIndentAttrs(special, (effectiveSizeHalfPoints(editor, styles) ?? 20) * 10)
 
-  const apply = () => {
+  const apply = () => withStepName('paragraph-dialog', applyNow)
+  const applyNow = () => {
     if (!editor.isEditable) return
     const ptToTwips = (pt: number) => (pt > 0 ? spaceTwips(pt) : null)
     const spacing = lineSpacingAttrs(line)

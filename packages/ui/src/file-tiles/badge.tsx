@@ -46,6 +46,8 @@ export const FILE_TILE_ICONS: Record<string, string> = {
   dxf: iconDwg,
   mind: iconMind,
   mindmap: iconMind,
+  // LOCAL(2026-12-03, main@3ac661d35): chaMind .xmind 复用导图瓦片
+  xmind: iconMind,
   // media tiles (2026-11-19 attachment-card consolidation): same rounded-square
   // family — image reads as a photo, video as a play frame, voice as a mic
   png: iconImage,

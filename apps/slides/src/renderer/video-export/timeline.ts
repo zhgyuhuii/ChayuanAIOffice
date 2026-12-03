@@ -4,67 +4,27 @@
  * t maps back to (slide, transition progress | animation cursor) through this table.
  */
 import type { AnimStep } from '../animation-play'
-import type { TransitionKind } from '../../shared/ipc'
+import type { TransitionInfo, TransitionKind, TransitionVariant } from '../../shared/ipc'
+import type { SlideTransitionKind } from '@chaoffice/pptx-engine/transition-kinds'
+import { resolveTransitionKind } from '@chaoffice/pptx-engine/transition-kinds'
+import { RANDOM_POOL, TRANSITION_DEFAULT_MS } from '../transition-options'
 
 /** Pause between two animation steps that would each wait for a click in a live show. */
 export const STEP_GAP_MS = 500
 /** Time the finished animation state stays on screen before the slide may end. */
 export const ANIM_HOLD_MS = 1000
 
-export type PlayedTransition = Exclude<TransitionKind, 'none' | 'random'>
+/** LOCAL(2026-12-03, dad10a12b): 画廊口径（旧词 kind 已在 resolveTransition 归一），与绘制层 Drawn 共用。 */
+export type PlayedTransition = Exclude<SlideTransitionKind, 'none' | 'random'>
 
-/** Duration of each transition, matching the show's CSS approximations and the Morph tween. */
-export const TRANSITION_MS: Record<PlayedTransition, number> = {
-  morph: 500,
-  fade: 500,
-  push: 500,
-  wipe: 600,
-  split: 550,
-  circle: 600,
-  cover: 500,
-  pull: 500,
-  dissolve: 600,
-  zoom: 500,
-  // local transition effects (local TransitionKind superset): CSS durations from transitions.css
-  blinds: 700,
-  checker: 700,
-  comb: 700,
-  cut: 0,
-  diamond: 600,
-  newsflash: 700,
-  plus: 600,
-  strips: 700,
-  wedge: 700,
-  wheel: 700,
-  ripple: 800,
-  glitter: 800,
-  vortex: 800,
-  doors: 700,
-  window: 700,
-  honeycomb: 800,
-  flash: 400,
-  ferris: 800,
-  gallery: 800,
-  conveyor: 800,
-  randomBar: 600,
-}
-
-const RANDOM_POOL: PlayedTransition[] = [
-  'fade',
-  'push',
-  'wipe',
-  'split',
-  'circle',
-  'cover',
-  'pull',
-  'dissolve',
-  'zoom',
-]
+export { TRANSITION_DEFAULT_MS as TRANSITION_MS }
 
 export interface SlideInput {
   /** Index into the deck (hidden slides are not passed) */
   index: number
   transition: TransitionKind
+  /** Direction and duration the slide's transition is set to; left out, the kind's own */
+  transitionOptions?: Pick<TransitionInfo, 'variant' | 'durationMs'>
   /** Saved advance time (rehearsal / recording), when any */
   advanceMs: number | null
   /** Total length of the slide's recorded narration */
@@ -86,6 +46,8 @@ export interface SlideSegment {
   /** Whole segment, transition included */
   durationMs: number
   transition: PlayedTransition | null
+  /** Direction the transition plays in; null is the kind's own */
+  variant: TransitionVariant | null
   transitionMs: number
   steps: AnimStep[]
   /** Start of each step, relative to the segment start */
@@ -102,7 +64,10 @@ export interface AnimCursor {
 export function resolveTransition(kind: TransitionKind, slot: number): PlayedTransition | null {
   if (kind === 'none') return null
   if (kind === 'random') return RANDOM_POOL[slot % RANDOM_POOL.length]!
-  return kind
+  // LOCAL(2026-12-03, dad10a12b): 本地旧词（wheel/checker/…）经注册表归一为画廊 kind 再进时间线
+  const resolved = resolveTransitionKind(kind)
+  const gallery: SlideTransitionKind = resolved ? resolved.kind : (kind as SlideTransitionKind)
+  return gallery === 'none' || gallery === 'random' ? null : (gallery as PlayedTransition)
 }
 
 export function buildTimeline(slides: SlideInput[], opts: TimelineOptions): SlideSegment[] {
@@ -110,7 +75,9 @@ export function buildTimeline(slides: SlideInput[], opts: TimelineOptions): Slid
   let cursor = 0
   slides.forEach((s, slot) => {
     const transition = resolveTransition(s.transition, slot)
-    const transitionMs = transition ? TRANSITION_MS[transition] : 0
+    // as in the show, a "random" slide plays another kind with that kind's defaults
+    const own = s.transition !== 'random' ? s.transitionOptions : undefined
+    const transitionMs = transition ? (own?.durationMs ?? TRANSITION_DEFAULT_MS[transition]) : 0
     const stepStartsMs: number[] = []
     let at = transitionMs
     s.steps.forEach((step, i) => {
@@ -128,6 +95,7 @@ export function buildTimeline(slides: SlideInput[], opts: TimelineOptions): Slid
       startMs: cursor,
       durationMs,
       transition,
+      variant: transition ? (own?.variant ?? null) : null,
       transitionMs,
       steps: s.steps,
       stepStartsMs,

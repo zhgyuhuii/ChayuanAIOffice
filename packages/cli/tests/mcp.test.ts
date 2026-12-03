@@ -157,8 +157,197 @@ describe('mcp server', () => {
     expect(apply.annotations?.openWorldHint).toBe(false)
     expect(tools.find((t) => t.name === 'search')!.annotations?.openWorldHint).toBe(true)
     expect(tools.find((t) => t.name === 'docs_read')!.annotations?.readOnlyHint).toBe(true)
+    // adapted: 91a9ae18 the local tool surface does not adopt the upstream
+    // pdf_read tool (no `pdf` command exists in the local registry to back it)
   })
 
+  type Schema = {
+    type?: unknown
+    enum?: unknown[]
+    items?: Schema
+    anyOf?: Schema[]
+    properties?: Record<string, Schema>
+    required?: string[]
+    description?: string
+  }
+
+  // adapted: 91a9ae18 the local schema generator does not adopt the upstream
+  // op-schemas strict catalog (one anyOf object variant per callable op); ops
+  // stays an untyped array|object union and op validation is left to the CLI
+  // (asserted in 'leaves op validation to the CLI'). The op reference itself is
+  // served by `guide <domain> --json`, covered by tests/guide.test.ts.
+  it('exposes ops as an untyped array-or-object union on every apply tool', async () => {
+    const { tools } = await client.listTools()
+    const props = (name: string) =>
+      tools.find((t) => t.name === name)!.inputSchema.properties as Record<string, Schema>
+    for (const name of ['docs_apply', 'sheet_apply', 'slides_apply']) {
+      expect(props(name).ops!.anyOf!.map((v) => v.type), name).toEqual(['array', 'object'])
+    }
+    // ops is required where the command requires it; sheet_apply takes cells or ops
+    expect(tools.find((t) => t.name === 'docs_apply')!.inputSchema.required).toContain('ops')
+    expect(tools.find((t) => t.name === 'slides_apply')!.inputSchema.required).toContain('ops')
+    expect(tools.find((t) => t.name === 'sheet_apply')!.inputSchema.required).not.toContain('ops')
+  })
+
+  it('takes the same untyped inline-JSON union for cells, data and create_pptx ops', async () => {
+    // adapted: 91a9ae18 without the op-schemas catalog these params share one
+    // array|object shape; the local surface has no `merge` tool, and the
+    // create_pptx/slides_apply ops list is the slides catalog served by
+    // `guide slides --json`, not a schema-level enum
+    const { tools } = await client.listTools()
+    const props = (name: string) =>
+      tools.find((t) => t.name === name)!.inputSchema.properties as Record<string, Schema>
+    for (const [name, key] of [
+      ['sheet_apply', 'cells'],
+      ['create_xlsx', 'data'],
+      ['create_pptx', 'ops'],
+      ['slides_apply', 'ops'],
+    ] as const) {
+      expect(props(name)[key]!.anyOf!.map((v) => v.type), `${name}.${key}`).toEqual([
+        'array',
+        'object',
+      ])
+    }
+  })
+
+  // adapted: 91a9ae18 the local schema builder has no upstream forbiddenConstructs
+  // helper; the equivalent local assertion is an allowlist of the JSON-Schema
+  // keywords the zod shapes may emit — a $ref / oneOf / allOf / not / if or any
+  // other construct strict clients reject fails loudly here.
+  const ALLOWED_SCHEMA_KEYS = new Set([
+    'type',
+    'anyOf',
+    'items',
+    'properties',
+    'required',
+    'description',
+    'additionalProperties',
+    'propertyNames',
+    'minimum',
+    'maximum',
+    'enum',
+  ])
+  function unknownConstructs(schema: unknown): string[] {
+    const found: string[] = []
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) {
+        node.forEach(walk)
+        return
+      }
+      if (!node || typeof node !== 'object') return
+      for (const [key, value] of Object.entries(node)) {
+        if (!ALLOWED_SCHEMA_KEYS.has(key)) found.push(key)
+        if (key === 'properties') Object.values(value as Record<string, unknown>).forEach(walk)
+        else if (
+          key === 'anyOf' ||
+          key === 'items' ||
+          key === 'additionalProperties' ||
+          key === 'propertyNames'
+        )
+          walk(value)
+      }
+    }
+    walk(schema)
+    return found
+  }
+
+  it('emits no schema construct that Gemini or strict clients reject, within the size budget', async () => {
+    const list = await client.listTools()
+    for (const tool of list.tools) {
+      const { $schema: _draft, ...schema } = tool.inputSchema as Record<string, unknown>
+      expect(unknownConstructs(schema), tool.name).toEqual([])
+    }
+    const bytes = JSON.stringify(list).length
+    // local schemas are flat zod shapes (no per-op catalog); measured ~31 KB
+    expect(bytes).toBeLessThanOrEqual(48 * 1024)
+    expect(bytes).toBeGreaterThan(20 * 1024)
+  })
+
+  it('leaves op validation to the CLI: a typo or a wrong field type gets the structured op error', async () => {
+    const pptx = join(dir, 'typed.pptx')
+    const created = await call('create_pptx', {
+      ops: [
+        {
+          op: 'addElement',
+          target: { slide: 0 },
+          kind: 'textbox',
+          offset: { x: 914400, y: 914400, cx: 3657600, cy: 914400 },
+          paragraphs: [{ runs: [{ text: 'Hello' }] }],
+        },
+      ],
+      out: pptx,
+    })
+    expect(created.isError).toBe(false)
+    const read = await call('slides_read', { file: pptx })
+    const el = read.json().detail.pages[0].elements[0].id as string
+
+    const typo = await call('slides_apply', {
+      file: pptx,
+      ops: [{ op: 'setTxt', target: { slide: 0, el }, paragraphs: [] }],
+    })
+    expect(typo.isError).toBe(true)
+    expect(typo.text).not.toContain('Input validation error')
+    expect(typo.json().detail.failures[0]).toMatchObject({
+      index: 0,
+      op: 'setTxt',
+      reason: 'unknown_op',
+      did_you_mean: 'setText',
+    })
+
+    const wrongType = await call('slides_apply', {
+      file: pptx,
+      ops: [{ op: 'setText', target: { slide: 0, el }, paragraphs: 'nope' }],
+    })
+    expect(wrongType.isError).toBe(true)
+    expect(wrongType.json().detail.failures[0]).toMatchObject({
+      index: 0,
+      op: 'setText',
+      reason: 'op_rejected',
+      usage: expect.stringContaining('setText {paragraphs:'),
+    })
+
+    const docx = join(dir, 'typed.docx')
+    copyFileSync(DOCX, docx)
+    const docsTypo = await call('docs_apply', {
+      file: docx,
+      ops: [{ op: 'findReplac', find: 'a', replace: 'b' }],
+    })
+    expect(docsTypo.isError).toBe(true)
+    expect(docsTypo.json().detail.failures[0]).toMatchObject({
+      reason: 'unknown_op',
+      did_you_mean: 'findReplace',
+    })
+  })
+
+  it('falls back to untyped arrays with compactSchemas', async () => {
+    const ctx2 = createContext({
+      cwd: dir,
+      env: { ...process.env, GENOFFICE_AUDIT_LOG: 'off' },
+      log: () => {},
+    })
+    const server = await createMcpServer(ctx2, { registry, compactSchemas: true })
+    const [a, b] = InMemoryTransport.createLinkedPair()
+    await server.connect(a)
+    const client2 = new Client({ name: 'test3', version: '0' })
+    await client2.connect(b)
+    try {
+      const { tools } = await client2.listTools()
+      const props = tools.find((t) => t.name === 'slides_apply')!.inputSchema.properties as Record<
+        string,
+        Schema
+      >
+      expect(props.ops!.anyOf!.map((v) => v.type)).toEqual(['array', 'object'])
+      expect(props.ops!.items).toBeUndefined()
+      expect(JSON.stringify(tools).length).toBeLessThan(40 * 1024)
+    } finally {
+      await client2.close()
+      disposeContext(ctx2)
+    }
+  })
+
+  // adapted: 91a9ae18 the local tool surface does not adopt the upstream pdf_read
+  // tool (no `pdf` command in the local registry backs it), so the headless
+  // one-page read block has no local behavior to assert
   it('runs a read-only command and returns the JSON envelope', async () => {
     const r = await call('info', { file: DOCX })
     expect(r.isError).toBe(false)
@@ -178,12 +367,12 @@ describe('mcp server', () => {
     const first = (before.json().detail.items[0].text as string).split(' ')[0]!
     const r = await call('docs_apply', {
       file: copy,
-      ops: [{ op: 'findReplace', find: first, replace: 'GENOFFICE' }],
+      ops: [{ op: 'findReplace', find: first, replace: 'CHAOFFICE' }],
     })
     expect(r.isError).toBe(false)
     expect(r.json()).toMatchObject({ status: 'ok', command: 'docs', output_path: copy })
     const after = await call('docs_read', { file: copy, range: '0', full: true })
-    expect(after.json().detail.items[0].text).toContain('GENOFFICE')
+    expect(after.json().detail.items[0].text).toContain('CHAOFFICE')
   })
 
   it('serves the guides as plain text tools and as resources', async () => {
@@ -233,7 +422,32 @@ describe('mcp server', () => {
     const started = start.json()
     expect(started.detail.pages.map((p: { title: string }) => p.title)).toEqual(['Cover', 'Close'])
     expect(started.detail.guides.design).toContain('style')
+    // Prose is the style sheet earlier clients send; the deck style itself is an object
     expect(existsSync(join(deck, 'style.md'))).toBe(true)
+    expect(started.detail.next).toContain('re-reading style.md')
+    expect(existsSync(join(deck, 'style.json'))).toBe(false)
+    const styled = join(dir, 'styled-deck')
+    const outline = {
+      core_hook: 'One page',
+      pages: [outlinePage('Cover', 'cover', 'cover_typography_hero')],
+    }
+    const asObject = await call('deck_start', {
+      dir: styled,
+      style: {
+        colors: { background: '#FFFFFF', text: '#112233' },
+        fonts: { body: 'Arial' },
+        text: { title: { sizePt: 36, bold: true } },
+      },
+      outline,
+    })
+    expect(asObject.isError).toBe(false)
+    expect(asObject.json().detail.next).toContain('re-reading style.json')
+    expect(JSON.parse(readFileSync(join(styled, 'style.json'), 'utf-8')).colors.text).toBe(
+      '#112233',
+    )
+    const noStyle = await call('deck_start', { dir: styled, style: { colors: {} }, outline })
+    expect(noStyle.isError).toBe(true)
+    expect(noStyle.json().message).toContain('style:')
 
     const blocked = await call('deck_build', { dir: deck })
     expect(blocked.isError).toBe(true)

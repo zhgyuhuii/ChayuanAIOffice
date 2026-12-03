@@ -19,6 +19,8 @@ import { sanitizeFileBase, uniquePathIn } from './document-tools'
 
 /** tab kind -> format family (the registry's vocabulary, for the type label) */
 const FAMILY_BY_KIND: Record<Exclude<TabKind, 'home' | 'help'>, EditorFamily> = {
+  // LOCAL(2026-12-03, main@3ac661d35): chaMind 导图（MCP 读回走大纲文本）
+  chamind: 'md',
   docs: 'docx',
   sheets: 'xlsx',
   slides: 'pptx',

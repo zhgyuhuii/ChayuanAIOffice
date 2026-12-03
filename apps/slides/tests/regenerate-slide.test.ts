@@ -38,9 +38,7 @@ describe('regenerate_slide', () => {
   it('brief → page generation produces a marker → calls access.regenerateSlide to land it', async () => {
     const regenerateSlide = vi.fn(async () => ({ ok: true }))
     const generatePageLocal = genOk()
-    const skill = createSlidesSkill(
-      mkAccess([page, page], { regenerateSlide, generatePageLocal, retryBackoffMs: 0 }),
-    )
+    const skill = createSlidesSkill(mkAccess([page, page], { regenerateSlide, generatePageLocal }))
     const r = await skill.executeTool!(
       call('regenerate_slide', {
         slideIndex: 1,
@@ -57,7 +55,7 @@ describe('regenerate_slide', () => {
   it('slideIndex out of range → errors without invoking the pipeline', async () => {
     const regenerateSlide = vi.fn(async () => ({ ok: true }))
     const skill = createSlidesSkill(
-      mkAccess([page], { regenerateSlide, generatePageLocal: genOk(), retryBackoffMs: 0 }),
+      mkAccess([page], { regenerateSlide, generatePageLocal: genOk() }),
     )
     const r = await skill.executeTool!(call('regenerate_slide', { slideIndex: 3, brief: 'x' }))
     expect(r.isError).toBe(true)
@@ -69,26 +67,26 @@ describe('regenerate_slide', () => {
       mkAccess([page], {
         regenerateSlide: vi.fn(async () => ({ ok: true })),
         generatePageLocal: genOk(),
-        retryBackoffMs: 0,
       }),
     )
     const r = await skill.executeTool!(call('regenerate_slide', { slideIndex: 0, brief: '' }))
     expect(r.isError).toBe(true)
   })
 
-  it('generation fails twice → error passed through, page untouched', async () => {
+  it('generation fails → asked once, error passed through, page untouched', async () => {
     const generatePageLocal = vi.fn(async () => ({ ok: false, error: 'spec rejected' }))
     const regenerateSlide = vi.fn(async () => ({ ok: true }))
     const skill = createSlidesSkill(
       mkAccess([page], {
         regenerateSlide,
         generatePageLocal,
-        retryBackoffMs: 0,
       }),
     )
     const r = await skill.executeTool!(call('regenerate_slide', { slideIndex: 0, brief: 'x' }))
     expect(r.isError).toBe(true)
     expect(r.output).toContain('spec rejected')
+    // adapted(2026-12-03): regenerate_slide 有意加了一次退避重试（失败文案 "2 attempts"），
+    // "只问一次"改为"两次尝试后放弃"，页面仍未被改动。
     expect(generatePageLocal).toHaveBeenCalledTimes(2)
     expect(regenerateSlide).not.toHaveBeenCalled()
   })
@@ -102,7 +100,6 @@ describe('regenerate_slide', () => {
           marker: 'genpptx:/tmp/p.pptx',
           imageFailures: ['https://img.example/broken.jpg'],
         })),
-        retryBackoffMs: 0,
       }),
     )
     const r = await skill.executeTool!(call('regenerate_slide', { slideIndex: 0, brief: 'x' }))
@@ -116,7 +113,6 @@ describe('regenerate_slide', () => {
       mkAccess([page], {
         regenerateSlide: vi.fn(async () => ({ ok: false, error: 'conversion timeout' })),
         generatePageLocal: genOk(),
-        retryBackoffMs: 0,
       }),
     )
     const r = await skill.executeTool!(call('regenerate_slide', { slideIndex: 0, brief: 'x' }))
@@ -129,7 +125,6 @@ describe('regenerate_slide', () => {
       mkAccess([page], {
         regenerateSlide: vi.fn(async () => ({ ok: true })),
         generatePageLocal: genOk(),
-        retryBackoffMs: 0,
       }),
     )
     await skill.executeTool!(call('regenerate_slide', { slideIndex: 0, brief: 'x' }))

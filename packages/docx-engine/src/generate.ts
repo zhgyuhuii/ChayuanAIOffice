@@ -13,6 +13,7 @@ import type {
   RevisionInfo,
   Run,
   TextFill,
+  TextFillStop,
   TextGlow,
   TextOutline,
   TextReflection,
@@ -94,6 +95,24 @@ export interface ImagePatch {
   shadow?: { blurPt: number; distPt: number; dirDeg: number; color: string; alpha: number } | null
 }
 
+/** Sets the a:srcRect of the first picture in `xml`; a crop of nothing removes it. */
+export function setPictureCrop(xml: string, crop: NonNullable<ImagePatch['crop']>): string {
+  const sides = (['l', 't', 'r', 'b'] as const)
+    .map((side) => [side, Math.round(crop[side] * 100000)] as const)
+    .filter(([, v]) => Number.isFinite(v) && v !== 0)
+  const rect = sides.length ? `<a:srcRect ${sides.map(([k, v]) => `${k}="${v}"`).join(' ')}/>` : ''
+  return xml.replace(
+    /(<pic:blipFill\b[^>]*>)([\s\S]*?)(<\/pic:blipFill>)/,
+    (_whole, open, inner, close) => {
+      const rest = (inner as string).replace(/<a:srcRect\b[^>]*?(?:\/>|>\s*<\/a:srcRect>)/, '')
+      const blip = /<a:blip\b[^>]*?\/>|<a:blip\b[^>]*>[\s\S]*?<\/a:blip>/.exec(rest)
+      if (!blip) return `${open}${inner}${close}`
+      const at = blip.index + blip[0].length
+      return `${open}${rest.slice(0, at)}${rect}${rest.slice(at)}${close}`
+    },
+  )
+}
+
 /** Sets the alternative text of the first drawing in `xml` (wp:docPr descr); '' removes it. */
 export function setDrawingAltText(xml: string, alt: string): string {
   // the first docPr belongs to the drawing's own anchor or inline
@@ -168,18 +187,10 @@ export function patchImageParagraphXml(xml: string, patch: ImagePatch): string {
   }
   if (patch.crop !== undefined) {
     // a:srcRect sits inside pic:blipFill between the blip and a:stretch;
-    // fractions (0..1) serialize as 1/100000 units
-    out = out.replace(/<a:srcRect\s[^>]*\/>/, '')
-    if (patch.crop) {
-      const el =
-        `<a:srcRect l="${Math.round(patch.crop.l * 100000)}" t="${Math.round(patch.crop.t * 100000)}"` +
-        ` r="${Math.round(patch.crop.r * 100000)}" b="${Math.round(patch.crop.b * 100000)}"/>`
-      const blipClose = /<a:blip\b[^>]*\/>|<\/a:blip>/.exec(out)
-      if (blipClose) {
-        const at = blipClose.index + blipClose[0].length
-        out = out.slice(0, at) + el + out.slice(at)
-      }
-    }
+    // fractions (0..1) serialize as 1/100000 units; a zero side stays absent
+    // (it is the default), and a crop of nothing removes the srcRect (重设)
+    if (patch.crop) out = setPictureCrop(out, patch.crop)
+    else out = out.replace(/<a:srcRect\s[^>]*\/>/, '')
   }
   if (patch.lum !== undefined) {
     // a:lum lives on the blip; strip our previous value first (untouched
@@ -477,6 +488,59 @@ export function applyShapeZOrderAt(
   const seg = shapeDrawingSegment(paragraphXml, location)
   if (!seg) return paragraphXml
   const next = setAnchorRank(paragraphXml.slice(seg.start, seg.end), zOrder)
+  return paragraphXml.slice(0, seg.start) + next + paragraphXml.slice(seg.end)
+}
+
+/** how far one shape drawing moved, and where it stands on its page for an axis the file does not place by an offset */
+export interface ShapeAnchorMove {
+  dxEmu: number
+  dyEmu: number
+  page?: { xEmu: number; yEmu: number }
+}
+
+/**
+ * Move one shape drawing of a paragraph, leaving the other drawings where
+ * they are, along the axes it moved. An axis placed by an offset keeps its
+ * frame and takes the distance; one placed by alignment or a percentage is
+ * written as an offset from the page corner (`page`), or stays when that is
+ * not known.
+ */
+export function moveShapeAnchorAt(
+  paragraphXml: string,
+  location: ShapeDrawingLocation,
+  move: ShapeAnchorMove,
+): string {
+  const seg = shapeDrawingSegment(paragraphXml, location)
+  if (!seg) return paragraphXml
+  const drawing = paragraphXml.slice(seg.start, seg.end)
+  const open = /<wp:anchor[^>]*>/.exec(drawing)
+  const extent = drawing.indexOf('<wp:extent')
+  if (!open || extent < 0) return paragraphXml
+  const headStart = open.index + open[0].length
+  let head = drawing.slice(headStart, extent)
+  // a position Word wrote twice (a percentage with its fallback) has no one element to rewrite
+  if (head.includes('mc:AlternateContent')) return paragraphXml
+  const axis = (name: 'H' | 'V', by: number, page: number | undefined): void => {
+    const re = new RegExp(`<wp:position${name}\\b[^>]*>([\\s\\S]*?)<\\/wp:position${name}>`)
+    const found = re.exec(head)
+    if (!found) return
+    // an axis the shape did not move along keeps what the file says, an alignment included
+    if (!Number.isFinite(by) || Math.round(by) === 0) return
+    const offset = /<wp:posOffset>\s*(-?\d+)\s*<\/wp:posOffset>/.exec(found[1])
+    let next: string
+    if (offset) {
+      next = found[0].replace(
+        offset[0],
+        `<wp:posOffset>${Number(offset[1]) + Math.round(by)}</wp:posOffset>`,
+      )
+    } else if (page !== undefined && Number.isFinite(page)) {
+      next = `<wp:position${name} relativeFrom="page"><wp:posOffset>${Math.round(page)}</wp:posOffset></wp:position${name}>`
+    } else return
+    head = head.slice(0, found.index) + next + head.slice(found.index + found[0].length)
+  }
+  axis('H', move.dxEmu, move.page?.xEmu)
+  axis('V', move.dyEmu, move.page?.yEmu)
+  const next = drawing.slice(0, headStart) + head + drawing.slice(extent)
   return paragraphXml.slice(0, seg.start) + next + paragraphXml.slice(seg.end)
 }
 
@@ -1088,7 +1152,7 @@ export interface TextboxParaPatch {
    * Tracked paragraph-property revision (w:pPrChange) resolution: 'accept'
    * keeps the current properties and strips the record; 'reject' swaps the
    * whole pPr for the record's old one — Word's reject restores the recorded
-   * pre-change state, so unmodeled properties revert faithfully (#2892).
+   * pre-change state, so unmodeled properties revert faithfully (chaoffice#2892).
    */
   pPrResolution?: 'accept' | 'reject'
 }
@@ -2814,6 +2878,25 @@ export function setPPrChange(rawPPr: string, changeJson: string): string {
   return `${clean.slice(0, close)}${change}${clean.slice(close)}`
 }
 
+/** the comment ranges a paragraph holds for want of a run: what opens at its start and closes at its end */
+function commentRangeEndsXml(held: { commentStarts?: string[]; commentEnds?: string[] }): {
+  starts: string
+  ends: string
+} {
+  return {
+    starts: (held.commentStarts ?? [])
+      .map((id) => `<w:commentRangeStart w:id="${escapeXmlAttr(id)}"/>`)
+      .join(''),
+    ends: (held.commentEnds ?? [])
+      .map(
+        (id) =>
+          `<w:commentRangeEnd w:id="${escapeXmlAttr(id)}"/>` +
+          `<w:r><w:commentReference w:id="${escapeXmlAttr(id)}"/></w:r>`,
+      )
+      .join(''),
+  }
+}
+
 /**
  * Generate an OOXML <w:p> fragment for an edited/new block.
  * Only references styles that already exist in the original document, so the
@@ -2821,16 +2904,7 @@ export function setPPrChange(rawPPr: string, changeJson: string): string {
  * paragraph properties pass through byte-identical instead of being rebuilt.
  */
 export function generateParagraphXml(block: GeneratedBlock, ctx: GenerateContext): string {
-  const crossStarts = (block.commentStarts ?? [])
-    .map((id) => `<w:commentRangeStart w:id="${escapeXmlAttr(id)}"/>`)
-    .join('')
-  const crossEnds = (block.commentEnds ?? [])
-    .map(
-      (id) =>
-        `<w:commentRangeEnd w:id="${escapeXmlAttr(id)}"/>` +
-        `<w:r><w:commentReference w:id="${escapeXmlAttr(id)}"/></w:r>`,
-    )
-    .join('')
+  const { starts: crossStarts, ends: crossEnds } = commentRangeEndsXml(block)
   const marks = bookmarksXml(
     ctx,
     [...(block.hiddenBookmarks ?? []), ...(block.bookmarks ?? [])],
@@ -3122,7 +3196,10 @@ function tableCellXml(
       ],
       paragraph.runs,
     )
-    return `<w:p>${pPr}${marks.starts}${runsXml(paragraph.runs, null, undefined, ctx ?? null)}${marks.ends}</w:p>`
+    const comments = commentRangeEndsXml(
+      paragraph as { commentStarts?: string[]; commentEnds?: string[] },
+    )
+    return `<w:p>${pPr}${marks.starts}${comments.starts}${runsXml(paragraph.runs, null, undefined, ctx ?? null)}${comments.ends}${marks.ends}</w:p>`
   })
   // nested tables are regenerated from the model at their paragraph anchors (reverse
   // insertion keeps anchor indexes valid); OOXML requires tc to end with w:p
@@ -4703,26 +4780,44 @@ function w14TextFillXml(color: string): string {
   return `<w14:textFill><w14:solidFill>${w14ColorXml(color, undefined)}</w14:solidFill></w14:textFill>`
 }
 
+/** a brightness (-100..100 percent) as Office writes it on a colour: lumMod, with lumOff when brighter */
+function w14BrightnessXml(brightness: number): string {
+  const b = Math.max(-100, Math.min(100, brightness))
+  if (!Number.isFinite(b) || b === 0) return ''
+  const off = Math.round(Math.abs(b) * 1000)
+  return b > 0
+    ? `<w14:lumMod w14:val="${100000 - off}"/><w14:lumOff w14:val="${off}"/>`
+    : `<w14:lumMod w14:val="${100000 - off}"/>`
+}
+
 /** a w14:textFill as the reader takes it back: w14:alpha is how transparent the colour is */
 function w14TextFillXmlOf(fill: TextFill): string {
-  const color = (hex: string, alpha: number | undefined) => {
+  const color = (hex: string, alpha: number | undefined, lum = '') => {
     const val = escapeXmlAttr(hex)
-    return alpha !== undefined && alpha < 1
-      ? `<w14:srgbClr w14:val="${val}"><w14:alpha w14:val="${Math.round((1 - alpha) * 100000)}"/></w14:srgbClr>`
+    const inner =
+      lum +
+      (alpha !== undefined && alpha < 1
+        ? `<w14:alpha w14:val="${Math.round((1 - alpha) * 100000)}"/>`
+        : '')
+    return inner
+      ? `<w14:srgbClr w14:val="${val}">${inner}</w14:srgbClr>`
       : `<w14:srgbClr w14:val="${val}"/>`
+  }
+  const stopColor = (stop: TextFillStop) => {
+    const lum = stop.base ? w14BrightnessXml(stop.brightness ?? 0) : ''
+    return lum ? color(stop.base!, stop.alpha, lum) : color(stop.color, stop.alpha)
   }
   if (fill.kind === 'none') return '<w14:textFill><w14:noFill/></w14:textFill>'
   if (fill.kind === 'solid')
     return `<w14:textFill><w14:solidFill>${color(fill.color, fill.alpha)}</w14:solidFill></w14:textFill>`
   const stops = fill.stops
-    .map(
-      (stop) =>
-        `<w14:gs w14:pos="${Math.round(stop.pos * 100000)}">${color(stop.color, stop.alpha)}</w14:gs>`,
-    )
+    .map((stop) => `<w14:gs w14:pos="${Math.round(stop.pos * 100000)}">${stopColor(stop)}</w14:gs>`)
     .join('')
+  const rect = fill.fillToRect ?? { l: 50000, t: 50000, r: 50000, b: 50000 }
+  const side = (value: number) => (Number.isFinite(value) ? Math.round(value) : 0)
   const spread = fill.path
-    ? `<w14:path w14:path="${fill.path}"><w14:fillToRect w14:l="50000" w14:t="50000" w14:r="50000" w14:b="50000"/></w14:path>`
-    : `<w14:lin w14:ang="${Math.round(fill.angleDeg * 60000)}" w14:scaled="0"/>`
+    ? `<w14:path w14:path="${fill.path}"><w14:fillToRect w14:l="${side(rect.l)}" w14:t="${side(rect.t)}" w14:r="${side(rect.r)}" w14:b="${side(rect.b)}"/></w14:path>`
+    : `<w14:lin w14:ang="${Math.round(fill.angleDeg * 60000)}" w14:scaled="${fill.scaled ? 1 : 0}"/>`
   return `<w14:textFill><w14:gradFill><w14:gsLst>${stops}</w14:gsLst>${spread}</w14:gradFill></w14:textFill>`
 }
 

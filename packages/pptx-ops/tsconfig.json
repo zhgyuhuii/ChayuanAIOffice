@@ -2,13 +2,18 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"],
+    // LOCAL(2026-12-03, dad10a12b): DOM lib——上游 0.14.96 起本工作区经 paths 编译
+    // pptx-render 源码（svg-raster 的 DOMParser/HTMLImageElement 需要）
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "paths": {
       "@chaoffice/pptx-engine": ["../pptx-engine/src/index.ts"],
       "@chaoffice/pptx-engine/table-grid": ["../pptx-engine/src/table-grid.ts"],
       "@chaoffice/pptx-engine/identity": ["../pptx-engine/src/identity.ts"],
       "@chaoffice/pptx-engine/background-promote": ["../pptx-engine/src/background-promote.ts"],
+      "@chaoffice/pptx-engine/chart-subkind": ["../pptx-engine/src/chart-subkind.ts"],
+      "@chaoffice/pptx-render": ["../pptx-render/src/index.ts"],
       "@chaoffice/docx-engine/math": ["../docx-engine/src/math.ts"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "../pptx-render/src/bidi-js.d.ts"]
 }

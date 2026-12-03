@@ -28,6 +28,7 @@ import {
   queueHtmlAiContent,
   requestHtmlClose,
 } from '../../../html/src/main/html-main'
+import { chamindIsDirty, createChamindView } from '../../../chamind/src/main/chamind-main'
 import {
   createPdfView,
   clearPdfDirty,
@@ -524,6 +525,9 @@ export class TabManager {
         return markdownIsDirty(wc.id)
       case 'html':
         return htmlIsDirty(wc.id)
+      // LOCAL(2026-12-03): chaMind dirty 查询
+      case 'chamind':
+        return chamindIsDirty(wc.id)
       case 'slides':
         return slidesIsDirty(wc.id)
       case 'docs':
@@ -648,6 +652,12 @@ export class TabManager {
       case 'html': {
         view = createHtmlView(options?.file, { hidePanel: true })
         title = options?.file ? basename(options.file) : this.untitled('html', 'AI HTML')
+        break
+      }
+      // LOCAL(2026-12-03): chaMind 停靠创建
+      case 'chamind': {
+        view = createChamindView(options?.file, { hidePanel: true })
+        title = options?.file ? basename(options.file) : this.untitled('chamind', 'AI 导图')
         break
       }
     }
@@ -872,6 +882,25 @@ export class TabManager {
       kind: 'html',
       view,
       title: openPath ? basename(openPath) : this.untitled('html', 'AI HTML'),
+      filePath: openPath,
+    })
+    this.activateTab(id)
+    return id
+  }
+
+  // LOCAL(2026-12-03): chaMind 顶层 tab 打开
+  openChamindTab(openPath?: string): string {
+    const view = createChamindView(openPath)
+    const id = `t${this.nextId++}`
+    this.shellWindow.contentView.addChildView(view)
+    view.setVisible(false)
+    this.watchViewLifetime(id, view)
+    this.tabs.push({
+      id,
+      lastActiveAt: Date.now(),
+      kind: 'chamind',
+      view,
+      title: openPath ? basename(openPath) : this.untitled('chamind', '导图'),
       filePath: openPath,
     })
     this.activateTab(id)
@@ -1417,6 +1446,14 @@ export class TabManager {
       : undefined
   }
 
+  // LOCAL(2026-12-03): chaMind 活动标签（shell 菜单目标）
+  activeChamindTab(): { id: string; webContents: WebContents; filePath?: string } | undefined {
+    const tab = this.tabs.find((t) => t.id === this.activeId)
+    return tab?.kind === 'chamind' && tab.view
+      ? { id: tab.id, webContents: tab.view.webContents, filePath: tab.filePath }
+      : undefined
+  }
+
   /** the active tab's markdown view, if the active tab is markdown (markdown menu target) */
   activeMarkdownTab(): { id: string; webContents: WebContents; filePath?: string } | undefined {
     const tab = this.tabs.find((t) => t.id === this.activeId)
@@ -1454,6 +1491,9 @@ function createViewFor(kind: TabKind, filePath: string | undefined): WebContents
       return createMarkdownView(filePath)
     case 'html':
       return createHtmlView(filePath)
+    // LOCAL(2026-12-03): chaMind 休眠唤醒重建
+    case 'chamind':
+      return createChamindView(filePath)
     default:
       return null
   }

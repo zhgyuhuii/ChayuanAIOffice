@@ -16,6 +16,9 @@ import { useFontCatalog } from '../font-manager'
 import { parseLengthEmu } from '@chaoffice/ui/measurement'
 import { unitSuffixes, useMeasurementUnit } from '../measurement-unit'
 import {
+  IconAiBeautify,
+  IconAiFactCheck,
+  IconAiImage,
   IconAlignCenter,
   IconAlignJustify,
   IconAlignLeft,
@@ -86,6 +89,7 @@ export function RibbonHomeTab({ rb }: { rb: RibbonTabCtx }) {
     aiPanelAvailable,
     aiPanelOpen,
     onToggleAiPanel,
+    onAiPreset,
     brushMode,
     canDistribute,
     canPaste,
@@ -252,6 +256,47 @@ export function RibbonHomeTab({ rb }: { rb: RibbonTabCtx }) {
               <ChayuanAiMark size={26} />
             </span>
             <span>察元 AI</span>
+          </button>
+          {/* adapted(91a9ae18): upstream AI quick actions (Beautify/Fact-check/Image) —
+              regrafted under the LOCAL 察元AI slot, driven through onAiPreset */}
+          <button
+            className="rb-big ai-entry"
+            disabled={!hasDoc}
+            data-tip={t('aiBeautifyBtn')}
+            onClick={() => onAiPreset(t('aiBeautifyPrompt'), { slideShot: true })}
+          >
+            <span className="rb-big-icon">
+              <span className="ai-feature-icon" aria-hidden="true">
+                <IconAiBeautify />
+              </span>
+            </span>
+            <span>{t('aiBeautifyBtn')}</span>
+          </button>
+          <button
+            className="rb-big ai-entry"
+            disabled={!hasDoc}
+            data-tip={t('aiFactCheckBtn')}
+            onClick={() => onAiPreset(t('aiFactCheckPrompt'))}
+          >
+            <span className="rb-big-icon">
+              <span className="ai-feature-icon" aria-hidden="true">
+                <IconAiFactCheck />
+              </span>
+            </span>
+            <span>{t('aiFactCheckBtn')}</span>
+          </button>
+          <button
+            className="rb-big ai-entry"
+            disabled={!hasDoc}
+            data-tip={t('aiImageBtn')}
+            onClick={() => onAiPreset(t('aiImagePrompt'))}
+          >
+            <span className="rb-big-icon">
+              <span className="ai-feature-icon" aria-hidden="true">
+                <IconAiImage />
+              </span>
+            </span>
+            <span>{t('aiImageBtn')}</span>
           </button>
         </Group>
       )}

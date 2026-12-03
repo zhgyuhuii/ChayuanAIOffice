@@ -258,6 +258,10 @@ const homeApi: HomeApi = {
   async newHtml(opts) {
     await ipcRenderer.invoke(HOME_CHANNELS.newHtml, opts)
   },
+  // LOCAL(2026-12-03, main@3ac661d35): chaMind
+  async newChamind(opts) {
+    await ipcRenderer.invoke(HOME_CHANNELS.newChamind, opts)
+  },
   async newPdf(opts) {
     await ipcRenderer.invoke(HOME_CHANNELS.newPdf, opts)
   },

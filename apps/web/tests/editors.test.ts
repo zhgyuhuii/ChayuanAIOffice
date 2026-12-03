@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EDITOR_KEYS, editorForFile } from '../src/editors.js'
+// adapted(2026-12-03, main@3ac661d35): chaMind 第七编辑器——七编辑器顺序与 .xmind 映射
 
 describe('editorForFile', () => {
   it('routes each supported extension to its editor', () => {
@@ -17,12 +18,13 @@ describe('editorForFile', () => {
     expect(editorForFile('plaindoc')).toBeNull()
   })
 
-  it('lists the six editors in shell order (html joined at P1)', () => {
-    expect(EDITOR_KEYS).toEqual(['docs', 'sheets', 'slides', 'pdf', 'markdown', 'html'])
+  it('lists the seven editors in shell order (chamind joined 2026-12-03)', () => {
+    expect(EDITOR_KEYS).toEqual(['docs', 'sheets', 'slides', 'pdf', 'markdown', 'html', 'chamind'])
   })
 
   it('routes html files to the html editor', () => {
     expect(editorForFile('page.html')).toBe('html')
+  expect(editorForFile('复盘.xmind')).toBe('chamind')
     expect(editorForFile('page.htm')).toBe('html')
     expect(editorForFile('page.docx')).toBe('docs')
   })

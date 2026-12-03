@@ -44,7 +44,7 @@ describe('non-destructive crop and lum', () => {
     const xml = patchImageParagraphXml(ANCHOR_IMAGE_XML.replace('</pic:blipFill>', '<a:stretch><a:fillRect/></a:stretch></pic:blipFill>'), {
       crop: { l: 0.1, t: 0.2, r: 0.03, b: 0 },
     })
-    expect(xml).toContain('<a:srcRect l="10000" t="20000" r="3000" b="0"/>')
+    expect(xml).toContain('<a:srcRect l="10000" t="20000" r="3000"/>')
     expect(xml.indexOf('<a:srcRect')).toBeGreaterThan(xml.indexOf('<a:blip'))
     const cleared = patchImageParagraphXml(xml, { crop: null })
     expect(cleared).not.toContain('<a:srcRect')
@@ -76,6 +76,40 @@ describe('non-destructive crop and lum', () => {
     )
     const doc = await parseDocx(await buildDocx({ bodyXml: withCrop, withImage: true }))
     expect(doc.blocks[0].imageCrop).toEqual({ l: 0.1, t: 0, r: 0, b: 0.5 })
+  })
+})
+
+describe('source crop of unchanged bytes', () => {
+  const pic = (blipFill: string) =>
+    `<w:p><w:r><w:drawing><wp:inline><wp:extent cx="914400" cy="914400"/><a:graphic><pic:pic><pic:blipFill>${blipFill}</pic:blipFill></pic:pic></a:graphic></wp:inline></w:drawing></w:r></w:p>`
+  const SVG_BLIP =
+    '<a:blip r:embed="rId10"><a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip r:embed="rId11"/></a:ext></a:extLst></a:blip>'
+
+  it('is written after the blip, the blip and its SVG left as they are', () => {
+    const out = patchImageParagraphXml(pic(`${SVG_BLIP}<a:stretch><a:fillRect/></a:stretch>`), {
+      crop: { l: 0.25, t: 0.1, r: 0.125, b: 0 },
+    })
+    expect(out).toContain(
+      `${SVG_BLIP}<a:srcRect l="25000" t="10000" r="12500"/><a:stretch><a:fillRect/></a:stretch>`,
+    )
+  })
+
+  it('replaces the crop the file has, and a crop of nothing removes it', () => {
+    const had = pic('<a:blip r:embed="rId10"/><a:srcRect l="5000" b="5000"/><a:stretch/>')
+    const out = patchImageParagraphXml(had, { crop: { l: 0.5, t: 0, r: 0, b: 0.2 } })
+    expect(out).toContain('<a:blip r:embed="rId10"/><a:srcRect l="50000" b="20000"/><a:stretch/>')
+    expect(out.match(/<a:srcRect/g)).toHaveLength(1)
+    expect(patchImageParagraphXml(had, { crop: { l: 0, t: 0, r: 0, b: 0 } })).toContain(
+      '<a:blip r:embed="rId10"/><a:stretch/>',
+    )
+  })
+
+  it('is read back as the crop of the picture', async () => {
+    const xml = patchImageParagraphXml(IMAGE_PARAGRAPH_XML, {
+      crop: { l: 0.25, t: 0.1, r: 0.125, b: 0.05 },
+    })
+    const doc = await parseDocx(await buildDocx({ bodyXml: xml, withImage: true }))
+    expect(doc.blocks[0].imageCrop).toEqual({ l: 0.25, t: 0.1, r: 0.125, b: 0.05 })
   })
 })
 

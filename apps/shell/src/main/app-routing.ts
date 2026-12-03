@@ -8,10 +8,12 @@ const XLSX_RE = /\.(xlsx|xlsm|xls|csv|tsv|ods|ots)$/i
 const PPTX_RE = /\.(pptx|ppt|odp|otp)$/i
 const PDF_RE = /\.pdf$/i
 const HTML_RE = /\.html?$/i
+// LOCAL(2026-12-03, main@3ac661d35): chaMind 第七编辑器 路由 .xmind
+const MIND_RE = /\.xmind$/i
 
 const TEXT_RE = /\.(md|markdown|txt|json)$/i
 
-export { DOCX_RE, XLSX_RE, PPTX_RE, PDF_RE, HTML_RE, TEXT_RE }
+export { DOCX_RE, XLSX_RE, PPTX_RE, PDF_RE, HTML_RE, TEXT_RE, MIND_RE }
 
 export function appForPath(path: string): DocumentTabKind | undefined {
   if (DOCX_RE.test(path)) return 'docs'
@@ -20,6 +22,8 @@ export function appForPath(path: string): DocumentTabKind | undefined {
   if (PDF_RE.test(path)) return 'pdf'
   if (TEXT_RE.test(path)) return 'markdown'
   if (HTML_RE.test(path)) return 'html'
+  // LOCAL(2026-12-03, main@3ac661d35): chaMind 第七编辑器
+  if (MIND_RE.test(path)) return 'chamind'
   return undefined
 }
 

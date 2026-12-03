@@ -97,8 +97,9 @@ const PAGE_SIZE = 50
 /* Formats the open-local card advertises. Too long for the card at any window
    width, so it ellipsizes and a hover ScreenTip carries the full list. Keep in
    sync with the main-process open-dialog filter (OPEN_DIALOG_EXTENSIONS). */
+// LOCAL(2026-12-03, main@3ac661d35): .xmind 加入打开过滤器（与主进程 OPEN_DIALOG_EXTENSIONS 同步）
 const OPEN_LOCAL_EXTENSIONS =
-  '.docx / .doc / .dot / .odt / .ott / .hwpx / .hwp / .xlsx / .xlsm / .xls / .csv / .tsv / .ods / .ots / .pptx / .ppt / .odp / .otp / .pdf / .md / .markdown / .txt / .json / .html'
+  '.docx / .doc / .dot / .odt / .ott / .hwpx / .hwp / .xlsx / .xlsm / .xls / .csv / .tsv / .ods / .ots / .pptx / .ppt / .odp / .otp / .pdf / .md / .markdown / .txt / .json / .html / .xmind'
 
 /**
  * Width of the viewport that fixed-position menus anchor to. The layout engine
@@ -675,10 +676,10 @@ function AccountEntry({
         aria-expanded={settingsOpen}
         data-tip={
           loggedIn
-            ? email || t('loggedInGenspark')
+            ? email || t('loggedInChaOffice')
             : waiting
               ? t('waitingLogin')
-              : (errorText ?? t('loginGenspark'))
+              : (errorText ?? t('loginChaOffice'))
         }
         aria-label={t('settings')}
       >
@@ -1931,6 +1932,11 @@ export function Home() {
     void window.chaOffice.newHtml(newFileOpts())
   }
 
+  // LOCAL(2026-12-03, main@3ac661d35): Home 新建导图行（chaMind）
+  const handleNewChamind = () => {
+    void window.chaOffice.newChamind(newFileOpts())
+  }
+
   const handleNewPdf = () => {
     void window.chaOffice.newPdf(newFileOpts())
   }
@@ -1941,6 +1947,8 @@ export function Home() {
     { ext: 'pptx', title: t('newSlide'), sub: '.pptx', action: handleNewSlide },
     { ext: 'md', title: t('newMarkdown'), sub: '.md', action: handleNewMarkdown },
     { ext: 'html', title: t('newHtml'), sub: '.html', action: handleNewHtml },
+    // LOCAL(2026-12-03, main@3ac661d35): 导图行（chaMind，.xmind）
+    { ext: 'xmind', title: t('newChamind'), sub: '.xmind', action: handleNewChamind },
     { ext: 'pdf', title: t('newPdf'), sub: '.pdf', action: handleNewPdf },
   ]
 

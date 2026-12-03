@@ -37,6 +37,18 @@ import {
 } from './slides-skill'
 import { extractJsonObject, parseOutlineJson } from './outline-json'
 import { resolveSpecAssets } from './spec-asset-resolve'
+import { outlineRequest, pageRejectedFollowUp, styleRequest } from '@chaoffice/pipelines/slides/prompts'
+import { parseDeckStyle } from '@chaoffice/pipelines/slides/deck-style'
+import {
+  buildFontMenu,
+  prepareStyleFonts,
+  rewriteSpecFonts,
+  scriptOfText,
+  type FontOption,
+  type StyleFonts,
+} from './style-fonts'
+import { loadSystemFontFamilies } from '../system-fonts'
+import { generateOutline } from './outline-generate'
 import { EditQueueCard } from './EditQueueCard'
 import { deriveDeckProgressView, type DeckProgressSnapshot } from './deck-progress-view'
 import {
@@ -54,12 +66,21 @@ import {
   isUnsupportedImageInputError,
   mergeQcPages,
   NO_SCREENSHOT_NOTE,
+  qcGaveNoVerdict,
   qcSlidePage,
   QC_MAX_PAGES,
+  QC_MAX_TRUNCATED_IN_A_ROW,
   screenshotAllowed,
   settingsSupportVision,
 } from './slide-qc'
-import { useI18n, t as tGlobal, aiLangDirective, type StringKey, type TFunc } from '../i18n/locale'
+import {
+  useI18n,
+  t as tGlobal,
+  aiLangDirective,
+  getLang,
+  type StringKey,
+  type TFunc,
+} from '../i18n/locale'
 import {
   IconSend,
   IconStop,
@@ -991,14 +1012,20 @@ function AiConversationBody({
     }
     // Send one LLM request, aggregating streaming deltas into complete text. Shared by in-tool per-page/planning.
     // - On timeout/user stop (signal abort) call aiStreamCancel to cancel the main-process stream, leaving no orphan requests.
-    // - useGenModel=true uses SLIDES_GEN_MODEL first; on request errors (non-timeout) automatically falls back to the
-    //   user-configured model and retries once, so generation isn't wiped out when the key lacks access to that model.
-    // errKind marks failure categories that shouldn't retry with another model (timeout/empty output/user stop)
+    // errKind marks failures a retry will not help (timeout/empty output/user stop)
     type LlmResult = {
       ok: boolean
       text?: string
       error?: string
       errKind?: 'timeout' | 'empty' | 'stopped'
+      /** the turn stopped at the output cap: `text` is cut off, or was never begun */
+      truncated?: boolean
+    }
+    type LlmRequestOptions = {
+      /** How much of the start of `user` other requests repeat word for word */
+      cachePrefixChars?: number
+      /** The model has begun to answer */
+      onStarted?: () => void
     }
     const runLlmAttempt = (
       selection: AiModelSelection,
@@ -1007,6 +1034,7 @@ function AiConversationBody({
       timeoutMs: number,
       signal?: AbortSignal,
       maxTokens?: number,
+      opts: LlmRequestOptions = {},
     ): Promise<LlmResult> =>
       new Promise((resolve) => {
         if (signal?.aborted) {
@@ -1051,14 +1079,23 @@ function AiConversationBody({
         const unsub = window.slidesApi.onAiStream((chunk) => {
           if (chunk.requestId !== requestId) return
           armTimeout() // any chunk (including pings) proves the turn is alive
+          // a ping can be the proxy's headers alone, sent before the model has the request
+          if (chunk.type !== 'ping') opts.onStarted?.()
           if (chunk.type === 'delta') buf += chunk.text ?? ''
-          else if (chunk.type === 'done')
+          else if (chunk.type === 'done') {
+            const truncated = chunk.stopReason === 'max_tokens' ? { truncated: true } : {}
             finish(
               buf.trim()
-                ? { ok: true, text: buf }
-                : { ok: false, text: buf, error: tGlobal('aiErrEmptyOutput'), errKind: 'empty' },
+                ? { ok: true, text: buf, ...truncated }
+                : {
+                    ok: false,
+                    text: buf,
+                    error: tGlobal('aiErrEmptyOutput'),
+                    errKind: 'empty',
+                    ...truncated,
+                  },
             )
-          else if (chunk.type === 'error')
+          } else if (chunk.type === 'error')
             finish({
               ok: false,
               error: chunk.error ?? tGlobal('aiErrUnknown'),
@@ -1075,7 +1112,13 @@ function AiConversationBody({
             requestId,
             settings: selection,
             system,
-            messages: [{ role: 'user', text: user }],
+            messages: [
+              {
+                role: 'user',
+                text: user,
+                ...(opts.cachePrefixChars ? { cachePrefixChars: opts.cachePrefixChars } : {}),
+              },
+            ],
             ...(maxTokens ? { maxTokens } : {}),
           })
           .catch((e) =>
@@ -1094,6 +1137,7 @@ function AiConversationBody({
       useGenModel = true,
       signal?: AbortSignal,
       maxTokens?: number,
+      opts?: LlmRequestOptions,
     ): Promise<LlmResult> => {
       const first = await runLlmAttempt(
         useGenModel ? selectionForGen() : settingsRef.current.currentModel!,
@@ -1102,6 +1146,7 @@ function AiConversationBody({
         timeoutMs,
         signal,
         maxTokens,
+        opts,
       )
       if (first.ok || !useGenModel || signal?.aborted) return first
       // Only "request errors" fall back to the user's model for a retry; timeouts/empty output don't switch models (mostly network/output problems, switching won't help)
@@ -1112,12 +1157,41 @@ function AiConversationBody({
       const profile = sel ? cur.profiles.find((p) => p.id === sel.profileId) : undefined
       if (profile?.protocol !== 'anthropic-messages') return first
       if (sel?.modelId === SLIDES_GEN_MODEL) return first
-      return runLlmAttempt(sel!, system, user, timeoutMs, signal, maxTokens)
+      return runLlmAttempt(sel!, system, user, timeoutMs, signal, maxTokens, opts)
+    }
+
+    // Fonts a generated deck may name: loaded once, then every Style Skill is settled onto them
+    // (names mapped, catalog families downloaded) before a page is measured in its fonts.
+    let fontMenu: Promise<FontOption[]> | null = null
+    const loadFontMenu = (): Promise<FontOption[]> =>
+      (fontMenu ??= Promise.all([
+        Promise.resolve(window.slidesApi.fontCatalog?.() ?? []).catch(() => []),
+        loadSystemFontFamilies(),
+      ]).then(([catalog, system]) => buildFontMenu(catalog, system)))
+    const settledStyles = new Map<string, Promise<StyleFonts & { menu: FontOption[] }>>()
+    const settleStyleFonts = (style: string, deckText: string) => {
+      let settled = settledStyles.get(style)
+      if (!settled) {
+        if (settledStyles.size > 20) settledStyles.clear()
+        settled = loadFontMenu().then(async (menu) => {
+          const fonts = await prepareStyleFonts(
+            style,
+            menu,
+            scriptOfText(deckText, getLang()),
+            (family) =>
+              Promise.resolve(window.slidesApi.fontDownload?.(family)).then((r) => r?.ok === true),
+          )
+          return { ...fonts, menu }
+        })
+        settledStyles.set(style, settled)
+      }
+      return settled
     }
 
     const access: DeckAccess = {
       getSlides: () => slidesRef.current,
       getCurrent: () => currentRef.current,
+      getDeckSize: () => window.slidesApi.getSlideSize().catch(() => null),
       // A queue run names its targets explicitly; whatever is selected on the
       // canvas right now is unrelated and would only compete with them
       getSelectedIds: () => (queueRunResolverRef.current ? [] : selectedRef.current),
@@ -1221,8 +1295,8 @@ function AiConversationBody({
         })
       },
       isCloudPageGenEnabled: async () => {
-        // Cloud page generation runs on Genspark's own slide model and spends
-        // Genspark credits, so it is gated by the "Genspark cloud tools" toggle
+        // Cloud page generation runs on ChaAI Office's own slide model and spends
+        // ChaAI Office credits, so it is gated by the "ChaAI Office cloud tools" toggle
         // plus the main-process account status only — the chat provider does not
         // gate it (search/media gate per capability, not per chat provider). A
         // free-plan or credits-exhausted account is covered by the mid-run
@@ -1237,6 +1311,12 @@ function AiConversationBody({
       // app's own AI transport writes a structured JSON slide spec, and the main process builds
       // it directly into a one-slide pptx with pptx-engine primitives — no HTML intermediate.
       generatePageLocal: async (args) => {
+        // LOCAL(BYOK 本地管线) ∪ upstream: 本地 inline designer prompt + 一轮修复；上游意图接入——
+        // 先 settle Style Skill 字体（fontCatalog/系统字体→菜单家族），构建时 rewriteSpecFonts + 传 style/slideSize
+        const fonts = await settleStyleFonts(
+          args.style,
+          `${args.topic ?? ''} ${args.title} ${args.brief}`,
+        )
         const W = args.canvasW
         const H = args.canvasH
         const assets = (args.assets ?? []).filter((a) => a.dataUri)
@@ -1320,7 +1400,9 @@ function AiConversationBody({
               ? userMsg
               : `${userMsg}\n\nYour previous output was rejected: ${lastErr}. Output the corrected JSON object only.`
           // Text-heavy spec JSON can exceed the default 8192 tokens; single-page requests get a higher cap
-          const r = await runLlmOnce(sys, msg, 120000, true, args.signal, 16384)
+          const r = await runLlmOnce(sys, msg, 120000, true, args.signal, 16384, {
+            ...(args.onResponseStarted ? { onStarted: args.onResponseStarted } : {}),
+          })
           if (!r.ok || !r.text) {
             lastErr = r.error ?? tGlobal('aiErrEmptyOutput')
             continue
@@ -1332,7 +1414,11 @@ function AiConversationBody({
             // aspect-true box, so the model never echoes multi-KB bytes.
             const hydrated = await hydrateSpecSvg(r.text)
             const resolved = resolveSpecAssets(hydrated.json, assets)
-            const res = await window.slidesApi.localGeneratePage({ specJson: resolved.json })
+            const res = await window.slidesApi.localGeneratePage({
+              specJson: rewriteSpecFonts(resolved.json, fonts.menu, fonts.body, fonts.slots),
+              style: fonts.style,
+              ...(args.slideSize ? { size: args.slideSize } : {}),
+            })
             if (res?.ok && res.marker) return res
             lastErr = res?.error ?? tGlobal('aiErrUnknown')
           } catch (e) {
@@ -1382,91 +1468,44 @@ function AiConversationBody({
       // Fixes "missing pages at the input side" at the root: the main agent doesn't hand-write dozens of pages of pages JSON.
       // In-tool independent Style Skill generation: one focused LLM call thinking only about the design system.
       generateStyleSkill: async (a) => {
-        const sys =
-          'You are a professional deck visual designer. Given the presentation topic and style preferences, produce a complete Style Skill (visual style guide). Output strictly in the structure below, only the Style Skill content, no explanations/markdown/code fences.\n\n' +
-          'Color rules (must use concrete hex values)\n' +
-          '  Main background: #hex\n' +
-          '  Per-page-type backgrounds:\n    cover: #hex\n    content: #hex\n    data: #hex\n    closing: #hex\n' +
-          '  (Background selection principles, highest priority first):\n' +
-          '   1) Style preference first: when a tone is explicit (dark theme, a brand color family, a certain texture), the background must honor it — do not fall back to a safe light color.\n' +
-          "   2) Then topic mood: serve the content's emotion and tone (serious/playful/artistic/tech/traditional); different topics should have clearly different backgrounds. Dark colors, brand colors, and saturated light colors are all legitimate choices.\n" +
-          '   3) Light neutral backgrounds are only a fallback: use only when the topic is neutral and the style expresses no clear preference.\n' +
-          '   Constraints: content pages share one background within a deck; the main background and main text color must have sufficient contrast (light text on dark, dark text on light).\n' +
-          '  Main text color: #hex\n  Primary accent: #hex\n  Secondary accent: #hex\n' +
-          '  (Iron rule: one accent color system across the whole deck — even when comparing multiple companies/products/options, do not assign each entity a different color; distinguish entities by name and typography. Never exceed the primary + secondary accents)\n' +
-          '  Card background: #hex\n  Border color: #hex\n\n' +
-          'Fonts\n  CJK title font: [font name]\n  Latin title font: [font name]\n  Body font: [font name]\n  Title size: [range]px\n  Body size: [range]px\n\n' +
-          'Layout variants per page type (list at least 2 variants each, format: variant name: description)\n' +
-          '  cover variants:\n    cover_full_image_overlay: full-bleed photo background + dark overlay, centered white title, bottom metadata bar\n    cover_split_color: two color blocks side by side (60/40)\n    cover_typography_hero: pure typography, no photo, huge title (100px+)\n    cover_dark_minimal: dark background, centered large title + a little accent color\n    cover_magazine: magazine-style title taking 60% + partial imagery\n    cover_split_image: title on the left half + hero image on the right half\n' +
-          '  content variants:\n    left_text_right_image | three_column_cards | hero_big_number | two_column_comparison | timeline_horizontal | full_image_text_overlay (give each a one-line description)\n' +
-          '  data variants:\n    kpi_cards_row: horizontal KPI cards\n    chart_with_insight: chart left + insight right\n    two_by_two_grid: 2x2 quadrants\n' +
-          '  closing variants:\n    closing_cta: centered title + contact info\n    closing_thank_you: full-bleed thank-you page\n\n' +
-          'Overall style: [one sentence describing the overall design language]'
-        const q = a.questionnaire ? `\nUser questionnaire answers: ${a.questionnaire}` : ''
-        const hint = a.styleHint ? `\nStyle preference: ${a.styleHint}` : ''
-        const userMsg = `Topic and style preferences: ${a.topic}${hint}${q}\nOutput the Style Skill.`
-        const r = await runLlmOnce(sys, userMsg, undefined, true, a.signal)
-        return r.ok && r.text
-          ? { ok: true, styleSkill: r.text.trim() }
-          : { ok: false, error: r.error ?? tGlobal('aiErrEmptyOutput') }
+        const { system: sys, user: userMsg } = styleRequest({ ...a, fonts: await loadFontMenu() })
+        // The style is a JSON object; one that does not read gets its error back once. Text
+        // that still is not one is kept as it is: a deck can be designed from a style in prose.
+        let text = ''
+        let followUp = ''
+        for (let attempt = 0; attempt < 2 && !a.signal?.aborted; attempt++) {
+          const r = await runLlmOnce(sys, userMsg + followUp, undefined, undefined, a.signal)
+          if (!r.ok || !r.text) {
+            if (text) break
+            // A request that failed outright gets one more try; a timeout, an empty answer or a stop does not
+            const final =
+              r.errKind === 'timeout' || r.errKind === 'empty' || r.errKind === 'stopped'
+            if (final || attempt > 0)
+              return { ok: false, error: r.error ?? tGlobal('aiErrEmptyOutput') }
+            continue
+          }
+          text = r.text.trim()
+          const parsed = parseDeckStyle(text)
+          if (parsed.ok) break
+          followUp = pageRejectedFollowUp(parsed.error)
+        }
+        if (!text) return { ok: false, error: tGlobal('aiErrStopped') }
+        const fonts = await settleStyleFonts(
+          text,
+          `${a.topic} ${a.questionnaire ?? ''} ${a.context ?? ''}`,
+        )
+        return { ok: true, styleSkill: fonts.style }
       },
       planDeckOutline: async (a) => {
         // style is already produced independently by generateStyleSkill; this function only outputs core_hook + per-page outlines (layout chosen per the Style Skill).
-        const sys =
-          'You are a professional deck planner. Given the confirmed design style, plan the content page by page. Output only one JSON object, no explanations/markdown/code fences.\n' +
-          'Format: {"core_hook":"...","pages":[{"title":"","type":"cover|content|data|closing","brief":"","layout":"","image_queries":[]}]}\n' +
-          '\n' +
-          '## core_hook\n' +
-          "The deck's narrative anchor: one sentence, with tension, containing a number or counter-intuitive contrast, at most 20 characters.\n" +
-          '\n' +
-          "## layout (choose from the Style Skill's per-page-type variant library; content pages within one deck must not repeat the same variant)\n" +
-          'cover: cover_typography_hero (huge pure typography) | cover_dark_minimal (dark background, centered large title) | cover_split_color (side-by-side color blocks) | cover_full_image_overlay (full-bleed photo + dark overlay) | cover_magazine (magazine-style large title + partial imagery) | cover_split_image (text left, image right)\n' +
-          'content: left_text_right_image | three_column_cards | hero_big_number | two_column_comparison | timeline_horizontal | full_image_text_overlay\n' +
-          'data: kpi_cards_row | chart_with_insight | two_by_two_grid\n' +
-          'closing: closing_cta | closing_thank_you\n' +
-          'Selection criteria: 3 parallel points → three_column_cards; a key number → hero_big_number; comparison/categories → two_column_comparison/two_by_two_grid; sequence → timeline_horizontal; image+text → left_text_right_image/full_image_text_overlay; metrics → kpi_cards_row.\n' +
-          '\n' +
-          '## brief\n' +
-          'Describe in detail what goes in each region of the layout; prefer real data/facts from the reference material, no "XX%" placeholders; cover gives main/sub titles and mood; data gives metric names + concrete values + changes.\n' +
-          '\n' +
-          '## image_queries\n' +
-          'Array: one entry per photo slot on the page. If the reference material contains ready image URLs (starting with http), use them directly; otherwise put English image-search keywords (describing a concrete scene, e.g. "summer palace kunming lake", not generic words like "park") — the system auto-searches and fills real URLs back. Travel/product/people/brand pages get images by default; give [] only when the page truly needs no photos (fill with typography/icons; never count on CSS-drawn fake images).'
-        const styleBlock = a.styleSkill
-          ? `\n[Confirmed design style Style Skill; choose layout accordingly while planning]:\n${a.styleSkill}`
-          : ''
-        const contHint = a.continueFrom
-          ? `\nThis continues the earlier plan starting at page ${a.startPage}, ${a.count} pages in total; stay narratively coherent with what came before. Core Hook: ${a.continueFrom.coreHook}. Return only these ${a.count} pages' pages (core_hook identical to before).`
-          : `\nPlan ${a.count} pages in total.`
-        const userMsg = `Topic: ${a.topic}${a.context ? `\nReference material/requirements: ${a.context}` : ''}${styleBlock}${contHint}\nOutput the JSON.`
-        // On parse failure, silently re-request once with the same args (prompt unchanged); local quote/trailing-comma fixes run first.
-        const parseOutline = (text: string) => {
-          const obj = parseOutlineJson(text)
-          if (obj) return { ok: true as const, outline: obj }
-          // Keep the native parse error for log correlation (e.g. position 671)
-          let detail = 'output is not valid JSON'
-          try {
-            JSON.parse(extractJsonObject(text))
-          } catch (e) {
-            detail = e instanceof Error ? e.message : String(e)
-          }
-          return { ok: false as const, error: 'outline JSON parse failed: ' + detail }
-        }
-        const maxAttempts = 2
-        let lastErr = tGlobal('aiErrEmptyOutput')
-        for (let attempt = 0; attempt < maxAttempts; attempt++) {
-          if (a.signal?.aborted) return { ok: false, error: tGlobal('aiErrStopped') }
-          const r = await runLlmOnce(sys, userMsg, undefined, true, a.signal)
-          if (!r.ok || !r.text) {
-            lastErr = r.error ?? tGlobal('aiErrEmptyOutput')
-            // Empty output/timeout doesn't burn another attempt; request-level errors may retry
-            if (r.errKind === 'timeout' || r.errKind === 'empty' || r.errKind === 'stopped') break
-            continue
-          }
-          const parsed = parseOutline(r.text)
-          if (parsed.ok) return parsed
-          lastErr = parsed.error
-        }
-        return { ok: false, error: lastErr }
+        const { system: sys, user: userMsg } = outlineRequest(a)
+        return generateOutline(userMsg, {
+          llm: (user) => runLlmOnce(sys, user, undefined, undefined, a.signal),
+          aborted: () => a.signal?.aborted === true,
+          laterBatch: a.continueFrom !== undefined,
+          emptyOutputError: tGlobal('aiErrEmptyOutput'),
+          stoppedError: tGlobal('aiErrStopped'),
+        })
       },
       fitWidthPx,
       onProgress: (event: DeckProgressEvent) => {
@@ -1532,7 +1571,12 @@ function AiConversationBody({
       searchImages: async (query: string, maxResults: number) => {
         try {
           const r = await window.slidesApi.imageSearch(query, maxResults)
-          return r.images.map((im) => im.imageUrl).filter(Boolean)
+          return r.images
+            .filter((im) => im.imageUrl)
+            .map((im) => ({
+              url: im.imageUrl,
+              ...(im.width && im.height ? { width: im.width, height: im.height } : {}),
+            }))
         } catch {
           return []
         }
@@ -1567,6 +1611,13 @@ function AiConversationBody({
           await window.slidesApi.saveStyleSidecar(data)
         } catch {
           /* fail-open */
+        }
+      },
+      loadSidecar: async () => {
+        try {
+          return await window.slidesApi.loadStyleSidecar()
+        } catch {
+          return null
         }
       },
       saveStyleTemplate: async (name, data) => {
@@ -2315,9 +2366,15 @@ function AiConversationBody({
     // A custom endpoint may claim generic OpenAI-compatible vision support but reject the
     // first image. Fall back for that page and keep the rest of this pass geometry-only.
     let forceGeometryOnly = false
+    let truncatedInARow = 0
     try {
       for (const page of capped) {
         if (controller.signal.aborted) break
+        if (truncatedInARow >= QC_MAX_TRUNCATED_IN_A_ROW) {
+          lines.push(tGlobal('aiQcPageSkipped', { n: page + 1 }))
+          patchLastAssistant({ text: renderEntry() })
+          continue
+        }
         const useScreenshot = !forceGeometryOnly && settingsSupportVision(settingsRef.current)
         const shot = useScreenshot ? await captureSlideShot(page) : null
         if (useScreenshot && !shot) {
@@ -2346,7 +2403,11 @@ function AiConversationBody({
         }
         const batchId = batchOpened ? await window.slidesApi.endHistoryBatch() : null
         if (controller.signal.aborted) break
-        if (result.error) {
+        truncatedInARow = qcGaveNoVerdict(result) ? truncatedInARow + 1 : 0
+        if (qcGaveNoVerdict(result)) {
+          console.warn(`[slides-qc] page ${page + 1} skipped: the check ended at the output cap`)
+          lines.push(tGlobal('aiQcPageSkipped', { n: page + 1 }))
+        } else if (result.error) {
           // QC is optional polish. Keep provider/network details in diagnostics instead of
           // exposing a noisy raw API error in the completed generation transcript.
           console.warn(`[slides-qc] page ${page + 1} skipped:`, result.error)

@@ -64,6 +64,7 @@ import { PasteMode } from '../editor/paste-options'
 import { formatNumber } from '../editor/numbering'
 import { getActiveSubEditor } from '../editor/active-editor'
 import { originalPictureSizeOf } from '../editor/picture-bytes'
+import { runPictureShownShare } from '../editor/picture-props'
 import { selectedGraphicFill } from '../editor/graphics-fill'
 import { listLibrary, previewLevelText, type ListPresetKind } from '../list-presets'
 import { InkTool } from '../editor/ink'
@@ -1290,7 +1291,14 @@ function RibbonInner({
     const url = fs.imageDataUrl
     if (!inImage || !url) return
     try {
-      const natural = await originalPictureSizeOf(url)
+      const whole = await originalPictureSizeOf(url)
+      // a picture its file crops counts the part the crop shows as its own size (Word)
+      const sel = ed.state.selection
+      const shown =
+        fs.inlinePicture && sel instanceof NodeSelection
+          ? runPictureShownShare(sel.node.attrs)
+          : { w: 1, h: 1 }
+      const natural = { width: whole.width * shown.w, height: whole.height * shown.h }
       const scale = Math.min(1, inlinePictureHostWidthPx() / natural.width)
       setPicturePx(
         Math.max(1, Math.round(natural.width * scale)),

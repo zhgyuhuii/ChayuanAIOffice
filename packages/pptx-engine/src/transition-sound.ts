@@ -9,8 +9,15 @@
  */
 import type { Slide } from './types'
 import type { OpenedPptx } from './index'
-import { buildTransitionSoundXml, patchSlideTransitionSoundXml } from './generate'
+import {
+  buildTransitionSoundXml,
+  patchSlideTransitionSoundXml,
+  readSlideTransitionSoundXml,
+  type SlideTransitionSound,
+} from './generate'
 import { appendRels, ensureDefaultContentType, newMediaPart, MEDIA_MIME } from './media-insert'
+import { cleanupDeletedElementResources } from './resource-cleanup'
+import { resolveTarget } from './zip'
 
 /** Preset keys — also the p:snd name and the i18n key suffix (transSound*). */
 export const TRANSITION_SOUND_KEYS = [
@@ -36,6 +43,10 @@ export type TransitionSoundKey = (typeof TRANSITION_SOUND_KEYS)[number]
 
 const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 const AUDIO_REL_TYPE = `${R_NS}/audio`
+const AUDIO_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/audio'
+
+const escapeAttr = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 const SR = 44100
 
@@ -409,12 +420,15 @@ export function setSlideTransitionCustomSound(
 }
 
 /**
+ * LOCAL(2026-12-03, dad10a12b): 原名 setSlideTransitionSound——上游 0.14.96 引入同名的
+ * sound-op setter（opened, slideIndex, NewTransitionSound），本地预设系改名 Preset 让位，
+ * 消费方=Ribbon 声音下拉与 transition-spec 测试。
  * Set/clear the slide's transition sound: embeds the synthesized wav as a media
  * part + slide relationship and rewrites the <p:sndAc> block (keeping the effect
  * and advTm untouched). name=null clears the sound. Returns false on an unknown
  * preset key (no changes made).
  */
-export function setSlideTransitionSound(
+export function setSlideTransitionSoundPreset(
   opened: OpenedPptx,
   slide: Slide,
   name: TransitionSoundKey | null,
@@ -438,4 +452,64 @@ export function setSlideTransitionSound(
   )
   slide.structureDirty = true
   return true
+}
+
+export type NewTransitionSound =
+  { kind: 'none' } | { kind: 'stop' } | { kind: 'file'; name: string; bytes: Uint8Array }
+
+/** Sets the slide's transition sound (sound op: none/stop/user file); false when the slide is missing or nothing changes. LOCAL note: 本地预设系走 setSlideTransitionSoundPreset。 */
+export function setSlideTransitionSound(
+  opened: OpenedPptx,
+  slideIndex: number,
+  sound: NewTransitionSound,
+): boolean {
+  const slide = opened.deck.slides[slideIndex]
+  if (!slide) return false
+  const had = readSlideTransitionSoundXml(slide.bodySuffix)
+  if (sound.kind !== 'file' && had.kind === sound.kind) return false
+  let sndAc: string | null = null
+  if (sound.kind === 'stop') sndAc = '<p:sndAc><p:endSnd/></p:sndAc>'
+  if (sound.kind === 'file') {
+    const part = newMediaPart(opened, 'audio', 'wav', sound.bytes)
+    ensureDefaultContentType(opened, 'wav', 'audio/x-wav')
+    const [rId] = appendRels(opened, slide, [
+      { type: AUDIO_REL, target: `../media/${part.split('/').pop()}` },
+    ])
+    sndAc = `<p:sndAc><p:stSnd><p:snd r:embed="${rId}" name="${escapeAttr(sound.name)}"/></p:stSnd></p:sndAc>`
+  }
+  const body = patchSlideTransitionSoundXml(slide.bodySuffix, sndAc)
+  if (body === slide.bodySuffix) return false
+  const before = slide.bodySuffix
+  slide.bodySuffix = body
+  slide.structureDirty = true
+  // the sound it replaces: its relationship goes, and its part when nothing else uses it
+  if (had.kind === 'file') cleanupDeletedElementResources(opened, slide, before)
+  return true
+}
+
+/** Loop Until Next Sound, on the sound the slide already has; false when it has none or nothing changes. */
+export function setSlideTransitionSoundLoop(slide: Slide, loop: boolean): boolean {
+  const had = readSlideTransitionSoundXml(slide.bodySuffix)
+  if (had.kind !== 'file' || had.loop === loop) return false
+  slide.bodySuffix = slide.bodySuffix.replace(
+    /<p:stSnd\b[^>]*>/g,
+    loop ? '<p:stSnd loop="1">' : '<p:stSnd>',
+  )
+  slide.structureDirty = true
+  return true
+}
+
+/** The WAV the slide's transition plays, for the show; null when it plays none. */
+export function readSlideTransitionSoundBytes(
+  opened: OpenedPptx,
+  slideIndex: number,
+): Uint8Array | null {
+  const slide = opened.deck.slides[slideIndex]
+  const sound: SlideTransitionSound | null = slide
+    ? readSlideTransitionSoundXml(slide.bodySuffix)
+    : null
+  if (!slide || sound?.kind !== 'file') return null
+  const rel = opened.archive.readRels(slide.path).get(sound.rId)
+  const bytes = rel && opened.archive.entries.get(resolveTarget(slide.path, rel.target))
+  return bytes ? new Uint8Array(bytes) : null
 }

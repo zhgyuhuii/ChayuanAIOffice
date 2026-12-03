@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Editor } from '@tiptap/core'
-import { Mark } from '@tiptap/pm/model'
-import { Selection, Transaction } from '@tiptap/pm/state'
+import type { Editor } from '@tiptap/core'
+import type { Mark } from '@tiptap/pm/model'
+import type { Selection, Transaction } from '@tiptap/pm/state'
+import type { RunOpenType } from '@chaoffice/docx-engine'
 import { Dropdown, isSymbolFontFamily, type DropdownOption } from '@chaoffice/ui'
-import { RunOpenType } from '@chaoffice/docx-engine'
+import { withStepName } from '../commands/undo-names'
 import { useI18n, type StringKey } from '../i18n/locale'
 import { fontFamiliesFor, systemFamiliesBesidesCandidates } from '../font-list'
 import { fontSizeLabel, fontSizeOptions, parseFontSize } from '../font-sizes'
@@ -426,7 +427,7 @@ export function FontDialog({
     if (touched.has('strike')) chain = strike ? chain.setMark('strike') : chain.unsetMark('strike')
     if (touched.has('snapToGrid'))
       chain = chain.command(({ tr }) => setRunSnapToGrid(tr, ranges, snapToGrid))
-    chain.run()
+    withStepName('font-dialog', () => chain.run())
     onClose()
   }
 

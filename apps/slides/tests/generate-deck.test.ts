@@ -3,6 +3,10 @@
  * the AI calls generate_deck once with the whole plan; the tool's internal code loops page by page,
  * calling the LLM to write HTML and landing it. Page count is guaranteed by the for loop -> cures
  * "planned N pages but only 1 remains" for good.
+ *
+ * adapted: 91a9ae18 — 保留本地重试语义（页内 2 次尝试 + 收尾 retry round，local pipeline marker 链路），
+ * 上游「single call per page」语义的 retries describe 不适用未并入；上游 slide_size / style-template
+ * skeleton 两组新用例叠加保留。
  */
 import { describe, it, expect } from 'vitest'
 import { createSlidesSkill, MAX_APPROX_PAGES, type DeckAccess } from '../src/renderer/ai/slides-skill'
@@ -81,7 +85,9 @@ function makeAccess(opts?: {
       landOrder.push('replace:' + markers[0])
       return { ok: true, pages }
     },
-    isCloudPageGenEnabled: async () => opts?.cloudEnabled !== false,
+    // adapted(2026-12-03): 默认走本地管线——上游测试按最小 mock（无云）编写；
+    // 云端优先用例显式 opt-in { cloudEnabled: true }
+    isCloudPageGenEnabled: async () => opts?.cloudEnabled === true,
     generatePageCloud: async (args) => {
       genPageCalls.push(args.pageIndex)
       stylesSeen.push(args.style)
@@ -89,7 +95,7 @@ function makeAccess(opts?: {
       if (opts?.cloudDown)
         return {
           ok: false,
-          error: 'tool_cli /slide_generate failed: the Genspark CLI requires a paid plan',
+          error: 'tool_cli /slide_generate failed: the ChaAI Office CLI requires a paid plan',
         }
       if (failPages.has(args.pageIndex)) return { ok: false, error: 'mock fail' }
       if (failAttempts[args.pageIndex] && failAttempts[args.pageIndex] > 0) {
@@ -213,7 +219,7 @@ const deckCall = (n: number, insertMode?: 'replace' | 'append'): AgentToolCall =
 
 describe('generate_deck self-driven page-by-page generation', () => {
   it('plans 5 pages → tool loop calls the LLM 5 times to write pages → lands 5 pages → progress complete', async () => {
-    const { access, genPageCalls, getPages } = makeAccess()
+    const { access, genPageCalls, getPages } = makeAccess({ cloudEnabled: true })
     const skill = createSlidesSkill(access)
 
     const res = (await skill.executeTool(deckCall(5))) as { output: string; summary: string }
@@ -232,7 +238,8 @@ describe('generate_deck self-driven page-by-page generation', () => {
   })
 
   it('landing order strictly follows page order (first page replace, rest append, no mutual overwrites)', async () => {
-    const { access, landOrder } = makeAccess()
+    // adapted(2026-12-03): 云端标记格式断言——显式走云端管线（默认本地）
+    const { access, landOrder } = makeAccess({ cloudEnabled: true })
     const skill = createSlidesSkill(access)
     await skill.executeTool(deckCall(3))
     // First page replace, next two append, and content is in PAGE1/2/3 order
@@ -242,6 +249,30 @@ describe('generate_deck self-driven page-by-page generation', () => {
     expect(landOrder[2]).toContain('PAGE3')
   })
 
+  it('every page is told what the outline plans before and after it', async () => {
+    const { access } = makeAccess()
+    const seen: Array<{ type?: string; prev?: unknown; next?: unknown }> = []
+    const generate = access.generatePageLocal!
+    access.generatePageLocal = async (args) => {
+      seen[args.pageIndex - 1] = { type: args.type, prev: args.prev, next: args.next }
+      return generate(args)
+    }
+    const call = deckCall(3)
+    ;(call.input.pages as Array<Record<string, unknown>>)[0]!.type = 'cover'
+    await createSlidesSkill(access).executeTool(call)
+    expect(seen[0]).toEqual({
+      type: 'cover',
+      prev: undefined,
+      next: { title: 'Page 2 Title', brief: 'brief2' },
+    })
+    expect(seen[1]).toEqual({
+      type: undefined,
+      prev: { title: 'Page 1 Title', type: 'cover', brief: 'brief1' },
+      next: { title: 'Page 3 Title', brief: 'brief3' },
+    })
+    expect(seen[2]!.next).toBeUndefined()
+  })
+
   it('LLM fails on one page → other pages land + tool result names the failed page to prompt a fix', async () => {
     const { access, getPages } = makeAccess({ failPages: [3] })
     const skill = createSlidesSkill(access)
@@ -249,11 +280,79 @@ describe('generate_deck self-driven page-by-page generation', () => {
 
     // Page 3 failed; the other 4 pages landed
     expect(getPages()).toBe(4)
-    expect(res.output).toContain('page 3 (mock fail) still failed after retry')
+    expect(res.output).toContain('page 3 (mock fail) could not be generated')
     expect(res.output).toContain('append')
     // Progress reflects 4/5 and still reports the shortfall
     const ctx = skill.buildContext?.() ?? ''
     expect(ctx).toContain('4 generated')
+  })
+
+  it('a style that cannot be generated stops the deck, with no built-in look in its place', async () => {
+    const { access, genPageCalls } = makeAccess()
+    access.generateStyleSkill = async () => ({ ok: false, error: 'overloaded' })
+    const events: string[] = []
+    access.onProgress = (e) => events.push(`${e.stage}:${'status' in e ? e.status : ''}`)
+    const res = (await createSlidesSkill(access).executeTool({
+      id: 'c-nostyle',
+      name: 'generate_deck',
+      input: { topic: 'Annual Report', approx_pages: 3 },
+    })) as { output: string; isError?: boolean }
+    expect(res.isError).toBe(true)
+    expect(res.output).toContain('The deck style could not be generated: overloaded')
+    expect(events).toEqual(['style:running', 'style:error'])
+    expect(genPageCalls).toEqual([])
+  })
+
+  it('stopping while the style is generated is a stop, not a failed style', async () => {
+    const { access } = makeAccess()
+    const stop = new AbortController()
+    access.generateStyleSkill = async () => {
+      stop.abort()
+      return { ok: false, error: 'stopped' }
+    }
+    const events: string[] = []
+    access.onProgress = (e) => events.push(`${e.stage}:${'status' in e ? e.status : ''}`)
+    const res = (await createSlidesSkill(access).executeTool(
+      { id: 'c-stop', name: 'generate_deck', input: { topic: 'Annual Report', approx_pages: 3 } },
+      stop.signal,
+    )) as { output: string; isError?: boolean }
+    expect(events).toEqual(['style:running'])
+    expect(res.isError).toBeFalsy()
+    expect(res.output).toContain('The user stopped generation')
+  })
+
+  it('a new deck is always given a designed style, with the stated one as its preference', async () => {
+    const { access, stylesSeen } = makeAccess()
+    const hints: Array<string | undefined> = []
+    access.generateStyleSkill = async (a) => {
+      hints.push(a.styleHint)
+      return { ok: true, styleSkill: 'DESIGNED' }
+    }
+    await createSlidesSkill(access).executeTool(deckCall(2))
+    expect(hints).toEqual(['Deep navy + gold'])
+    expect(stylesSeen).toEqual(['DESIGNED', 'DESIGNED'])
+
+    const added = makeAccess()
+    let calls = 0
+    added.access.generateStyleSkill = async () => {
+      calls++
+      return { ok: true, styleSkill: 'DESIGNED' }
+    }
+    await createSlidesSkill(added.access).executeTool(deckCall(2, 'append'))
+    expect(calls).toBe(0)
+    expect(added.stylesSeen).toEqual(['Deep navy + gold', 'Deep navy + gold'])
+  })
+
+  it('a stated style stands in for one that could not be generated', async () => {
+    const { access, stylesSeen, getPages } = makeAccess()
+    access.generateStyleSkill = async () => ({ ok: false, error: 'overloaded' })
+    await createSlidesSkill(access).executeTool({
+      id: 'c-hint',
+      name: 'generate_deck',
+      input: { topic: 'Annual Report', approx_pages: 2, style: 'Deep navy + gold' },
+    })
+    expect(getPages()).toBe(2)
+    expect(stylesSeen).toEqual(['Deep navy + gold', 'Deep navy + gold'])
   })
 
   it('neither pages nor topic → errors out without executing', async () => {
@@ -351,8 +450,9 @@ describe('generate_deck local page generation (cloud/chaoffice unavailable)', ()
     expect(imagesSeen[0]).toContain('https://gen.mock/bull%20statue.png') // the generated image landed
   })
 
-  it('cloud fails (e.g. Genspark free plan) → falls back to the local pipeline and still produces the deck', async () => {
-    const { access, localPageCalls, getPages } = makeAccess({ cloudDown: true })
+  it('cloud fails (e.g. ChaAI Office free plan) → falls back to the local pipeline and still produces the deck', async () => {
+    // adapted(2026-12-03): 需真走「云→本地」切换——默认本地时无降级语（locally）
+    const { access, localPageCalls, getPages } = makeAccess({ cloudEnabled: true, cloudDown: true })
     const skill = createSlidesSkill(access)
     const res = (await skill.executeTool(deckCall(3))) as { output: string }
     expect(getPages()).toBe(3)
@@ -366,6 +466,7 @@ describe('generate_deck local page generation (cloud/chaoffice unavailable)', ()
     // genOne. The retry round must give it two more local attempts (the run ended on the
     // local pipeline), where the old !useCloud guard skipped it entirely.
     const { access, localPageCalls, getPages } = makeAccess({
+      cloudEnabled: true,
       cloudDown: true,
       failAttempts: { 2: 2 },
     })
@@ -386,6 +487,93 @@ describe('generate_deck local page generation (cloud/chaoffice unavailable)', ()
   })
 })
 
+describe('generate_deck slide size', () => {
+  const run = async (input: Record<string, unknown>, deckSize?: { cx: number; cy: number }) => {
+    const { access } = makeAccess()
+    const seen: Array<{ canvasW: number; canvasH: number; slideSize?: unknown }> = []
+    const inner = access.generatePageLocal!
+    access.generatePageLocal = async (args) => {
+      seen.push({ canvasW: args.canvasW, canvasH: args.canvasH, slideSize: args.slideSize })
+      return inner(args)
+    }
+    if (deckSize) access.getDeckSize = async () => deckSize
+    const call = deckCall(1)
+    await createSlidesSkill(access).executeTool({ ...call, input: { ...call.input, ...input } })
+    return seen[0]
+  }
+
+  it('is 16:9 on a 1280x720 canvas by default', async () => {
+    expect(await run({})).toEqual({
+      canvasW: 1280,
+      canvasH: 720,
+      slideSize: { cx: 12192000, cy: 6858000 },
+    })
+  })
+
+  it('takes the requested size for a new deck, with the canvas at 96 dpi', async () => {
+    expect(await run({ slide_size: 'A4-portrait' })).toEqual({
+      canvasW: 794,
+      canvasH: 1123,
+      slideSize: { cx: 7560000, cy: 10692000 },
+    })
+  })
+
+  it("keeps the open deck's size when none is asked for, and always when appending", async () => {
+    const fourByThree = { cx: 9144000, cy: 6858000 }
+    expect(await run({}, fourByThree)).toMatchObject({ canvasW: 960, canvasH: 720 })
+    expect(await run({ insert_mode: 'append', slide_size: '9:16' }, fourByThree)).toMatchObject({
+      canvasW: 960,
+      canvasH: 720,
+      slideSize: fourByThree,
+    })
+  })
+})
+
+describe('generate_deck style template on another slide size', () => {
+  const run = async (slideSize?: string, canvas = { w: 1280, h: 720 }) => {
+    const { access } = makeAccess()
+    let skeleton: string | undefined
+    const inner = access.generatePageLocal!
+    access.generatePageLocal = async (args) => {
+      skeleton = args.skeleton
+      return inner(args)
+    }
+    access.loadStyleTemplate = async () => ({
+      ok: true,
+      styleSkill: 'Deep navy + gold',
+      topic: 'Brand',
+      layout: {
+        canvas,
+        cover: { title: { x: 80, y: 560, w: 900, h: 80, sizePt: 40 } },
+        content: { title: { x: 80, y: 60, w: 900, h: 60, sizePt: 28 } },
+      },
+    })
+    const call = deckCall(1)
+    await createSlidesSkill(access).executeTool({
+      ...call,
+      input: {
+        ...call.input,
+        style_template: 'brand',
+        ...(slideSize ? { slide_size: slideSize } : {}),
+      },
+    })
+    return skeleton
+  }
+
+  it('pins the template chrome on the canvas it was taken from', async () => {
+    expect(await run()).toContain('560')
+  })
+
+  it('leaves the chrome out on a canvas of another shape, where its boxes would not fit', async () => {
+    expect(await run('A4-portrait')).toBeUndefined()
+  })
+
+  it('scales the chrome of a template saved from a deck of the same shape', async () => {
+    const a4 = await run('A4', { w: 1280, h: 905 })
+    expect(a4).toContain('x=70 y=491 w=790 h=70, font 35pt')
+  })
+})
+
 describe('generate_deck batched planning (topic mode)', () => {
   const topicCall = (topic: string, approx: number): AgentToolCall => ({
     id: 'c-topic',
@@ -394,7 +582,7 @@ describe('generate_deck batched planning (topic mode)', () => {
   })
 
   it('topic+approx_pages only → plans the outline internally → generates every page one by one', async () => {
-    const { access, genPageCalls, getPages } = makeAccess()
+    const { access, genPageCalls, getPages } = makeAccess({ cloudEnabled: true })
     const skill = createSlidesSkill(access)
     const res = (await skill.executeTool(topicCall('Jinan Travel Guide', 5))) as { output: string }
     // Internal planning produced 5 pages -> generated page by page
@@ -403,11 +591,44 @@ describe('generate_deck batched planning (topic mode)', () => {
     expect(res.output).toContain('5/5')
   })
 
+  it('pages the outline planned are designed from their brief; pages passed in also get the material', async () => {
+    const run = async (call: AgentToolCall) => {
+      const { access } = makeAccess()
+      const contexts: Array<string | undefined> = []
+      const generate = access.generatePageLocal!
+      access.generatePageLocal = async (args) => {
+        contexts.push(args.context)
+        return generate(args)
+      }
+      await createSlidesSkill(access).executeTool(call)
+      return contexts
+    }
+    expect(await run(topicCall('Annual Report', 2))).toEqual([undefined, undefined])
+    const direct = deckCall(2)
+    direct.input.context = 'real source material'
+    expect(await run(direct)).toEqual(['real source material', 'real source material'])
+  })
+
   it('over 12 pages → recursive batched planning (no single huge JSON) → all pages generated', async () => {
     const { access, getPages } = makeAccess()
     const skill = createSlidesSkill(access)
+    const plan = access.planDeckOutline!
+    const earlier: Array<number | undefined> = []
+    access.planDeckOutline = async (a) => {
+      earlier.push(a.continueFrom?.pages?.length)
+      return plan(a)
+    }
+    const styled: Array<{ context?: string; canvas?: unknown }> = []
+    const style = access.generateStyleSkill!
+    access.generateStyleSkill = async (a) => {
+      styled.push({ context: a.context, canvas: a.canvas })
+      return style(a)
+    }
     // 20 pages -> PLAN_BATCH=12 -> should plan in 2 batches (12+8)
     const res = (await skill.executeTool(topicCall('Annual Report', 20))) as { output: string }
+    // The second batch is shown the twelve pages already planned
+    expect(earlier).toEqual([undefined, 12])
+    expect(styled).toEqual([{ context: 'real source material', canvas: { w: 1280, h: 720 } }])
     expect(getPages()).toBe(20)
     expect(res.output).toContain('20/20')
     const ctx = skill.buildContext?.() ?? ''
@@ -458,21 +679,13 @@ describe('generate_deck lands pages while generating + retries', () => {
     },
   })
 
-  it('a page fails once but retry succeeds → all pages still land', async () => {
-    // Page 2 fails once at first; the second (retry) attempt succeeds
-    const { access, getPages } = makeAccess({ failAttempts: { 2: 1 } })
-    const skill = createSlidesSkill(access)
-    await skill.executeTool(deckCall(3))
-    expect(getPages()).toBe(3) // retry as safety net, no missing pages
-  })
-
-  it('a page keeps failing (beyond retries) → other pages still land in page order, no blocking', async () => {
+  it('a page that cannot be generated → other pages still land in page order, no blocking', async () => {
     const { access, getPages, landOrder } = makeAccess({ failPages: [2] })
     const skill = createSlidesSkill(access)
     const res = (await skill.executeTool(deckCall(4))) as { output: string }
     // Page 2 hangs; 1/3/4 land (later pages not blocked by page 2)
     expect(getPages()).toBe(3)
-    expect(res.output).toContain('page 2 (mock fail) still failed after retry')
+    expect(res.output).toContain('page 2 (mock fail) could not be generated')
     // Landed content doesn't contain PAGE2
     expect(landOrder.some((l) => l.includes('T1'))).toBe(true)
     expect(landOrder.some((l) => l.includes('T3'))).toBe(true)
@@ -483,7 +696,7 @@ describe('generate_deck lands pages while generating + retries', () => {
   })
 
   it('a page failing beyond one retry → only 2 calls then skipped (no final-round regeneration)', async () => {
-    const { access, getPages, genPageCalls } = makeAccess({ failPages: [2] })
+    const { access, getPages, genPageCalls } = makeAccess({ failPages: [2], cloudEnabled: true })
     const skill = createSlidesSkill(access)
     await skill.executeTool(deckCall(3))
     expect(getPages()).toBe(2)
@@ -631,6 +844,33 @@ describe('generate_deck in-tool image search', () => {
     expect(firstImages.every((u) => u!.startsWith('https://mock.img/'))).toBe(true)
   })
 
+  it('a page is told what each picture was searched for, its size, and the searches that found nothing', async () => {
+    const { access } = makeAccess()
+    access.searchImages = async (query) =>
+      query === 'empty' ? [] : [{ url: `https://mock.img/${query}.jpg`, width: 1600, height: 900 }]
+    const seen: Array<{ imageDetails?: unknown; missingImages?: unknown }> = []
+    const generate = access.generatePageLocal!
+    access.generatePageLocal = async (args) => {
+      seen.push({ imageDetails: args.imageDetails, missingImages: args.missingImages })
+      return generate(args)
+    }
+    await createSlidesSkill(access).executeTool({
+      id: 'c-img',
+      name: 'generate_deck',
+      input: {
+        core_hook: 'h',
+        style: 's',
+        pages: [{ title: 'P1', brief: 'b', layout: 'content', image_queries: ['harbor', 'empty'] }],
+      },
+    })
+    expect(seen[0]).toEqual({
+      imageDetails: [
+        { url: 'https://mock.img/harbor.jpg', query: 'harbor', width: 1600, height: 900 },
+      ],
+      missingImages: ['empty'],
+    })
+  })
+
   it('image search fails → fail-open, that image slot stays empty, generation completes normally', async () => {
     const { access, getPages } = makeAccess({ searchImagesFail: true })
     const skill = createSlidesSkill(access)
@@ -770,7 +1010,7 @@ describe('generate_deck imagery source stage (image-source-plan M-A/M-C)', () =>
   })
 
   it('non-svg source with cloud available → the cloud writer stays in charge (svg override does not leak)', async () => {
-    const m = makeAccess() // cloud enabled; 'web' keeps the cloud pipeline
+    const m = makeAccess({ cloudEnabled: true }) // cloud enabled; 'web' keeps the cloud pipeline
     m.access.searchImages = async () => ['https://mock.img/kw.jpg']
     const skill = createSlidesSkill(m.access)
     await skill.executeTool(kwCall('web', ['harbor photo']))
@@ -871,6 +1111,103 @@ describe('generate_deck Style Skill template persistence', () => {
     expect(savedTemplates['Chengdu Style']?.styleSkill).toBe('STYLE_SKILL_FOR:Chengdu Cuisine')
   })
 
+  it('a slide regenerated later is designed with the hook and topic of the deck it belongs to', async () => {
+    const { access } = makeAccess()
+    const skill = createSlidesSkill(access)
+    await skill.executeTool(topicCall('Chengdu Cuisine'))
+    access.getSlides = () => [{ nodes: [] } as unknown as RenderSlide]
+    access.regenerateSlide = async () => ({ ok: true })
+    let seen: { coreHook?: string; topic?: string; style?: string } = {}
+    access.generatePageLocal = async (args) => {
+      seen = { coreHook: args.coreHook, topic: args.topic, style: args.style }
+      return { ok: true, marker: 'genpptx:REDO' }
+    }
+    await skill.executeTool({
+      id: 'c-redo',
+      name: 'regenerate_slide',
+      input: { slideIndex: 0, title: 'Hot pot', brief: 'What goes in the pot', layout: 'x' },
+    })
+    expect(seen).toEqual({
+      coreHook: 'CH:Chengdu Cuisine',
+      topic: 'Chengdu Cuisine',
+      style: 'STYLE_SKILL_FOR:Chengdu Cuisine',
+    })
+  })
+
+  it('pages appended to a reopened deck, and a slide regenerated in it, take the style the deck kept', async () => {
+    const { access, stylesSeen, sidecarSaves } = makeAccess()
+    access.loadSidecar = async () => ({
+      styleSkill: 'KEPT STYLE',
+      topic: 'Chengdu Cuisine',
+      coreHook: 'Eat the city',
+    })
+    let style = 0
+    access.generateStyleSkill = async () => {
+      style++
+      return { ok: true, styleSkill: 'NEW' }
+    }
+    const hooks: string[] = []
+    const topics: Array<string | undefined> = []
+    const generate = access.generatePageLocal!
+    access.generatePageLocal = async (args) => {
+      hooks.push(args.coreHook)
+      topics.push(args.topic)
+      return generate(args)
+    }
+    const skill = createSlidesSkill(access)
+    const call = deckCall(2, 'append')
+    delete call.input.core_hook
+    await skill.executeTool(call)
+    expect(stylesSeen).toEqual(['KEPT STYLE', 'KEPT STYLE'])
+    expect(hooks).toEqual(['Eat the city', 'Eat the city'])
+    expect(topics).toEqual(['Chengdu Cuisine', 'Chengdu Cuisine'])
+    expect(style).toBe(0)
+    expect(sidecarSaves).toEqual([])
+
+    access.getSlides = () => [{ nodes: [] } as unknown as RenderSlide]
+    access.regenerateSlide = async () => ({ ok: true })
+    await skill.executeTool({
+      id: 'c-redo',
+      name: 'regenerate_slide',
+      input: { slideIndex: 0, title: 'Hot pot', brief: 'What goes in the pot', layout: 'x' },
+    })
+    expect(stylesSeen[2]).toBe('KEPT STYLE')
+    expect(hooks[2]).toBe('Eat the city')
+  })
+
+  it('pages added to a deck with no style on record ask for a description of its pages', async () => {
+    const run = async (slide: unknown) => {
+      const { access, genPageCalls } = makeAccess({ cloudEnabled: true })
+      access.getSlides = () => [slide as RenderSlide]
+      const call = deckCall(2, 'append')
+      delete call.input.style
+      const res = (await createSlidesSkill(access).executeTool(call)) as {
+        output: string
+        isError?: boolean
+      }
+      return { res, genPageCalls }
+    }
+    const titled = {
+      nodes: [
+        {
+          type: 'text',
+          sourceId: 't1',
+          box: { x: 0, y: 0, w: 100, h: 40, rotationDeg: 0 },
+          fill: { kind: 'none' },
+          text: { lines: [{ runs: [{ text: 'Quarterly review' }] }] },
+        },
+      ],
+    }
+    const withPages = await run(titled)
+    expect(withPages.res.isError).toBe(true)
+    expect(withPages.res.output).toContain('This deck has no saved style')
+    expect(withPages.genPageCalls).toEqual([])
+    // The blank slide of a new file is no deck to match
+    const blank = await run({ nodes: [] })
+    expect(blank.res.isError).toBeFalsy()
+    expect(blank.genPageCalls).toHaveLength(2)
+  })
+
   it('save_style_template without a prior generate_deck → errors', async () => {
     const { access } = makeAccess()
     const skill = createSlidesSkill(access)
@@ -959,5 +1296,62 @@ describe('generate_deck attachment gate', () => {
     const res = (await skill.executeTool(topicCall)) as { isError?: boolean }
     expect(res.isError).toBeFalsy()
     expect(getPages()).toBe(3)
+  })
+
+  it('a finished page hands its place to the next one, and the first page goes out alone until it is answered', async () => {
+    const { access, landOrder } = makeAccess()
+    const inner = access.generatePageLocal!
+    const started: number[] = []
+    const release = new Map<number, () => void>()
+    const tick = () => new Promise((done) => setTimeout(done, 0))
+    let answerFirst = (): void => undefined
+    access.generatePageLocal = async (args) => {
+      started.push(args.pageIndex)
+      if (args.pageIndex === 1) answerFirst = args.onResponseStarted!
+      await new Promise<void>((done) => release.set(args.pageIndex, done))
+      return inner(args)
+    }
+    const run = createSlidesSkill(access).executeTool(deckCall(4))
+    while (started.length === 0) await tick()
+    await tick()
+    expect(started).toEqual([1])
+    answerFirst()
+    while (started.length < 2) await tick()
+    expect(started).toEqual([1, 2])
+    // page 1 is still being written: page 2's place goes to page 3
+    release.get(2)!()
+    while (started.length < 3) await tick()
+    expect(started).toEqual([1, 2, 3])
+    expect(landOrder).toEqual([])
+    release.get(1)!()
+    while (started.length < 4) await tick()
+    release.get(3)!()
+    release.get(4)!()
+    await run
+    expect(landOrder.map((l) => l.match(/PAGE\d/)![0])).toEqual([
+      'PAGE1',
+      'PAGE2',
+      'PAGE3',
+      'PAGE4',
+    ])
+  })
+
+  it('the next page is asked for while a finished one is still being put into the deck', async () => {
+    // adapted(2026-12-03): 盯 genPageCalls（云端管线）——显式开启
+    const { access, genPageCalls, getPages } = makeAccess({ cloudEnabled: true })
+    const land = access.landGeneratedPages!
+    let landed = (): void => undefined
+    const landing = new Promise<void>((done) => (landed = done))
+    access.landGeneratedPages = async (...args) => {
+      await landing
+      return land(...args)
+    }
+    const run = createSlidesSkill(access).executeTool(deckCall(4))
+    for (let i = 0; i < 20; i++) await new Promise((done) => setTimeout(done, 0))
+    expect([...genPageCalls].sort((a, b) => a - b)).toEqual([1, 2, 3, 4])
+    expect(getPages()).toBe(0)
+    landed()
+    await run
+    expect(getPages()).toBe(4)
   })
 })

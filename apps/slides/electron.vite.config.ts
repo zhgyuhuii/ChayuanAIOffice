@@ -9,6 +9,23 @@ const here = dirname(fileURLToPath(import.meta.url))
 // avoids bundling stale implementations when node_modules links point elsewhere)
 const workspaceAlias = {
   // Subpath before the bare name: string aliases are prefix replacements
+  '@chaoffice/pptx-ops/op-docs': resolve(here, '../../packages/pptx-ops/src/op-docs.ts'),
+  '@chaoffice/pptx-ops/font-size': resolve(here, '../../packages/pptx-ops/src/font-size.ts'),
+  '@chaoffice/pptx-ops': resolve(here, '../../packages/pptx-ops/src/index.ts'),
+  '@chaoffice/pptx-render/preset-geometry': resolve(
+    here,
+    '../../packages/pptx-render/src/preset-geometry.ts',
+  ),
+  '@chaoffice/pptx-render': resolve(here, '../../packages/pptx-render/src/index.ts'),
+  '@chaoffice/pipelines/slides/cover-crop': resolve(
+    here,
+    '../../packages/pipelines/src/slides/cover-crop.ts',
+  ),
+  '@chaoffice/pipelines/slides/layout-audit': resolve(
+    here,
+    '../../packages/pipelines/src/slides/layout-audit.ts',
+  ),
+  '@chaoffice/pipelines/slides': resolve(here, '../../packages/pipelines/src/slides/index.ts'),
   '@chaoffice/pptx-engine/table-grid': resolve(
     here,
     '../../packages/pptx-engine/src/table-grid.ts',
@@ -32,25 +49,45 @@ const workspaceAlias = {
     '../../packages/pptx-engine/src/model3d.ts',
   ),
   '@chaoffice/pptx-engine': resolve(here, '../../packages/pptx-engine/src/index.ts'),
-  '@chaoffice/pptx-ops/op-docs': resolve(here, '../../packages/pptx-ops/src/op-docs.ts'),
-  '@chaoffice/pptx-ops/font-size': resolve(here, '../../packages/pptx-ops/src/font-size.ts'),
-  '@chaoffice/pptx-ops': resolve(here, '../../packages/pptx-ops/src/index.ts'),
-  '@chaoffice/pptx-render/preset-geometry': resolve(
-    here,
-    '../../packages/pptx-render/src/preset-geometry.ts',
-  ),
-  '@chaoffice/pptx-render': resolve(here, '../../packages/pptx-render/src/index.ts'),
-  '@chaoffice/pipelines/slides/cover-crop': resolve(
-    here,
-    '../../packages/pipelines/src/slides/cover-crop.ts',
-  ),
-  '@chaoffice/pipelines/slides/layout-audit': resolve(
-    here,
-    '../../packages/pipelines/src/slides/layout-audit.ts',
-  ),
-  '@chaoffice/pipelines/slides': resolve(here, '../../packages/pipelines/src/slides/index.ts'),
   // Metafile (EMF/WMF) rasterizer shared with the docs engine (renderer-only: needs canvas)
+  '@chaoffice/pptx-engine/transition-kinds': resolve(
+    here,
+    '../../packages/pptx-engine/src/transition-kinds.ts',
+  ),
+  '@chaoffice/pptx-engine/chart-subkind': resolve(
+    here,
+    '../../packages/pptx-engine/src/chart-subkind.ts',
+  ),
+  '@chaoffice/pptx-engine/anim-presets': resolve(
+    here,
+    '../../packages/pptx-engine/src/anim-presets.ts',
+  ),
+  '@chaoffice/pptx-engine/anim-behaviors': resolve(
+    here,
+    '../../packages/pptx-engine/src/anim-behaviors.ts',
+  ),
+  '@chaoffice/pptx-engine/chartex-build': resolve(
+    here,
+    '../../packages/pptx-engine/src/chartex-build.ts',
+  ),
+  '@chaoffice/pipelines/slides/design-parts': resolve(
+    here,
+    '../../packages/pipelines/src/slides/design-parts.ts',
+  ),
+  '@chaoffice/pipelines/slides/prompts': resolve(
+    here,
+    '../../packages/pipelines/src/slides/prompts.ts',
+  ),
+  '@chaoffice/pipelines/slides/deck-style': resolve(
+    here,
+    '../../packages/pipelines/src/slides/deck-style.ts',
+  ),
+  '@chaoffice/pipelines/slides/outline': resolve(
+    here,
+    '../../packages/pipelines/src/slides/outline.ts',
+  ),
   '@chaoffice/docx-engine/metafile': resolve(here, '../../packages/docx-engine/src/metafile.ts'),
+  '@chaoffice/docx-engine/math': resolve(here, '../../packages/docx-engine/src/math.ts'),
 }
 
 export default defineConfig({
@@ -63,13 +100,13 @@ export default defineConfig({
     plugins: [
       externalizeDepsPlugin({
         exclude: [
-          '@chaoffice/pptx-engine',
           '@chaoffice/pptx-ops',
           '@chaoffice/pptx-render',
           '@chaoffice/pipelines',
           '@chaoffice/ai-search',
           '@chaoffice/file-parse',
           '@chaoffice/electron-utils',
+          '@chaoffice/pptx-engine',
           'opentype.js',
         ],
       }),

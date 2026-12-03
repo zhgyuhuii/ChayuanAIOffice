@@ -9,8 +9,10 @@ import {
 import type { AiChatResponse, AiProviderConfig, AiTokenUsage } from '../types'
 import { createStreamWatchdog, type StreamWatchdog } from '../watchdog'
 import {
+  endpointUrl,
   jsonBodyInsteadOfSse,
   parseToolInput,
+  readCappedResponseText,
   sseErrorText,
   sseDataEvents,
   throwIfCreditsNotice,
@@ -29,7 +31,7 @@ const EPHEMERAL_CACHE = { type: 'ephemeral' }
  * markers every turn of a long tool loop re-bills the whole conversation at
  * the uncached input price (measured on a multi-day editing session: a ~0
  * cache-hit rate). Markers go only to endpoints known to implement them — the
- * official API and the Genspark proxy in front of it; a user-hosted Messages
+ * official API and the ChaAI Office proxy in front of it; a user-hosted Messages
  * endpoint may reject fields it does not know.
  */
 function supportsPromptCache(baseUrl: string): boolean {
@@ -61,16 +63,40 @@ function markCacheBreakpoint(msg: WireMessage): void {
   if (last) last['cache_control'] = EPHEMERAL_CACHE
 }
 
-function anthropicMessages(messages: AgentMessage[], cache = false): unknown[] {
-  const wire = messages.map((m) => {
+/** What stands between the shared part of a user message and the rest when the two go as messages of their own. */
+const SHARED_PART_READ = 'Understood.'
+
+/**
+ * `ownMarkers`: the endpoint drops the request's markers and places its own, at
+ * the end of the system prompt and of user messages. A part of a message that
+ * other requests repeat is cached there only as a message of its own.
+ */
+function anthropicMessages(messages: AgentMessage[], cache = false, ownMarkers = false): unknown[] {
+  const split = new Set<unknown>()
+  const wire = messages.flatMap((m): unknown => {
     if (m.role === 'user') {
       // Anthropic has no audio/video input endpoints at all — a part that
       // slipped past the capability gate gets a loud, actionable error
       // instead of silently dropped context.
-      if (m.audio?.length || m.video?.length) {
-        throw new Error(
-          'The Anthropic protocol cannot accept audio/video attachments; switch to a gemini model for media understanding',
-        )
+      const shared = m.images?.length ? 0 : (m.cachePrefixChars ?? 0)
+      if (cache && ownMarkers && shared > 0 && shared < m.text.length) {
+        return [
+          { role: 'user', content: m.text.slice(0, shared) },
+          { role: 'assistant', content: SHARED_PART_READ },
+          { role: 'user', content: m.text.slice(shared) },
+        ]
+      }
+      if (cache && shared > 0 && shared < m.text.length) {
+        // The rest is this request's alone: marked, it would be written to the cache and never read
+        const msg = {
+          role: 'user',
+          content: [
+            { type: 'text', text: m.text.slice(0, shared), cache_control: EPHEMERAL_CACHE },
+            { type: 'text', text: m.text.slice(shared) },
+          ],
+        }
+        split.add(msg)
+        return msg
       }
       // Keep plain-text content as a string; only upgrade to a content block array when images are present
       if (!m.images?.length) return { role: 'user', content: m.text }
@@ -111,7 +137,7 @@ function anthropicMessages(messages: AgentMessage[], cache = false): unknown[] {
     // Last two messages, so the hit-lookup from this turn's marker always has
     // the previous turn's entry within its walk-back window even when a turn
     // appended many blocks (parallel tool results).
-    for (const msg of wire.slice(-2)) markCacheBreakpoint(msg as WireMessage)
+    for (const msg of wire.slice(-2)) if (!split.has(msg)) markCacheBreakpoint(msg as WireMessage)
   }
   return wire
 }
@@ -144,6 +170,9 @@ function emitAnthropicJsonMessage(bodyText: string, cb: StreamCallbacks): void {
       cb.onDelta(block.text)
     } else if (block.type === 'tool_use' && block.name) {
       emitted = true
+      // A complete JSON body carries the whole turn at once, so the per-turn tool
+      // budget of the streamed path has to be applied here as well
+      throwIfToolCountOverBudget(toolCalls.length + 1, 'anthropic')
       toolCalls.push({
         id: block.id ?? crypto.randomUUID(),
         name: block.name,
@@ -237,7 +266,7 @@ async function anthropicTurn(
   const cache = supportsPromptCache(baseUrl)
   let response: Response
   try {
-    response = await aiFetch(`${baseUrl.replace(/\/$/, '')}/v1/messages`, {
+    response = await aiFetch(endpointUrl(baseUrl, 'v1/messages'), {
       method: 'POST',
       signal: wd.signal,
       headers: {
@@ -263,7 +292,11 @@ async function anthropicTurn(
           cache && system
             ? [{ type: 'text', text: system, cache_control: EPHEMERAL_CACHE }]
             : system,
-        messages: anthropicMessages(messages, cache),
+        messages: anthropicMessages(
+          messages,
+          cache,
+          baseUrl.replace(/\/+$/, '') === CHAOFFICE_LLM_BASE_URLS.anthropic,
+        ),
         ...(tools.length > 0
           ? {
               tools: tools.map((t) => ({
@@ -287,9 +320,11 @@ async function anthropicTurn(
   // headers arrived: ping the renderer watchdog too, or a slow first chunk could trip it
   onBytes()
   if (!response.ok || !response.body) {
-    throw new Error(`Claude HTTP ${response.status}: ${httpBodyDetail(await response.text())}`)
+    throw new Error(
+      `Claude HTTP ${response.status}: ${httpBodyDetail(await readCappedResponseText(response, onBytes))}`,
+    )
   }
-  const jsonBody = await jsonBodyInsteadOfSse(response)
+  const jsonBody = await jsonBodyInsteadOfSse(response, onBytes)
   if (jsonBody !== null) {
     throwIfCreditsNotice(jsonBody)
     return emitAnthropicJsonMessage(jsonBody, cb)
@@ -398,6 +433,9 @@ async function anthropicTurn(
   if (!emitted && completedTools.length === 0 && !stopReason) {
     throw new Error('Claude returned no content (empty stream)')
   }
+  if (!stopReason) {
+    throw new Error('Claude stream ended before a stop_reason')
+  }
   if (stopReason) cb.onStopReason?.(stopReason)
   if (turnUsage.inputTokens !== undefined || turnUsage.outputTokens !== undefined)
     cb.onUsage?.(turnUsage)
@@ -411,7 +449,7 @@ export async function chatAnthropic(
   baseUrl = ANTHROPIC_BASE_URL,
   options: AnthropicRequestOptions = {},
 ): Promise<AiChatResponse> {
-  const response = await aiFetch(`${baseUrl.replace(/\/$/, '')}/v1/messages`, {
+  const response = await aiFetch(endpointUrl(baseUrl, 'v1/messages'), {
     method: 'POST',
     signal: wd.signal,
     headers: {
@@ -437,13 +475,13 @@ export async function chatAnthropic(
   if (!response.ok) {
     return {
       ok: false,
-      error: `Claude HTTP ${response.status}: ${httpBodyDetail(await response.text())}`,
+      error: `Claude HTTP ${response.status}: ${httpBodyDetail(await readCappedResponseText(response, () => wd.touch()))}`,
     }
   }
   // A 200 with an HTML shell / empty / truncated body (gateway soft-failure)
   // would make response.json() throw; return ok:false instead of leaking a
   // raw SyntaxError to the caller.
-  const bodyText = await response.text()
+  const bodyText = await readCappedResponseText(response, () => wd.touch())
   let json: { content?: Array<{ type: string; text?: string }> }
   try {
     json = JSON.parse(bodyText) as { content?: Array<{ type: string; text?: string }> }

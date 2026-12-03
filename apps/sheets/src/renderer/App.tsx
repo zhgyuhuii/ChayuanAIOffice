@@ -2275,7 +2275,7 @@ export function App({
     // The fx bar grows to fit a wrapped formula instead of clipping it.
     const formulaBarAutosizeDisposable = installFormulaBarAutosize(runtime)
     const fxButtonDisposable = installFxButtonHook(runtime)
-    // The picking side of the cross-workbook range picker (genoffice#2109): another
+    // The picking side of the cross-workbook range picker (chaoffice#2109): another
     // tab's dialog can arm a pick against this workbook's grid.
     const pickRelayDisposable = installWorkbookPickRelay(runtime)
     // A file formula the engine re-computes into an error shows the file's
@@ -2314,7 +2314,7 @@ export function App({
     const excel365Disposable = installExcel365Functions(runtime)
     // Text numbers coerce by the session's separators, like Excel: "15,68"
     // computes as 15.68 under a comma-decimal language instead of the #VALUE!
-    // the engine's en-US parse leaves there (#2883).
+    // the engine's en-US parse leaves there (chaoffice#2883).
     const localeCoercionDisposable = installFormulaLocaleCoercion(getLang)
     // Repeated *IF(S) '=' compares on text columns survive the inverted-
     // index cache when the criteria was number-coerced ("2026-06").
@@ -5696,6 +5696,19 @@ export function App({
         },
         `page-break-${pageBreakIdRef.current}`,
         printArea,
+        (patch, removed) => {
+          const current = lazyWorkbookRef.current
+          if (!current) return
+          recordPageSetup(current.editJournal, sheetId, patch)
+          setPendingEdits(journalSize(current.editJournal))
+          const note =
+            patch.scale !== undefined
+              ? t('appPrintScaleNote', { scale: patch.scale })
+              : t(removed ? 'appBreakRemoved' : 'appBreakInserted')
+          setMessage(t('appPageSetupRecorded', { note }))
+          // The dragged line is one of the layers this replaces.
+          setTimeout(() => installPageBreakLayers(sheetId), 0)
+        },
       ),
     )
   }

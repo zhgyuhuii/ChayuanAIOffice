@@ -150,6 +150,8 @@ export function installEditorShims(): void {
   else if (/\/editors\/docs\//.test(path)) installDocsShim(client)
   else if (/\/editors\/pdf\//.test(path)) installPdfShim(client)
   else if (/\/editors\/html\//.test(path)) installHtmlShim(client)
+  // LOCAL(2026-12-03, main@3ac661d35): chamind web 形态走通用 shim（consume* 握手位同 html）
+  else if (/\/editors\/chamind\//.test(path)) installHtmlShim(client)
   else if (/\/editors\/sheets\//.test(path)) installSheetsShim(client)
   else if (/\/editors\/slides\//.test(path)) installSlidesShim(client)
 }

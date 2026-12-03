@@ -1,6 +1,6 @@
 /**
  * Generation progress checklist (todolist-style reminder) verification:
- * after plan_deck plans N pages, buildContext() should report them all unfinished; when a
+ * after generate_deck plans N pages, buildContext() names the ones still unfinished; when a
  * generate_deck run leaves pages failed (page generation gives up after its one retry),
  * each buildContext() round should inject a progress hint ("X still missing, page Y unfinished"),
  * mechanically reminding the AI to top the deck up with another generate_deck append (not
@@ -22,7 +22,6 @@ function makeAccess(opts?: { failPages?: number[] }) {
     applySlide: () => {},
     applyDeck: () => {},
     fitWidthPx: 1280,
-    retryBackoffMs: 0,
     generatePageLocal: async (args) => {
       if (failPages.has(args.pageIndex)) return { ok: false, error: 'mock fail' }
       return { ok: true, marker: `PAGE${args.pageIndex}:${args.title}` }
@@ -49,12 +48,13 @@ function makeAccess(opts?: { failPages?: number[] }) {
   return { access, getPages: () => pages }
 }
 
-const planCall = (n: number): AgentToolCall => ({
-  id: 'c-plan',
-  name: 'plan_deck',
+const deckCall = (n: number, insertMode?: 'replace' | 'append'): AgentToolCall => ({
+  id: 'c-deck',
+  name: 'generate_deck',
   input: {
     core_hook: 'Economic data doubled in a decade',
     style: 'Deep navy + gold data visualization',
+    ...(insertMode ? { insert_mode: insertMode } : {}),
     pages: Array.from({ length: n }, (_, i) => ({
       title: `Page ${i + 1} Title`,
       brief: 'brief',
@@ -64,13 +64,12 @@ const planCall = (n: number): AgentToolCall => ({
   },
 })
 
-const deckCall = (n: number, insertMode?: 'replace' | 'append'): AgentToolCall => ({
-  id: 'c-deck',
-  name: 'generate_deck',
+const planCall = (n: number): AgentToolCall => ({
+  id: 'c-plan',
+  name: 'plan_deck',
   input: {
     core_hook: 'Economic data doubled in a decade',
     style: 'Deep navy + gold data visualization',
-    ...(insertMode ? { insert_mode: insertMode } : {}),
     pages: Array.from({ length: n }, (_, i) => ({
       title: `Page ${i + 1} Title`,
       brief: 'brief',
@@ -98,6 +97,7 @@ describe('generation progress checklist reminds the AI to fill gaps', () => {
   it('caps the unfinished-page list injected into context (chaoffice#1100)', async () => {
     const { access } = makeAccess()
     const skill = createSlidesSkill(access)
+    expect(skill.buildContext?.()).not.toContain('generation-progress')
     await skill.executeTool(planCall(150))
     const ctx = skill.buildContext?.() ?? ''
     expect(ctx).toContain('150 pages planned')
@@ -111,7 +111,7 @@ describe('generation progress checklist reminds the AI to fill gaps', () => {
     const skill = createSlidesSkill(access)
 
     const res = (await skill.executeTool(deckCall(5))) as { output: string }
-    expect(res.output).toContain('still failed after retry')
+    expect(res.output).toContain('could not be generated')
     expect(res.output).toContain('insert_mode:"append"')
 
     const ctx = skill.buildContext?.() ?? ''
@@ -126,7 +126,6 @@ describe('generation progress checklist reminds the AI to fill gaps', () => {
     const { access, getPages } = makeAccess()
     const skill = createSlidesSkill(access)
 
-    await skill.executeTool(planCall(5))
     await skill.executeTool(deckCall(5))
     expect(getPages()).toBe(5)
 

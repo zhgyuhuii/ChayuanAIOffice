@@ -22,7 +22,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist', 'web')
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 
-const EDITORS = ['docs', 'sheets', 'slides', 'pdf', 'markdown', 'html']
+// LOCAL(2026-12-03, main@3ac661d35): chaMind 编辑器进 web 构建
+const EDITORS = ['docs', 'sheets', 'slides', 'pdf', 'markdown', 'html', 'chamind']
 
 function run(cmd, opts = {}) {
   console.log(`> ${cmd}`)

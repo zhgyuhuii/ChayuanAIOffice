@@ -185,28 +185,23 @@ function scanParts(bytes: Uint8Array): ScannedPart[] {
   const bigAt = (i: number): number => Number(view.getBigUint64(i, true))
   const end = bytes.byteLength - 22
   if (end < 0) throw new Error('zip: end of central directory not found')
+  // adapted(上游 0.14): EOCD 取从尾向前的最后一个裸签名（读者用的目录就是最后一个签名
+  // 之后的目录，逐候选校验会漏掉「诚实档后跟杂字节」的真档）；签名伪植由 count===0
+  // 防护兜住。zip64 标记候选走本地 u64 校验分支，失败继续向前找真 32 位 EOCD。
   let eocd = -1
   let zip64Rejection: string | null = null
   for (let i = end; i >= Math.max(0, end - 0xffff); i--) {
     if (at(i, 4) !== EOCD_SIG) continue
-    // The archive comment can contain the same signature. Only a record whose
-    // comment reaches the end of the file and whose central directory fits
-    // before it is the real EOCD; taking the last bare signature lets a comment
-    // smuggle in an empty directory that skips every part.
-    if (i + 22 + at(i + 20, 2) !== bytes.byteLength) continue
     const count = at(i + 10, 2)
     const cdSize = at(i + 12, 4)
     const cdOffset = at(i + 16, 4)
-    // adapted: 本地 zip64 支持面——sentinel/locator 标记的候选走 EOCD64 的 u64 值
-    // 做同一组校验（上游无 zip64 面，直接按 32 位校验会把真 zip64 EOCD 当伪记录跳过）。
-    // 校验失败不收编也不吞掉：候选照旧跳过，但把精确拒因留给穷尽后的抛错，
-    // 保持本地 zip64 拒收测试钉住的错误文案。
     const looksZip64 =
       count === 0xffff ||
       cdSize === 0xffffffff ||
       cdOffset === 0xffffffff ||
       (i >= 20 && at(i - 20, 4) === ZIP64_LOCATOR_SIG)
     if (looksZip64) {
+      // zip64 候选：u64 全量校验，坏记录不收编、精确拒因留给穷尽后的抛错
       if (!(i >= 20 && at(i - 20, 4) === ZIP64_LOCATOR_SIG)) {
         zip64Rejection ??= 'zip: zip64 marker fields without a zip64 locator'
         continue
@@ -237,9 +232,6 @@ function scanParts(bytes: Uint8Array): ScannedPart[] {
       eocd = i
       break
     }
-    if (cdOffset + cdSize > i) continue
-    if (count > 0 && (cdSize < 46 || at(cdOffset, 4) !== CENTRAL_SIG)) continue
-    if (count === 0 && (cdOffset !== i || cdSize !== 0)) continue
     eocd = i
     break
   }
@@ -268,6 +260,9 @@ function scanParts(bytes: Uint8Array): ScannedPart[] {
   if (cdOffset > bytes.byteLength || cdSize > bytes.byteLength - cdOffset) {
     throw new Error('zip: corrupt central directory')
   }
+  // No reader opens a package without parts; an empty record is how a
+  // signature planted in the archive comment would skip every real entry.
+  if (count === 0) throw new Error('zip: archive has no entries')
   const parts: ScannedPart[] = []
   let pos = cdOffset
   for (let i = 0; i < count; i++) {
@@ -342,11 +337,10 @@ function scanParts(bytes: Uint8Array): ScannedPart[] {
     }
     part.dataStart = start
   }
-  // Directories carry no payload and JSZip's own gate does not count them.
-  return parts.filter((part) => !part.name.endsWith('/'))
+  if (pos !== cdOffset + cdSize) throw new Error('zip: corrupt central directory')
+  return parts
 }
 
-/** The part's real length, refusing to inflate past what it declared. */
 async function verifiedSize(bytes: Uint8Array, part: ScannedPart): Promise<number> {
   const raw = bytes.subarray(part.dataStart, part.dataStart + part.csize)
   if (part.method === 0) {
@@ -389,7 +383,6 @@ async function inflateRawBounded(raw: Uint8Array, part: ScannedPart): Promise<nu
   return seen
 }
 
-/** Claims less than the bytes deliver: that gap is exactly where bombs live. */
 function underDeclared(part: ScannedPart, cause?: unknown): Error {
   const error = new Error(
     `zip rejected: part ${part.name} declares ${part.usize} uncompressed bytes ` +

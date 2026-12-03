@@ -47,6 +47,31 @@ const ModelSettingsPage = lazy(() =>
   import('@chaoffice/ui/ModelSettingsPage').then((m) => ({ default: m.ModelSettingsPage })),
 )
 
+const jsonByDoc = new WeakMap<object, RedactableNode>()
+
+/** The document as JSON, once per document: the scope chip asks on every
+ *  selection change, and serialising a long document each time made a drag
+ *  across text stutter. */
+function redactableDoc(editor: Editor): RedactableNode {
+  const { doc } = editor.state
+  let json = jsonByDoc.get(doc)
+  if (!json) {
+    json = doc.toJSON() as RedactableNode
+    jsonByDoc.set(doc, json)
+  }
+  return json
+}
+
+interface ToolActivity {
+  name: string
+  summary: string
+  /** still executing: rendered as a spinner chip, replaced in place when the tool finishes */
+  running?: boolean
+  isError?: boolean
+  /** Tool output (truncated on the UI side); when set, the row can be expanded for details */
+  output?: string
+}
+
 /** author name on AI-generated tracked revisions (accept/reject via Review) */
 export const AI_REVISION_AUTHOR = 'AI Assistant'
 export { aiRevisionAuthor } from './revision-author'
@@ -372,13 +397,15 @@ export function AiPanel({
   // a core-pack assistant run pushed from the context menu / ribbon: build the
   // instruction against the live selection and send it like a typed message
   /** current selection as plain text, sampled at assistant-run time
-   *  (R24 上游 #1883 织入: withheld spans project placeholders, never the hidden words) */
+   *  (R24 上游 #1883 织入: withheld spans project placeholders, never the hidden words;
+   *  上游 #3058 织入: doc JSON 走 redactableDoc 的每文档缓存,长文档拖选不再每次重序列化) */
   const getSelectionText = () => {
     if (!editor || editor.state.selection.empty) return ''
     const { from, to } = editor.state.selection
-    return redactTextBetween(editor.getJSON() as RedactableNode, from, to, '\n\n')
+    return redactTextBetween(redactableDoc(editor), from, to, '\n\n')
   }
 
+  // the frozen-range highlight ends with the run, or as soon as the editor is focused again
   useEffect(() => {
     if (!assistantRequest) return
     const doc = findCoreAssistant(assistantRequest.id)

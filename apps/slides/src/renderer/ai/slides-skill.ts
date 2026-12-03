@@ -22,14 +22,55 @@ import {
   auditSlideLayout,
   formatAudit,
 } from '@chaoffice/pipelines/slides/layout-audit'
+import type { NeighborPage, PageImage } from '@chaoffice/pipelines/slides/prompts'
 import { runLayoutScript, type LayoutScriptElement } from './layout-script'
 import { allocateImagery, resolveDeckImageSource, sourceKeyword } from './image-source'
 import { rasterizeSvg } from './svg-raster'
+import {
+  extractLayoutSkeleton,
+  formatSkeletonForPrompt,
+  skeletonRole,
+  fitSkeletonToCanvas,
+  type LayoutSkeleton,
+} from './layout-skeleton'
 import { t } from '../i18n/locale'
 import _systemPrompt from './prompts/system.md?raw'
 import { placeholderInstruction } from './redact'
 import { textForModel, redactLabelsOf } from './redact-view'
 import { redactGuardFor } from './redact-guard'
+import { presetSize } from '../slide-size'
+
+/** Sizes generate_deck can start a deck at. */
+const GENERATION_SLIDE_SIZES: Record<string, { cx: number; cy: number }> = {
+  '16:9': presetSize('16:9', false),
+  '4:3': presetSize('4:3', false),
+  A4: presetSize('A4', false),
+  'A4-portrait': presetSize('A4', true),
+  A3: presetSize('A3', false),
+  'A3-portrait': presetSize('A3', true),
+  '1:1': { cx: 6858000, cy: 6858000 },
+  '9:16': { cx: 6858000, cy: 12192000 },
+}
+const EMU_PER_CANVAS_PX = 9525
+
+/**
+ * The slide size pages are generated at and its canvas: px at 96 dpi, so 1 px
+ * is 0.75 pt on every size and the prompt's text-sizing rules keep holding.
+ */
+async function generationCanvas(
+  access: DeckAccess,
+  requested?: unknown,
+): Promise<{ canvasW: number; canvasH: number; slideSize: { cx: number; cy: number } }> {
+  const slideSize =
+    (typeof requested === 'string' ? GENERATION_SLIDE_SIZES[requested] : undefined) ??
+    (await access.getDeckSize?.()) ??
+    GENERATION_SLIDE_SIZES['16:9']!
+  return {
+    slideSize,
+    canvasW: Math.round(slideSize.cx / EMU_PER_CANVAS_PX),
+    canvasH: Math.round(slideSize.cy / EMU_PER_CANVAS_PX),
+  }
+}
 
 const PARAGRAPHS_DEF = {
   paragraphs: {
@@ -180,6 +221,8 @@ export interface DeckAccess {
    *  mode="insert_at" inserts a single page at position insertAt (later pages shift) — used to re-insert failed pages at their original position.
    *  On pipeline failure it automatically falls back to element-level mode; fallbackReason explains why (ok is still true).
    *  deckName = presentation name derived from user input, used as the file name when the new draft is saved (instead of "Untitled-timestamp"). */
+  /** Slide size of the open deck (EMU), or null without one */
+  getDeckSize?(): Promise<{ cx: number; cy: number } | null>
   landGeneratedPages?(
     pageMarkers: string[],
     mode?: 'replace' | 'append' | 'insert_at',
@@ -203,10 +246,14 @@ export interface DeckAccess {
   askClarification?(questions: ClarifyQuestion[]): Promise<{ answers: string; cancelled?: boolean }>
   /**
    * In-tool image search (embedded in the tool):
-   * given English keywords, returns an array of real image URLs (at most N).
+   * given English keywords, returns real images (at most N): a URL, or the URL with the size the search reports.
    * On search failure returns an empty array (fail-open; doesn't block the main generation path).
    */
-  searchImages?(query: string, maxResults: number): Promise<string[]>
+  searchImages?(query: string, maxResults: number): Promise<Array<string | PageImage>>
+  /** live predicate (cloud-tools toggle, or a BYOK media key); false hides generate_image */
+  imageGenAvailable?(): boolean
+  /** same for analyze_media */
+  mediaAnalysisAvailable?(): boolean
   /** Deck imagery source preference (settings.imageSource, may be 'auto'; live-read per run) */
   imageSourcePref?(): AiImageSource
   /** Persist a per-run source override — the override becomes the new default (last use wins) */
@@ -260,6 +307,7 @@ export interface DeckAccess {
     coreHook: string
     style: string
     title: string
+    type?: string
     brief: string
     layout: string
     images: string[]
@@ -267,11 +315,21 @@ export interface DeckAccess {
     imageBriefs?: string[]
     /** brand assets referenced by handle (`{"type":"image","asset":"deck:1"}`); resolved to inline bytes before the build */
     assets?: DeckImageAsset[]
+    imageDetails?: PageImage[]
+    missingImages?: string[]
+    prev?: NeighborPage
+    next?: NeighborPage
     context?: string
     topic?: string
     canvasW: number
     canvasH: number
+    /** Slide size the page is built at (EMU); absent = 16:9 */
+    slideSize?: { cx: number; cy: number }
+    /** Formatted template-chrome block (layout-skeleton.ts) for this page's role; absent without a template */
+    skeleton?: string
     signal?: AbortSignal
+    /** The service has begun to answer the page's request: from here its prompt is cached for the pages after */
+    onResponseStarted?: () => void
   }): Promise<{ ok: boolean; marker?: string; error?: string; imageFailures?: string[] }>
   /**
    * In-tool Style Skill generation:
@@ -282,6 +340,8 @@ export interface DeckAccess {
   generateStyleSkill?(args: {
     topic: string
     questionnaire?: string
+    context?: string
+    canvas?: { w: number; h: number }
     styleHint?: string
     signal?: AbortSignal
   }): Promise<{ ok: boolean; styleSkill?: string; error?: string }>
@@ -295,9 +355,10 @@ export interface DeckAccess {
     topic: string
     count: number
     startPage: number
+    canvas?: { w: number; h: number }
     context?: string
     styleSkill?: string
-    continueFrom?: { coreHook: string }
+    continueFrom?: { coreHook: string; pages?: NeighborPage[] }
     signal?: AbortSignal
   }): Promise<{
     ok: boolean
@@ -310,7 +371,14 @@ export interface DeckAccess {
    * Persist the current draft's Style Skill as a sidecar file (same directory and name as the draft, .styleskill.json).
    * fail-open: failure doesn't block the main path.
    */
-  saveSidecar?(data: { topic: string; styleSkill: string; createdAt: string }): Promise<void>
+  saveSidecar?(data: {
+    topic: string
+    styleSkill: string
+    createdAt: string
+    coreHook?: string
+  }): Promise<void>
+  /** The style the open deck was generated with, read back from its sidecar; null without one */
+  loadSidecar?(): Promise<{ topic?: string; styleSkill: string; coreHook?: string } | null>
   /**
    * Save styleSkill into userData/style-templates/<name>.json for later reuse.
    */
@@ -325,9 +393,13 @@ export interface DeckAccess {
   /**
    * Load the content of a given Style template.
    */
-  loadStyleTemplate?(
-    name: string,
-  ): Promise<{ ok: boolean; styleSkill?: string; topic?: string; error?: string }>
+  loadStyleTemplate?(name: string): Promise<{
+    ok: boolean
+    styleSkill?: string
+    topic?: string
+    layout?: LayoutSkeleton
+    error?: string
+  }>
   fitWidthPx: number
   /** Base retry backoff in ms for single-page generation failures (default 2000; tests pass 0 to disable backoff) */
   retryBackoffMs?: number
@@ -624,6 +696,32 @@ const TOOLS: AgentToolDef[] = [
     },
   },
   {
+    name: 'analyze_media',
+    description:
+      'Analyze media content: understand images/audio/video (video and audio need ChaAI Office cloud or Gemini as the media provider). Pass media URLs (or local file paths) and analysis requirements; returns analysis text. Video supports extracting key points, structure, and time ranges — good for turning user material into usable deck content.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        mediaUrls: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'List of media URLs or local file paths',
+        },
+        requirements: {
+          type: 'string',
+          description:
+            'Analysis requirements (English): what to extract and how the result will be used (e.g. extract key points for slides)',
+        },
+        offset: {
+          type: 'integer',
+          description:
+            'Start character position, default 0. A long analysis comes in pages: the result says the total length and where to continue; call again with the same mediaUrls and requirements and that offset (the media is not analyzed a second time)',
+        },
+      },
+      required: ['mediaUrls', 'requirements'],
+    },
+  },
+  {
     name: 'insert_web_image',
     description:
       'Download an image URL obtained from image_search or generate_image and insert it into a page (pixel coordinates). w×h is a layout frame, not a stretch target: the image keeps its aspect ratio, fills the frame, and the overflow is center-cropped (object-fit: cover) — pick the frame for the layout freely. ' +
@@ -663,7 +761,7 @@ const TOOLS: AgentToolDef[] = [
   {
     name: 'ask_clarification',
     description:
-      "[Call before creating a whole new deck] Shows a questionnaire card with options, letting the user make key choices for this deck (audience/scenario/tone/focus etc.); the user's choices directly determine the deck's Core Hook and style. Questions must target the specific topic, each being a real trade-off (options represent different directions). Ask 2–4 questions, ≤5 options each. After calling, wait for the user to finish choosing in the card and generate once you have the answers. Don't repeat the questions in your reply text.",
+      "[Call before creating a whole new deck] Shows a questionnaire card with options, letting the user make key choices for this deck (audience/scenario/tone/focus etc.); the answers are passed to generate_deck in context as the user gave them. Questions must target the specific topic, each being a real trade-off (options represent different directions). Ask 2–4 questions, ≤5 options each. After calling, wait for the user to finish choosing in the card and generate once you have the answers. Don't repeat the questions in your reply text.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -692,6 +790,7 @@ const TOOLS: AgentToolDef[] = [
     },
   },
   {
+    // LOCAL(2026-12-03, dad10a12b): plan_deck 规划工具（上游无）——先想好整套再写页
     name: 'plan_deck',
     description:
       "[When creating a whole new deck, call after researching material/images and before generate_deck] Outputs a structured plan: the Core Hook + unified style scheme + each page's title/content brief/layout/image keywords. Think the whole deck through first, to avoid starting strong and fizzling out. The plan is echoed to the user.",
@@ -811,17 +910,17 @@ const TOOLS: AgentToolDef[] = [
         core_hook: {
           type: 'string',
           description:
-            'Optional: a narrative anchor you already decided (recommended alongside pages)',
+            'Optional: the one idea the deck should leave with its audience, when the user gave it',
         },
         style: {
           type: 'string',
           description:
-            'Unified design system: primary/secondary colors, fonts, content margins, card corners (required with pages; optional as a style hint with topic)',
+            'What the user said about how the deck should look, in their words (a color, a mood, a brand). Leave it out when they said nothing: the system designs the style from the topic. When appending, leave it out too: the deck keeps the style it was generated with, and the tool asks for a description of its pages only when it has none on record',
         },
         pages: {
           type: 'array',
           description:
-            'Optional: pass directly when you already know each page (as many pages generated as planned). With many pages prefer topic and internal planning, to avoid over-long truncated arguments',
+            'Only with insert_mode:"append": the pages to add to the open deck. A new deck is planned from topic',
           items: {
             type: 'object',
             properties: {
@@ -831,7 +930,7 @@ const TOOLS: AgentToolDef[] = [
                 type: 'string',
                 description: 'Page content description (use real data/facts)',
               },
-              layout: { type: 'string', description: 'Layout (content pages must not repeat)' },
+              layout: { type: 'string', description: 'A short name for how the page is composed' },
               image_queries: {
                 type: 'array',
                 items: { type: 'string' },
@@ -847,6 +946,12 @@ const TOOLS: AgentToolDef[] = [
           enum: ['replace', 'append'],
           description:
             'replace (default, new whole deck) = replace everything; append = append at the end',
+        },
+        slide_size: {
+          type: 'string',
+          enum: Object.keys(GENERATION_SLIDE_SIZES),
+          description:
+            "Optional, new deck only: the slide size when the user asks for one (4:3, an A4 or A3 page, portrait/vertical, square, 9:16 for phones). Omit to keep the open deck's size; appended pages always take it.",
         },
         style_template: {
           type: 'string',
@@ -1449,6 +1554,44 @@ function preview(text: string, max = 50): string {
   return flat.length > max ? `${flat.slice(0, max)}…` : flat
 }
 
+/** An existing slide as a neighbor: its first text stands in for the title. */
+function slideAsNeighbor(slide: RenderSlide | undefined): NeighborPage | undefined {
+  const title = slide && collectNodeInfos(slide.nodes).find((n) => n.text?.trim())?.text
+  return title ? { title: preview(title.trim(), 80) } : undefined
+}
+
+function plannedNeighbor(p: Record<string, unknown> | undefined): NeighborPage | undefined {
+  const title = String(p?.title ?? '').trim()
+  if (!title) return undefined
+  const type = String(p?.type ?? '').trim()
+  const brief = String(p?.brief ?? '').trim()
+  return { title, ...(type ? { type } : {}), ...(brief ? { brief } : {}) }
+}
+
+/**
+ * The style, topic and hook the open deck was generated with: this conversation's
+ * when it generated the deck, otherwise what the deck's sidecar kept.
+ */
+async function deckStyleOf(
+  access: DeckAccess,
+  state: SkillState | undefined,
+): Promise<{ styleSkill: string; topic?: string; coreHook?: string } | null> {
+  if (state?.lastStyleSkill)
+    return {
+      styleSkill: state.lastStyleSkill,
+      ...(state.lastTopic ? { topic: state.lastTopic } : {}),
+      ...(state.lastCoreHook ? { coreHook: state.lastCoreHook } : {}),
+    }
+  try {
+    return (await access.loadSidecar?.()) ?? null
+  } catch {
+    return null
+  }
+}
+
+/** How much of a media analysis one tool result carries; the rest is read with `offset`. */
+const MEDIA_ANALYSIS_CHUNK_CHARS = 24_000
+
 function buildDeckOutline(slides: RenderSlide[], current: number, selectedIds: string[]): string {
   const canvas = slides[0] ? `Canvas ${slides[0].widthPx}×${slides[0].heightPx}px.` : ''
   const lines: string[] = [
@@ -1553,7 +1696,7 @@ const DEGRADED_TOOL_NAMES = [
 ]
 
 export function createSlidesSkill(access: DeckAccess): AgentSkill {
-  // The HTML pipeline was already used in this conversation → later calls without an explicit mode default to append.
+  // The generation pipeline was already used in this conversation → later calls without an explicit mode default to append.
   /**
    * Every label withheld anywhere in the deck, in first-seen order.
    *
@@ -1622,13 +1765,15 @@ export function createSlidesSkill(access: DeckAccess): AgentSkill {
 
 interface SkillState {
   htmlGenerated: boolean
+  /** Media analyses of this conversation by request, so a long one is paged without analyzing again */
+  mediaAnalyses?: Map<string, string>
   /** A web_search ran in this conversation — unlocks dataSource:'search' in the figure gate */
   webSearched?: boolean
   /** Consecutive failed generate_svg render checks (0 after a success); caps the loop at 2 */
   svgAttempts?: number
   /** Number of pages most recently planned by plan_deck, used by the progress checklist to remind the AI to finish */
   plannedPages?: number
-  /** Per-page titles planned by plan_deck (order = page order), used to name unfinished pages in the checklist */
+  /** Their titles (order = page order), used to name unfinished pages in the checklist */
   plannedTitles?: string[]
   /** Whether each planned page has been generated (aligned with plannedTitles) — names unfinished pages accurately even when a middle page fails */
   pageDone?: boolean[]
@@ -1636,6 +1781,8 @@ interface SkillState {
   lastStyleSkill?: string
   /** Topic of the most recent generate_deck (used by save_style_template) */
   lastTopic?: string
+  /** Core hook of the most recent generate_deck, for a slide regenerated later */
+  lastCoreHook?: string
 }
 
 /**
@@ -1643,17 +1790,17 @@ interface SkillState {
  * pipeline and assembles a whole deck element by element with insert ops (addElement,
  * addPicture, addSmartArt, … — the SCRATCH_GUARDED_OPS list) —
  * such hand-built pages look crude and the layout falls apart (root cause of screenshot issues).
- * "From-scratch" detection: this session hasn't used the HTML pipeline (!htmlGenerated) AND the
+ * "From-scratch" detection: this session hasn't used the generation pipeline (!htmlGenerated) AND the
  * deck has almost no real content (≤ 2 non-decoration elements with text, i.e. blank/initial
  * template). If so, reject and steer toward generate_deck. Adding a single element to an
- * existing rich deck / fine-tuning after the HTML pipeline are unaffected.
+ * existing rich deck / fine-tuning after the generation pipeline are unaffected.
  */
 function blockScratchBuild(
   kind: 'element' | 'smartart' | 'add_text_box' | 'add_shape' | 'add_smartart',
   slides: RenderSlide[],
   state?: SkillState,
 ): { output: string; isError: true; mutated: false; summary: string } | null {
-  if (state?.htmlGenerated) return null // Went through the HTML pipeline; subsequent native edits are legitimate
+  if (state?.htmlGenerated) return null // Went through the generation pipeline; subsequent native edits are legitimate
   let contentEls = 0
   for (const slide of slides) {
     for (const n of collectNodeInfos(slide.nodes)) {
@@ -2295,6 +2442,34 @@ ${r.text}`,
       }
     }
 
+    case 'analyze_media': {
+      const mediaUrls = Array.isArray(call.input.mediaUrls)
+        ? (call.input.mediaUrls as unknown[]).map(String).filter(Boolean)
+        : []
+      const requirements = String(call.input.requirements ?? '').trim()
+      if (!mediaUrls.length) return fail(t('aiFailMedia'), 'mediaUrls must not be empty')
+      if (!requirements) return fail(t('aiFailMedia'), 'requirements must not be empty')
+      const key = JSON.stringify([mediaUrls, requirements])
+      let whole = state?.mediaAnalyses?.get(key)
+      if (whole === undefined) {
+        const r = await window.slidesApi.analyzeMedia({ mediaUrls, requirements })
+        if (!r.text) return fail(t('aiFailMedia'), r.error ?? 'Analysis failed')
+        whole = r.text
+        if (state) (state.mediaAnalyses ??= new Map()).set(key, whole)
+      }
+      const offset = Math.min(Math.max(0, Number(call.input.offset) || 0), whole.length)
+      const end = Math.min(whole.length, offset + MEDIA_ANALYSIS_CHUNK_CHARS)
+      const paged = offset > 0 || end < whole.length
+      const text = paged
+        ? `Analysis, total characters ${whole.length}, this slice ${offset}-${end}${end < whole.length ? ` (not finished, continue with offset=${end})` : ''}\n${whole.slice(offset, end)}`
+        : whole
+      return {
+        output: text,
+        mutated: false,
+        summary: t('aiSumParseMedia', { count: mediaUrls.length }),
+      }
+    }
+
     case 'insert_web_image': {
       const idx = slideIndexOf(call.input)
       if (!slides[idx])
@@ -2410,19 +2585,19 @@ ${r.text}`,
       const r = await access.askClarification(questions)
       if (r.cancelled) {
         return {
-          output:
-            'The user skipped the questionnaire. Decide the Core Hook and style yourself based on professional judgment and generate directly.',
+          output: 'The user skipped the questionnaire. Generate directly with generate_deck.',
           mutated: false,
           summary: t('aiSumClarifySkipped'),
         }
       }
       return {
-        output: `User questionnaire answers:\n${r.answers}\nDecide the Core Hook and style accordingly, then generate with generate_deck.`,
+        output: `User questionnaire answers:\n${r.answers}\nPass them in the context argument of generate_deck as they are, then generate.`,
         mutated: false,
         summary: t('aiSumClarifyDone'),
       }
     }
 
+    // LOCAL(2026-12-03, dad10a12b): plan_deck——规划入进度清单，generate_deck 逐页勾销
     case 'plan_deck': {
       const coreHook = String(call.input.core_hook ?? '').trim()
       const style = String(call.input.style ?? '').trim()
@@ -2483,20 +2658,27 @@ ${r.text}`,
       let marker: string | null = null
       let genImageFails: string[] = []
       let lastErr = ''
+      const deckStyle = await deckStyleOf(access, state)
+      const regenPrev = slideAsNeighbor(slides[idx - 1])
+      const regenNext = slideAsNeighbor(slides[idx + 1])
       const regenArgs = {
         pageIndex: idx + 1,
         totalPages: slides.length,
-        coreHook: '',
-        style: state?.lastStyleSkill ?? '',
+        coreHook: deckStyle?.coreHook ?? '',
+        ...(deckStyle?.topic ? { topic: deckStyle.topic } : {}),
+        style: deckStyle?.styleSkill ?? '',
         title: String(call.input.title ?? ''),
         brief,
         layout: String(call.input.layout ?? ''),
         images: regenImages,
         ...(regenAssets.length ? { assets: regenAssets } : {}),
-        canvasW: 1280,
-        canvasH: 720,
+        ...(regenPrev ? { prev: regenPrev } : {}),
+        ...(regenNext ? { next: regenNext } : {}),
+        ...(await generationCanvas(access)),
       }
-      const runRegen = async (gen: NonNullable<DeckAccess['generatePageLocal']>) => {
+      const runRegen = async (
+        gen: NonNullable<DeckAccess['generatePageCloud' | 'generatePageLocal']>,
+      ) => {
         for (let attempt = 0; attempt < 2 && !marker; attempt++) {
           if (attempt > 0 && backoff > 0) await new Promise((r) => setTimeout(r, backoff))
           const res = await gen(regenArgs)
@@ -2598,13 +2780,16 @@ ${r.text}`,
         }
       }
 
-      const canvasW = 1280
-      const canvasH = 720
       const insertMode: 'replace' | 'append' =
         call.input.insert_mode === 'append' ? 'append' : 'replace'
+      const { canvasW, canvasH, slideSize } = await generationCanvas(
+        access,
+        insertMode === 'replace' ? call.input.slide_size : undefined,
+      )
+      // Template chrome (upstream): the style template's page skeleton, fitted to this canvas
+      let templateSkeleton: LayoutSkeleton | undefined
       const PLAN_BATCH = 12 // Per-batch planning cap (kept slightly conservative against truncation)
-      const GEN_BATCH = 2 // Per-page generation concurrency (opus large output + proxy concurrent streams time out easily; lowered to 2, stability first)
-      const BACKOFF_MS = access.retryBackoffMs ?? 2000 // Retry backoff base (rate limits/overload are mostly transient; immediate retries would hit them again)
+      const GEN_CONCURRENCY = 2 // Pages written at once (opus large output + proxy concurrent streams time out easily; lowered to 2, stability first)
 
       let coreHook = String(call.input.core_hook ?? '').trim()
       const style = String(call.input.style ?? '').trim()
@@ -2613,10 +2798,9 @@ ${r.text}`,
         : []
       const topic = String(call.input.topic ?? '').trim()
       const context = String(call.input.context ?? '').trim() || undefined
-      // Every per-page request re-sends the context; cap it so N pages don't multiply a huge attachment
-      const PAGE_CONTEXT_MAX = 8000
-      const pageContext =
-        context && context.length > PAGE_CONTEXT_MAX ? context.slice(0, PAGE_CONTEXT_MAX) : context
+      // Pages the outline plans carry their facts in the brief it wrote from the whole context;
+      // only pages passed in directly are sent the context again
+      const pageContext = pages.length > 0 ? context : undefined
       const styleTemplateName = String(call.input.style_template ?? '').trim() || undefined
 
       // Figure-provenance gate: a data-dense request must say where its numbers came from
@@ -2642,10 +2826,25 @@ ${r.text}`,
         try {
           const tr = await access.loadStyleTemplate(styleTemplateName)
           if (tr.ok && tr.styleSkill) styleSkill = tr.styleSkill
+          if (tr.ok && tr.layout)
+            templateSkeleton =
+              fitSkeletonToCanvas(tr.layout, { w: canvasW, h: canvasH }) ?? undefined
         } catch {
           /* fail-open */
         }
       }
+      // Pages added to a deck are designed in the style it was generated with, when that is known
+      const deckStyle =
+        !styleSkill && insertMode === 'append' ? await deckStyleOf(access, state) : null
+      if (deckStyle) styleSkill = deckStyle.styleSkill
+      // Pages added to a deck whose style is not on record need the look of its pages described:
+      // a style designed afresh from the new pages' topic would not match them. A deck with no
+      // text on any page (the blank slide of a new file) has no look to match
+      if (insertMode === 'append' && !styleSkill && !style && slides.some(slideAsNeighbor))
+        return fail(
+          t('aiFailGenDeck'),
+          'This deck has no saved style. Look at its pages (the deck outline, read_slide) and call generate_deck again with a style describing their look: colors, fonts, how titles and cards are set.',
+        )
       // User clicked stop → checked inside each stage loop, abort as soon as possible (pages already landed are kept)
       const cancelled = () => signal?.aborted === true
       const cancelResult = (landed: number, totalPages: number) => ({
@@ -2655,8 +2854,10 @@ ${r.text}`,
       })
       if (cancelled()) return cancelResult(0, 0)
 
+      // A new deck always gets a designed style, a stated one going in as the preference;
+      // only pages added to a deck are designed straight from the description passed with them
       const needStyleGen =
-        !styleSkill && access.generateStyleSkill && (topic || pages.length === 0 || !style)
+        !styleSkill && access.generateStyleSkill && (insertMode === 'replace' || !style)
       if (needStyleGen) {
         access.onProgress?.({
           stage: 'style',
@@ -2669,18 +2870,33 @@ ${r.text}`,
         const sr = await access.generateStyleSkill!({
           topic: styleTopic,
           ...(style ? { styleHint: style } : {}),
-          ...(context ? { questionnaire: context } : {}),
+          ...(context ? { context } : {}),
+          canvas: { w: canvasW, h: canvasH },
           ...(signal ? { signal } : {}),
         })
+        if (cancelled()) return cancelResult(0, 0)
         if (sr.ok && sr.styleSkill) styleSkill = sr.styleSkill
+        // A stated style stands in for one that could not be generated; without either there
+        // is nothing to design the pages from, and no built-in look is put in its place.
+        const failed = !styleSkill && !style
         access.onProgress?.({
           stage: 'style',
           label: t('aiStageStyle'),
-          status: 'done',
-          summary: t('aiStageStyleDone'),
+          status: failed ? 'error' : 'done',
+          summary: failed ? t('aiStageStyleFailed') : t('aiStageStyleDone'),
         })
+        if (failed)
+          return fail(
+            t('aiFailGenDeck'),
+            `The deck style could not be generated: ${sr.error || 'empty output'}. Call generate_deck again, or pass a style.`,
+          )
       }
-      if (!styleSkill) styleSkill = style // Fallback: use the user-passed style, or empty
+      if (!styleSkill) styleSkill = style
+      if (!styleSkill)
+        return fail(
+          t('aiFailGenDeck'),
+          'generate_deck needs a style: none was passed and this environment cannot generate one.',
+        )
 
       // ── Step 1: plan the outline — without pages, plan in-tool from topic (batched recursion over PLAN_BATCH; layouts chosen per the Style Skill).
       const approxForProgress = Math.min(
@@ -2692,7 +2908,7 @@ ${r.text}`,
         if (!topic || !approx) {
           return fail(
             t('aiFailGenDeck'),
-            'generate_deck requires [topic + approx_pages] (system plans internally), or pass [core_hook + style + pages] directly.',
+            'generate_deck requires topic + approx_pages for a new deck (the system plans it), or pages + insert_mode:"append" to add pages.',
           )
         }
         if (!access.planDeckOutline)
@@ -2716,9 +2932,17 @@ ${r.text}`,
             topic,
             count,
             startPage: planned + 1,
+            canvas: { w: canvasW, h: canvasH },
             ...(context ? { context } : {}),
             ...(styleSkill ? { styleSkill } : {}),
-            ...(planned > 0 && coreHook ? { continueFrom: { coreHook } } : {}),
+            ...(planned > 0 && coreHook
+              ? {
+                  continueFrom: {
+                    coreHook,
+                    pages: pages.flatMap((p) => plannedNeighbor(p) ?? []),
+                  },
+                }
+              : {}),
             ...(signal ? { signal } : {}),
           })
           if (
@@ -2776,7 +3000,11 @@ ${r.text}`,
       // back to it too. Slots that fail to source become briefs (the writer
       // draws them) — never a silent switch to another possibly-paid source.
       // Explicit http(s)/data URLs in image_queries pass through untouched.
+      // upstream intent kept: per-page resolved-image details + missing keywords
+      // lists (imageDetailsByPage/missingImagesByPage) feed the writer prompt.
       const imageNotes: string[] = []
+      const imageDetailsByPage = new Map<Record<string, unknown>, PageImage[]>()
+      const missingImagesByPage = new Map<Record<string, unknown>, string[]>()
       {
         // Source resolution happened at the writer pick above (svg forces local);
         // reuse it so the routing decision and the allocation agree.
@@ -2803,6 +3031,7 @@ ${r.text}`,
         }
 
         const candidatesByKw = new Map<string, string[]>()
+        const detailByUrl = new Map<string, PageImage>()
         const totalSlots = uniqueKeywords.length
         const progress = (done: number, total: number, summary: string) =>
           access.onProgress?.({
@@ -2826,7 +3055,8 @@ ${r.text}`,
             uniqueKeywords.map(async (kw) => {
               if (cancelled()) return
               // tiered chain: model generation first (when wired), then a
-              // web-search rescue — downgrade-only, mirroring generate_image
+              // web-search rescue — downgrade-only, mirroring generate_image.
+              // The search wrapper also records upstream PageImage details (size etc.) by URL.
               const sourced = await sourceKeyword(kw, {
                 ...(withModelTier
                   ? {
@@ -2836,8 +3066,19 @@ ${r.text}`,
                   : {}),
                 ...(access.searchImages
                   ? {
-                      searchImages: (query: string, maxResults: number) =>
-                        access.searchImages!(query, maxResults),
+                      searchImages: async (query: string, maxResults: number) => {
+                        const hits = await access.searchImages!(query, maxResults)
+                        const urls: string[] = []
+                        for (const h of hits) {
+                          if (typeof h === 'string') urls.push(h)
+                          else {
+                            // upstream intent: the detail remembers which search found it
+                            if (!detailByUrl.has(h.url)) detailByUrl.set(h.url, { ...h, query })
+                            urls.push(h.url)
+                          }
+                        }
+                        return urls
+                      },
                     }
                   : {}),
               })
@@ -2869,12 +3110,26 @@ ${r.text}`,
             imageNotes.push(t('aiNoteImgFail', { page: i + 1, kw: slot.briefs.join('、') }))
           }
         })
+
+        // upstream intent: per-page resolved-image details (size/source when the search
+        // channel reported them) + the unsourced keywords as the page's missing list
+        for (const p of pages) {
+          const resolvedUrls = Array.isArray(p.image_queries) ? (p.image_queries as string[]) : []
+          const details: PageImage[] = []
+          for (const u of resolvedUrls) {
+            const d = detailByUrl.get(u)
+            if (d) details.push({ ...d, url: u })
+          }
+          if (details.length) imageDetailsByPage.set(p, details)
+          const missing = Array.isArray(p.image_briefs)
+            ? (p.image_briefs as unknown[]).map((x) => String(x)).filter(Boolean)
+            : []
+          if (missing.length) missingImagesByPage.set(p, missing)
+        }
       }
 
-      if (!coreHook) coreHook = topic || 'Presentation'
-      if (!styleSkill)
-        styleSkill =
-          'Unified clean modern style: main background #FFFFFF, main text #1A1A2E, primary accent #2563EB, secondary accent #F59E0B, cards #F8FAFC, borders #E2E8F0; sans-serif fonts; titles 40-56px, body 16-20px'
+      if (!coreHook) coreHook = deckStyle?.coreHook || topic || 'Presentation'
+      const pageTopic = topic || deckStyle?.topic
       const total = pages.length
       if (total === 0) return fail(t('aiFailGenDeck'), 'No pages to generate (the plan is empty).')
 
@@ -2885,7 +3140,9 @@ ${r.text}`,
         state.plannedTitles = pages.map((p) => String(p.title ?? '').trim() || 'Untitled')
         state.pageDone = new Array(total).fill(false)
         state.lastStyleSkill = styleSkill
-        state.lastTopic = topic || coreHook || ''
+        // Added pages leave the deck's own topic and hook as they were
+        state.lastTopic = deckStyle ? (deckStyle.topic ?? '') : topic || coreHook || ''
+        state.lastCoreHook = deckStyle ? (deckStyle.coreHook ?? '') : coreHook
       }
 
       // Presentation name: prefer the cover (page 1) title, then the user-entered topic / coreHook.
@@ -2929,6 +3186,8 @@ ${r.text}`,
 
       type PageGen = NonNullable<DeckAccess['generatePageLocal']>
       // Up to two attempts on one pipeline; returns the marker or the last error.
+      // Retry backoff base (rate limits/overload are mostly transient; immediate retries would hit them again)
+      const BACKOFF_MS = access.retryBackoffMs ?? 2000
       const tryGenerate = async (
         gen: PageGen,
         pageArgs: Parameters<PageGen>[0],
@@ -2949,7 +3208,11 @@ ${r.text}`,
         return { marker: null, err: lastErr }
       }
 
-      const genOne = async (p: Record<string, unknown>, pageIndex: number) => {
+      const genOne = async (
+        p: Record<string, unknown>,
+        pageIndex: number,
+        onResponseStarted?: () => void,
+      ) => {
         // Mark as running
         pageProgressItems[pageIndex - 1] = {
           ...pageProgressItems[pageIndex - 1]!,
@@ -2972,22 +3235,41 @@ ${r.text}`,
         const briefs = Array.isArray(p.image_briefs)
           ? (p.image_briefs as unknown[]).map((x) => String(x)).filter(Boolean)
           : []
+        // The template's chrome block for this page's role (cover/content/closing):
+        // the exact boxes every page of the role must reuse for a consistent look
+        const skeleton = templateSkeleton
+          ? formatSkeletonForPrompt(templateSkeleton, skeletonRole(pageIndex - 1, total)) ||
+            undefined
+          : undefined
+        const type = String(p.type ?? '').trim()
+        const prev =
+          plannedNeighbor(pages[pageIndex - 2]) ??
+          (pageIndex === 1 && insertMode === 'append' ? slideAsNeighbor(slides.at(-1)) : undefined)
+        const next = plannedNeighbor(pages[pageIndex])
         const pageArgs = {
           pageIndex,
           totalPages: total,
           coreHook,
           style: styleSkill,
           title: String(p.title ?? ''),
+          ...(type ? { type } : {}),
           brief: String(p.brief ?? ''),
           layout: String(p.layout ?? ''),
           images,
           ...(briefs.length ? { imageBriefs: briefs } : {}),
           ...(deckAssets.length ? { assets: deckAssets } : {}),
+          ...(imageDetailsByPage.has(p) ? { imageDetails: imageDetailsByPage.get(p)! } : {}),
+          ...(missingImagesByPage.has(p) ? { missingImages: missingImagesByPage.get(p)! } : {}),
+          ...(prev ? { prev } : {}),
+          ...(next ? { next } : {}),
           ...(pageContext ? { context: pageContext } : {}),
-          ...(topic ? { topic } : {}),
+          ...(pageTopic ? { topic: pageTopic } : {}),
           canvasW,
           canvasH,
+          slideSize,
+          ...(skeleton ? { skeleton } : {}),
           ...(signal ? { signal } : {}),
+          ...(onResponseStarted ? { onResponseStarted } : {}),
         }
         // Cloud first when enabled; on failure fall back to the local BYOK pipeline and stay
         // there — a cloud failure is normally account-wide (free plan / exhausted credits /
@@ -3064,30 +3346,48 @@ ${r.text}`,
         }
       }
 
-      for (let start = 0; start < total; start += GEN_BATCH) {
-        if (cancelled()) break
-        const batchIdxs = []
-        for (let k = start; k < Math.min(start + GEN_BATCH, total); k++) batchIdxs.push(k)
-        const results = await Promise.all(
-          batchIdxs.map(async (idx) => ({ idx, marker: await genOne(pages[idx], idx + 1) })),
-        )
-        if (cancelled()) break
-        for (const { idx, marker } of results) {
-          if (marker && marker.length > 0) {
-            markerByIndex[idx] = marker
-          } else {
-            markerByIndex[idx] = '' // Empty-string placeholder; doesn't block subsequent landings
-            genFailed.push(idx)
-            pageProgressItems[idx] = {
-              ...pageProgressItems[idx]!,
-              status: 'error',
-              error: pageErrors[idx],
+      // A page that finishes hands its place to the next one at once. The first page goes out
+      // alone until the service answers it: asked together, each of the first pages would pay
+      // for the prompt they share.
+      let nextToGen = 0
+      let landing: Promise<void> = Promise.resolve()
+      let landingError: { error: unknown } | undefined
+      let firstAnswered = (): void => undefined
+      const firstAnswering = new Promise<void>((done) => (firstAnswered = done))
+      const writePages = async () => {
+        try {
+          while (nextToGen < total && !cancelled()) {
+            const idx = nextToGen++
+            const marker = await genOne(pages[idx], idx + 1, idx === 0 ? firstAnswered : undefined)
+            firstAnswered()
+            if (cancelled()) return
+            if (marker && marker.length > 0) {
+              markerByIndex[idx] = marker
+            } else {
+              markerByIndex[idx] = '' // Empty-string placeholder; doesn't block subsequent landings
+              genFailed.push(idx)
+              pageProgressItems[idx] = {
+                ...pageProgressItems[idx]!,
+                status: 'error',
+                error: pageErrors[idx],
+              }
             }
+            // Land everything that can land (frontend shows pages one by one), one landing at a
+            // time; the next page does not wait for it
+            landing = landing.then(flushLanded).catch((e: unknown) => {
+              landingError ??= { error: e }
+            })
           }
+        } finally {
+          firstAnswered()
         }
-        // Batch generated → immediately land everything that can land (frontend shows pages one by one)
-        await flushLanded()
       }
+      const writers = [writePages()]
+      await firstAnswering
+      for (let k = 1; k < GEN_CONCURRENCY; k++) writers.push(writePages())
+      await Promise.all(writers)
+      await landing
+      if (landingError) throw landingError.error
       if (!cancelled()) await flushLanded() // Finalize
 
       // ── One retry round for failed pages, re-inserted at their original page position with
@@ -3171,11 +3471,12 @@ ${r.text}`,
       if (state) state.htmlGenerated = true
 
       // ── Sidecar persistence (fail-open): write styleSkill to .styleskill.json next to the draft
-      if (landedPages > 0 && access.saveSidecar && styleSkill) {
+      if (landedPages > 0 && access.saveSidecar && styleSkill && !deckStyle) {
         try {
           await access.saveSidecar({
             topic: topic || coreHook || '',
             styleSkill,
+            ...(coreHook ? { coreHook } : {}),
             createdAt: new Date().toISOString(),
           })
         } catch {
@@ -3233,7 +3534,7 @@ ${r.text}`,
         .map((n) => `page ${n}${pageErrors[n - 1] ? ` (${briefErr(pageErrors[n - 1])})` : ''}`)
         .join(', ')
       const failMsg = stillFailed.length
-        ? ` ⚠️ ${failDetail} still failed after retry (these pages are missing from the deck; later pages shifted forward). To fill them in, call generate_deck again with briefs for just those pages and insert_mode:"append", and tell the user the page is at the end.`
+        ? ` ⚠️ ${failDetail} could not be generated (these pages are missing from the deck; later pages shifted forward). To fill them in, call generate_deck again with briefs for just those pages and insert_mode:"append", and tell the user the page is at the end.`
         : ' Fine-tune with the set_element_* / add_* tools.'
       // Pages that went through the plain-text fallback: the page exists in the deck but all design is lost; the model must be told explicitly to redo it in place, not silently treat it as success
       const degradedMsg = degraded.length
@@ -3756,8 +4057,9 @@ ${r.text}`,
           t('aiFailSaveTemplate'),
           'The current environment does not support template saving',
         )
-      const styleSkillToSave = state?.lastStyleSkill ?? ''
-      const topicToSave = state?.lastTopic ?? ''
+      const current = await deckStyleOf(access, state)
+      const styleSkillToSave = current?.styleSkill ?? ''
+      const topicToSave = current?.topic ?? ''
       if (!styleSkillToSave)
         return fail(
           t('aiFailSaveTemplate'),

@@ -30,5 +30,12 @@ describe('Slides undo shortcut routing', () => {
   it('preserves native undo in ordinary inputs and editable text', () => {
     expect(shouldRouteUndoToDeck(target('INPUT'))).toBe(false)
     expect(isTextUndoTarget({ isContentEditable: true })).toBe(true)
+    expect(isTextUndoTarget(target('INPUT', { type: 'text' }))).toBe(true)
+    expect(isTextUndoTarget(target('INPUT'))).toBe(true)
+  })
+
+  it('a focused radio or checkbox leaves undo to the deck', () => {
+    expect(isTextUndoTarget(target('INPUT', { type: 'radio' }))).toBe(false)
+    expect(isTextUndoTarget(target('INPUT', { type: 'checkbox' }))).toBe(false)
   })
 })

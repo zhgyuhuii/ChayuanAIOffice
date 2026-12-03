@@ -18,6 +18,8 @@ export interface TabDocumentActionDeps {
   printMarkdown(contents: WebContents): void
   saveHtml(contents: WebContents, mode: 'save' | 'saveAs'): void
   printHtml(contents: WebContents): void
+  // LOCAL(2026-12-03): chaMind 保存（无打印）
+  saveChamind(contents: WebContents, mode: 'save' | 'saveAs'): void
 }
 
 /** Resolve the clicked tab, then use its editor's existing save and print workflows. */
@@ -62,6 +64,10 @@ export function runTabDocumentAction(
     case 'html':
       if (action === 'print') deps.printHtml(contents)
       else deps.saveHtml(contents, action)
+      break
+    // LOCAL(2026-12-03): chaMind 保存/另存（无打印）
+    case 'chamind':
+      if (action !== 'print') deps.saveChamind(contents, action)
       break
   }
 }

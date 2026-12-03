@@ -10,12 +10,16 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import {
   materializeSlide,
+  syncDiagramFrames,
   parseClrMap,
   parseTheme,
   resolveSchemeColor,
+  type DeckGuide,
   type OpenedPptx,
+  type PageMasterKind,
   type Slide,
   type SlideElement,
+  type SlideSize,
   type TextElement,
 } from '@chaoffice/pptx-engine'
 import {
@@ -37,6 +41,11 @@ export interface RuntimePaths {
   openGeneratedPath?: (path: string) => boolean
   /** Default location for an untitled deck's first-save dialog (pending project folder). */
   untitledSaveDir?: () => string
+  /** A picture of an embedded Office file's first page (PNG, size in points); null when it cannot be drawn. */
+  renderObjectPreview?: (
+    bytes: Uint8Array,
+    ext: string,
+  ) => Promise<{ png: Uint8Array; widthPt: number; heightPt: number } | null>
 }
 
 export const runtime: RuntimePaths = {
@@ -51,6 +60,7 @@ export function configureSlidesRuntime(paths: RuntimePaths): void {
   runtime.rendererFilePath = paths.rendererFilePath
   runtime.openGeneratedPath = paths.openGeneratedPath
   runtime.untitledSaveDir = paths.untitledSaveDir
+  runtime.renderObjectPreview = paths.renderObjectPreview
 }
 
 // One session per renderer process (standalone window or shell tab), keyed by webContents.id
@@ -68,6 +78,16 @@ export interface Session {
   }
   /** Rollback points for the AI panel's Snapshots list, keyed by id (one per AI run that edited the deck). */
   aiSnapshots?: Map<number, HistorySnapshot>
+  /** Grid and Guides choices made in this session, re-applied after a history jump */
+  view?: {
+    snapToGrid?: boolean
+    gridSpacing?: number
+    guides?: DeckGuide[]
+  }
+  /** Opened read-only (the file asked for it and the reader agreed): no transaction is applied */
+  readOnly?: boolean
+  /** The reader has answered the read-only recommendation of this file */
+  readOnlyAsked?: boolean
   /** Edits that only touch archive entries (notes/comments; element-level dirty cannot detect them), reset after save */
   metaDirty?: boolean
   /** Monotonic count of metaDirty transitions, so a save can tell a notes/comments
@@ -78,7 +98,18 @@ export interface Session {
   /** Redo stack as it was before the preview gesture's pushHistory cleared it; a cancel puts it back */
   previewRedo?: HistorySnapshot[]
   /** The part currently edited in master view (exception to the fidelity rule: only that part is written back) */
-  masterEdit?: { partPath: string; slide: Slide } | null
+  masterEdit?: {
+    partPath: string
+    slide: Slide
+    /** the notes or handout master, laid out on the notes page instead of the slide */
+    page?: {
+      kind: PageMasterKind
+      size: SlideSize
+      fitWidthPx: number
+      /** shown from PowerPoint's default: the part is written by the first edit */
+      pending?: boolean
+    }
+  } | null
   /** A history-state notification is already queued for this session (coalesces per task) */
   historyNotifyScheduled?: boolean
   /** A deck-changed broadcast is already queued for this session (coalesces per task) */
@@ -428,12 +459,15 @@ export function resetFontMetrics(): void {
 }
 
 export function buildAllRenderSlides(opened: OpenedPptx, fitWidthPx: number): RenderSlide[] {
+  // an edit that did not go through the executor may have left a diagram behind its frame
+  syncDiagramFrames(opened)
   return opened.deck.slides.map((s, i) =>
     buildRenderSlide(s, opened.deck.size, {
       fitWidthPx,
       media: makeMediaResolver(opened, s.path),
       metrics: getFontMetrics(),
       slideNo: i + 1,
+      now: new Date(),
     }),
   )
 }
@@ -672,11 +706,13 @@ export function readSlideMedia(url: string): { body: Uint8Array; mime: string } 
 export function rebuildSlide(session: Session, slideIndex: number): RenderSlide | null {
   const slide = session.opened.deck.slides[slideIndex]
   if (!slide) return null
+  syncDiagramFrames(session.opened)
   return buildRenderSlide(slide, session.opened.deck.size, {
     fitWidthPx: session.fitWidthPx,
     media: makeMediaResolver(session.opened, slide.path),
     metrics: getFontMetrics(),
     slideNo: slideIndex + 1,
+    now: new Date(),
   })
 }
 
@@ -693,5 +729,6 @@ export function rebuildSlideWithReparse(session: Session, slideIndex: number): R
     media: makeMediaResolver(session.opened, fresh.path),
     metrics: getFontMetrics(),
     slideNo: slideIndex + 1,
+    now: new Date(),
   })
 }

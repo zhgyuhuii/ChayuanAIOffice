@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import {
   animClassOf,
+  animDirectionFits,
   applyHeaderFooter,
   buildTimingXml,
   deleteElement,
@@ -69,6 +70,25 @@ describe('shape animations (<p:timing>)', () => {
     expect(getSlideAnimations(reopened.deck.slides[1]!)).toEqual([])
   })
 
+  it('keeps the bytes of an effect built by letter with a wait between letters', () => {
+    const plain = buildTimingXml([
+      { spid: 2, effect: 'fade', trigger: 'onClick', durationMs: 500, delayMs: 0 },
+    ])
+    const stays = plain.replace(
+      '<p:childTnLst><p:set>',
+      '<p:iterate type="lt"><p:tmPct val="0"/></p:iterate><p:childTnLst><p:set>',
+    )
+    const built = stays.replace('<p:tmPct val="0"/>', '<p:tmPct val="10000"/>')
+    expect(built).not.toBe(plain)
+    const read = (xml: string) => readSlideTimingXml(`</p:cSld>${xml}</p:sld>`)
+    expect(read(stays)[0]!.presetXml).toBeUndefined()
+    const [anim] = read(built)
+    expect(anim!.effect).toBe('fade')
+    expect(anim!.presetXml).toContain('<p:iterate type="lt"><p:tmPct val="10000"/></p:iterate>')
+    // and it is written back as it came
+    expect(buildTimingXml(read(built))).toContain('<p:tmPct val="10000"/>')
+  })
+
   it('replaces existing timing instead of stacking, and can clear', async () => {
     const opened = await openPptx(fx('01_standard_business.pptx'))
     const slide = opened.deck.slides[0]!
@@ -106,11 +126,12 @@ describe('shape animations (<p:timing>)', () => {
   })
 
   it('reads foreign presets with best-effort fallback', () => {
-    // entr:4 is now modeled (box); a genuinely unmodeled id (e.g. 15 spiral) still
-    // degrades to a similar effect of the same class
+    // entr:4 is now modeled (box); a genuinely unmodeled id (e.g. 44, modeled by
+    // neither the local hand table nor the upstream preset table) still degrades
+    // to a similar effect of the same class (entr:15 is upstream's spiralIn)
     const xml = buildTimingXml([
       { spid: 7, effect: 'fade', trigger: 'onClick', durationMs: 500, delayMs: 0 },
-    ]).replace('presetID="10"', 'presetID="15"')
+    ]).replace('presetID="10"', 'presetID="44"')
     const anims = readSlideTimingXml(`</p:cSld>${xml}</p:sld>`)
     // upstream verbatim read-back keeps preset/presetXml for unmodeled ids
     expect(anims[0]).toMatchObject({
@@ -409,7 +430,7 @@ describe('classic filter-family effects (WPS gallery batch 1)', () => {
       { spid: 4, effect: 'stretch', trigger: 'onClick', durationMs: 500, delayMs: 0 },
     ])
     expect(stretch).toContain('presetID="17" presetClass="entr"')
-    expect(stretch).toContain('<p:from x="100000" y="0"/>')
+    expect(stretch).toContain('#ppt_w')
     const wheel = buildTimingXml([
       { spid: 4, effect: 'wheel', trigger: 'onClick', durationMs: 2000, delayMs: 0 },
     ])
@@ -541,17 +562,20 @@ describe('animation 效果选项 variants', () => {
 
 describe('swivel + peekIn (A2-1 batch)', () => {
   it('writes official presetIDs and their behaviors, and round-trips', async () => {
+    // 上游 preset 表接管同名效果的字节:swivel = entr:45 (fade + ppt_w 摆动),
+    // peekIn = entr:12/4 (wipe(up) + #ppt_y+#ppt_h*1.125000)
     const swivel = buildTimingXml([
       { spid: 4, effect: 'swivel', trigger: 'onClick', durationMs: 2000, delayMs: 0 },
     ])
-    expect(swivel).toContain('presetID="19" presetClass="entr"')
-    expect(swivel).toContain('<p:animRot by="21600000">')
+    expect(swivel).toContain('presetID="45" presetClass="entr"')
+    expect(swivel).toContain('filter="fade"')
+    expect(swivel).toContain('#ppt_w*sin(2.5*pi*$)')
     const peek = buildTimingXml([
       { spid: 4, effect: 'peekIn', trigger: 'onClick', durationMs: 500, delayMs: 0 },
     ])
     expect(peek).toContain('presetID="12" presetClass="entr"')
     expect(peek).toContain('filter="wipe(up)"')
-    expect(peek).toContain('#ppt_y+0.06')
+    expect(peek).toContain('#ppt_y+#ppt_h*1.125000')
 
     const opened = await openPptx(fx('01_standard_business.pptx'))
     const slide = opened.deck.slides[0]!
@@ -593,13 +617,47 @@ describe('directions and verbatim presets', () => {
     ])
     expect(back[0]!.preset).toBeUndefined()
   })
+
+  it('flies in and out by the four corners with the subtype PowerPoint sums from two sides', async () => {
+    const opened = await fx1()
+    const slide = opened.deck.slides[0]!
+    const spid = elementSpid(slide.elements[0]!)!
+    const corners = [
+      ['topLeft', 9, '0-#ppt_w/2', '0-#ppt_h/2'],
+      ['topRight', 3, '1+#ppt_w/2', '0-#ppt_h/2'],
+      ['bottomLeft', 12, '0-#ppt_w/2', '1+#ppt_h/2'],
+      ['bottomRight', 6, '1+#ppt_w/2', '1+#ppt_h/2'],
+    ] as const
+    for (const [direction, sub, x, y] of corners) {
+      setSlideAnimations(slide, [
+        { spid, effect: 'flyIn', trigger: 'onClick', durationMs: 500, delayMs: 0, direction },
+        { spid, effect: 'flyOut', trigger: 'onClick', durationMs: 500, delayMs: 0, direction },
+      ])
+      const xml = slide.bodySuffix
+      expect(xml).toContain(`presetID="2" presetClass="entr" presetSubtype="${sub}"`)
+      expect(xml).toContain(`presetID="2" presetClass="exit" presetSubtype="${sub}"`)
+      expect(xml).toContain(`<p:val><p:strVal val="${x}"/></p:val>`)
+      expect(xml).toContain(`<p:val><p:strVal val="${y}"/></p:val>`)
+      const back = getSlideAnimations((await openPptx(await savePptx(opened))).deck.slides[0]!)
+      expect(back.map((a) => [a.effect, a.direction])).toEqual([
+        ['flyIn', direction],
+        ['flyOut', direction],
+      ])
+    }
+  })
+  it('a wipe given a corner keeps its own default side', () => {
+    expect(animDirectionFits('wipe', 'topLeft')).toBe(false)
+    expect(animDirectionFits('flyOut', 'topLeft')).toBe(true)
+    expect(animDirectionFits('wipeOut', 'left')).toBe(true)
+    expect(animDirectionFits('fade', 'left')).toBe(false)
+  })
   it('keeps an unmodeled effect byte-for-byte across a full rebuild', async () => {
     const opened = await fx1()
     const slide = opened.deck.slides[0]!
     const spid = elementSpid(slide.elements[0]!)!
     const other = elementSpid(slide.elements[1]!)!
     const foreign =
-      `<p:par><p:cTn id="7" presetID="42" presetClass="entr" presetSubtype="0" fill="hold" grpId="0" nodeType="clickEffect">` +
+      `<p:par><p:cTn id="7" presetID="44" presetClass="entr" presetSubtype="0" fill="hold" grpId="0" nodeType="clickEffect">` +
       '<p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>' +
       `<p:animEffect transition="in" filter="custom(unmodeled)"><p:cBhvr><p:cTn id="8" dur="500"/><p:tgtEl><p:spTgt spid="${spid}"/></p:tgtEl></p:cBhvr></p:animEffect>` +
       '</p:childTnLst></p:cTn></p:par>'
@@ -624,7 +682,7 @@ describe('directions and verbatim presets', () => {
     ])
     const out = slide.bodySuffix
     expect(out).toContain('filter="custom(unmodeled)"')
-    expect(out).toContain('presetID="42" presetClass="entr" presetSubtype="0"')
+    expect(out).toContain('presetID="44" presetClass="entr" presetSubtype="0"')
     const ids = [...out.matchAll(/<p:cTn id="(\d+)"/g)].map((m) => Number(m[1]))
     expect(new Set(ids).size).toBe(ids.length)
     const again = readSlideTimingXml(out)
@@ -633,12 +691,14 @@ describe('directions and verbatim presets', () => {
   })
 })
 
-// ── adapted（本地）：WPS randombar 批次的 foreign par 在本地引擎中是已建模效果，
-//    重建时按本地模型重输出（非字节保持）——上游 verbatim 语义仅适用于真未建模 preset
+// ── adapted（本地，按联合引擎语义）：entr:5 + randombar(horizontal) 在上游 preset
+//    表下是 checkerboard 的一个变体（字节与 Checkerboard 自己写出的不一致）——
+//    按名字认领、原字节 verbatim 保留；本地 randomBars 变体表只作用于经本地写入器
+//    写出的效果（写入时走本地变体行为，读取时按 filter 参数回显 variant）。
 describe('classic foreign par re-modelling (WPS randombar batch)', () => {
   const fx2 = () => openPptx(fx('01_standard_business.pptx'))
 
-  it('rebuilds a modeled-looking foreign par through the local model', async () => {
+  it('keeps a checkerboard-variant foreign par verbatim across a full rebuild', async () => {
     const opened = await fx2()
     const slide = opened.deck.slides[0]!
     const spid = elementSpid(slide.elements[0]!)!
@@ -661,6 +721,8 @@ describe('classic foreign par re-modelling (WPS randombar batch)', () => {
     expect(read).toHaveLength(1)
     // upstream maps presetID=5 to checkerboard; the local WPS randombars
     // variant table only applies to effects WRITTEN through the local writer
+    expect(read[0]!.presetXml).toBe(foreign)
+    // not what Checkerboard itself writes: it goes by that name and keeps its bytes
     expect(read[0]!.effect).toBe('checkerboard')
 
     setSlideAnimations(slide, [
@@ -668,10 +730,11 @@ describe('classic foreign par re-modelling (WPS randombar batch)', () => {
       ...read,
     ])
     const out = slide.bodySuffix
-    expect(out).toContain('presetID="5" presetClass="entr" presetSubtype="0"')
+    expect(out).toContain('presetID="5" presetClass="entr" presetSubtype="10"')
     const ids = [...out.matchAll(/<p:cTn id="(\d+)"/g)].map((m) => Number(m[1]))
     expect(new Set(ids).size).toBe(ids.length)
     const again = readSlideTimingXml(out)
     expect(again.map((a) => a.effect)).toEqual(['appear', 'checkerboard'])
+    expect(again[1]!.presetXml).toContain('randombar')
   })
 })

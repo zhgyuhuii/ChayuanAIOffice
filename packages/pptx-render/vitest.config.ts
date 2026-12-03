@@ -15,6 +15,7 @@ export default defineConfig({
         here,
         '../pptx-engine/src/background-promote.ts',
       ),
+      '@chaoffice/pptx-engine/chart-subkind': resolve(here, '../pptx-engine/src/chart-subkind.ts'),
       '@chaoffice/pptx-engine': resolve(here, '../pptx-engine/src/index.ts'),
     },
   },

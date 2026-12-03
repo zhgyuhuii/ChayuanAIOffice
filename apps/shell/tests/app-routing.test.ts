@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+// adapted(2026-12-03, main@3ac661d35): chaMind 第七编辑器注册矩阵——.xmind 路由、
+// 改名留在 chamind、web editors 注册表与 build-web EDITORS 同步三守卫
 
 import { TEXT_RE, appForPath, renameStaysInApp } from '../src/main/app-routing'
 
@@ -24,9 +26,32 @@ describe('appForPath', () => {
     expect(appForPath('/x/a.html')).toBe('html')
   })
 
+  it('routes .xmind to chamind at every case variant', () => {
+    expect(appForPath('/x/map.xmind')).toBe('chamind')
+    expect(appForPath('/x/MAP.XMIND')).toBe('chamind')
+  })
+
   it('has no app for an extension nothing opens', () => {
     expect(appForPath('/x/a.xyz')).toBeUndefined()
     expect(appForPath('/x/noextension')).toBeUndefined()
+  })
+
+  it('keeps a chamind document in chamind across rename', () => {
+    expect(renameStaysInApp('/x/map.xmind', '/x/复盘.xmind')).toBe(true)
+    expect(renameStaysInApp('/x/map.xmind', '/x/map.md')).toBe(false)
+  })
+
+  it('the chamind registration points stay in sync (tab kind, web editors, build-web)', () => {
+    const tabsApi = readFileSync('src/shared/tabs-api.ts', 'utf8')
+    expect(tabsApi).toContain("export type TabKind = 'home' | 'docs' | 'sheets' | 'slides' | 'pdf' | 'markdown' | 'html' | 'chamind' | 'help'")
+    const editors = readFileSync('../web/src/editors.ts', 'utf8')
+    expect(editors).toContain("'chamind'")
+    expect(editors).toContain('.xmind')
+    const buildWeb = readFileSync('../../scripts/build-web.mjs', 'utf8')
+    expect(buildWeb).toContain("'chamind'")
+    const home = readFileSync('../shell/src/renderer/src/Home.tsx', 'utf8')
+    expect(home).toContain('newChamind')
+    expect(home).toContain('.xmind')
   })
 
   it('is case-insensitive, because the filesystem is', () => {

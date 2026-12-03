@@ -1,5 +1,10 @@
 import JSZip from 'jszip'
-import { pictureLinkToken, resolvePictureLinkTokens, withPictureLink } from './link-fields'
+import {
+  applyLinkFieldEdits,
+  pictureLinkToken,
+  resolvePictureLinkTokens,
+  withPictureLink,
+} from './link-fields'
 import { bindUnboundPrefixes, ignorePrefix, rootNamespaces } from './xml-namespaces'
 import { maxDrawingId, regroupDrawings, type DrawingGroup } from './group-drawings'
 import {
@@ -1082,7 +1087,7 @@ export async function saveDocx(
       // the final save drops orphan move-range markers (cleanStoryMoveRanges);
       // a document that only carries them must not take the no-op shortcut, or
       // an accept / reject would report success yet save the junk back
-      // (genoffice#2554: the markers ride in the body, so the body is the check)
+      // (chaoffice#2554: the markers ride in the body, so the body is the check)
       if (cleanMoveRangeMarkers(documentXml).removed === 0) return originalBytes
     } else {
       const plan = await planRemoveParts(originalBytes, options.removeParts)
@@ -1645,13 +1650,15 @@ export async function saveDocx(
     relsXml = relsXml.replace(/<Relationships\b([^>]*)\/>/, '<Relationships$1></Relationships>')
     const rIds = new Map<string, string>()
     const docPrIds = new Map<string, number>()
+    // a Target resolves against the part's folder, and media sits under word/
+    const up = '../'.repeat(Math.max(0, partPath.split('/').length - 2))
     const relate = (key: string, mediaPath: string): string => {
       let rId = rIds.get(key)
       if (rId === undefined) {
         rId = nextFreeRelId(relsXml)
         relsXml = relsXml.replace(
           '</Relationships>',
-          `<Relationship Id="${rId}" Type="${IMAGE_REL_TYPE}" Target="${mediaPath.replace(/^word\//, '')}"/></Relationships>`,
+          `<Relationship Id="${rId}" Type="${IMAGE_REL_TYPE}" Target="${up}${mediaPath.replace(/^word\//, '')}"/></Relationships>`,
         )
         rIds.set(key, rId)
       }
@@ -1704,7 +1711,9 @@ export async function saveDocx(
       originalXml && hf.pictureEdits
         ? patchHfPicturesXml(originalXml, hf.pictureEdits)
         : originalXml
-    const base = moved && hf.pictureLinks ? patchHfPictureLinksXml(moved, hf.pictureLinks) : moved
+    const linked = moved && hf.pictureLinks ? patchHfPictureLinksXml(moved, hf.pictureLinks) : moved
+    const base =
+      linked && hf.linkFieldEdits ? applyLinkFieldEdits(linked, hf.linkFieldEdits) : linked
     if (base && (hf.pictureOnly || hf.keepContent)) return base
     return headerFooterPartXml(kind, hf, undefined, base, options.pageCount)
   }
@@ -3065,7 +3074,7 @@ export async function saveDocx(
   const out = new JSZip()
   for (const [name, entry] of Object.entries(zip.files)) {
     // source folder entries are not copied over: Word does not write them and
-    // they carry no content (genoffice#2554). JSZip still auto-creates folder
+    // they carry no content (chaoffice#2554). JSZip still auto-creates folder
     // entries for every nested out.file() below — those are stripped right
     // before the generate at the end.
     if (entry.dir) continue
@@ -3211,7 +3220,7 @@ export async function saveDocx(
   if (options.properties) await applyPropertyChanges(out, options.properties)
   // Word does not write folder entries and they carry no content: JSZip
   // auto-creates one per nested part, so drop them from the flat files map
-  // before the single generate pass (genoffice#2554)
+  // before the single generate pass (chaoffice#2554)
   for (const [name, entry] of Object.entries(out.files)) if (entry.dir) delete out.files[name]
   return out.generateAsync({
     type: 'uint8array',
@@ -4268,7 +4277,7 @@ export function retargetImageBlip(xml: string, rId: string, svgRId?: string): st
   else if (/r:link="/.test(tag)) tag = tag.replace(/r:link="[^"]*"/, `r:embed="${rId}"`)
   else tag = tag.replace(/<a:blip\b/, `<a:blip r:embed="${rId}"`)
   const out = (xml.slice(0, blip.index) + tag + xml.slice(blip.index + blip[0].length))
-    .replace(/<a:srcRect\b[^>]*\/>/, '')
+    .replace(/<a:srcRect\b[^>]*?(?:\/>|>\s*<\/a:srcRect>)/, '')
     // A non-default fill window would clip the swapped bytes the same way a
     // crop would — reset it (the editor clears its imageFillRect in step)
     .replace(/<a:fillRect\b[^>]+\/>/, '<a:fillRect/>')

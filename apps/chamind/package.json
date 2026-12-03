@@ -1,0 +1,41 @@
+{
+  "name": "@chaoffice/chamind",
+  "productName": "ChaOffice Mind",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "description": "chaMind mind-map editor: XMind-grade diagramming on an AntV G6 canvas, native .xmind byte-fidelity I/O, hosted by shell tabs",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "dev:renderer": "vite --config vite.renderer.config.ts",
+    "build": "electron-vite build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@chaoffice/agent-core": "*",
+    "@chaoffice/ai-provider": "*",
+    "@chaoffice/chamind-core": "*",
+    "@chaoffice/electron-utils": "*",
+    "@chaoffice/i18n": "*",
+    "@chaoffice/project-store": "*",
+    "@chaoffice/ui": "*",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.0.4",
+    "electron": "^43.8.8",
+    "electron-vite": "^5.0.0",
+    "jsdom": "^28.0.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.7",
+    "vitest": "^4.1.12"
+  },
+  "author": "ChaOffice",
+  "dependencies": {
+    "@antv/g6": "~5.1.1",
+    "fflate": "^0.8.3"
+  }
+}

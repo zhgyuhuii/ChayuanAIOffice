@@ -377,7 +377,7 @@ function setContentControl(
     if (!anyShell) {
       // an inline (run-level) control is real and `docs read` lists it under
       // inlineContentControls, so "no content control" would mislead; unwrap
-      // is a block-level op (genoffice#2554)
+      // is a block-level op (chaoffice#2554)
       const inline = doc.parsed.blocks.some((b) =>
         (b.inlineContentControls ?? []).some((c) => c.tag === tag),
       )
@@ -477,8 +477,8 @@ async function applyRevisionOp(
   if ('error' in body && elsewhere === 0) {
     // A file whose only tracked-change markup is orphan move-range markers
     // reports no pending changes, but the save already drops those markers
-    // (genoffice#2349): accepting / rejecting such a file should succeed and
-    // let the save clean them instead of rejecting it (genoffice#2554 case 3).
+    // (chaoffice#2349): accepting / rejecting such a file should succeed and
+    // let the save clean them instead of rejecting it (chaoffice#2554 case 3).
     const orphans = await countOrphanMoveRangeMarkers(doc)
     if (orphans > 0)
       return {
@@ -1066,7 +1066,7 @@ function parseRemovePartsOp(op: Record<string, unknown>): {
   error?: string
 } {
   // a silently ignored field would make the scrub quieter than the caller
-  // believes: an unknown field is an op error, not a warning (genoffice#2554)
+  // believes: an unknown field is an op error, not a warning (chaoffice#2554)
   const unknownFields = Object.keys(op).filter((key) => !REMOVE_PARTS_FIELDS.has(key))
   if (unknownFields.length > 0)
     return {
@@ -1153,7 +1153,7 @@ function describeRemovePartsPlan(plan: RemovePartsPlan, options: RemovePartsOpti
  * here so the dry run lists the parts and a dataBinding refusal fails the batch
  * (nothing is written either way). Paths that miss the package or name parts
  * the package depends on are op errors — a scrub must not half-apply silently
- * (genoffice#2554).
+ * (chaoffice#2554).
  */
 async function setRemoveParts(
   doc: OpenDocument,
@@ -1693,7 +1693,7 @@ function setSectionHeaderFooter(
   if (pageSetup.list().length !== sections.length)
     return {
       error:
-        'set_header_footer{section} addresses the saved sections; apply the section break in its own `genoffice docs apply` first, then edit the header/footer',
+        'set_header_footer{section} addresses the saved sections; apply the section break in its own `chaoffice docs apply` first, then edit the header/footer',
     }
   if (view === 'even' && !side.evenOddHf) {
     side.evenOddHf = true
@@ -2015,7 +2015,7 @@ const CONTENT_NOTES: Record<(typeof CONTENT_OPS)[number], string> = {
   delete_comment:
     'removes the comment and its anchor; a thread root with replies needs withReplies: true, a reply id removes just that reply',
   set_properties:
-    'the document properties of the file: core (title, subject, creator, keywords, description, lastModifiedBy, revision, created, modified, category, contentStatus, identifier, language, version), app (template, totalTime, pages, words, characters, application, docSecurity, lines, paragraphs, scaleCrop, company, linksUpToDate, charactersWithSpaces, sharedDoc, hyperlinksChanged, appVersion, manager) and custom (by name); a string sets a value, a number or boolean gives a typed custom value (i4/bool; an existing i4/i8/r8/bool/filetime/date property keeps its vt type when the value fits), null removes the property, clear: "all" empties all three parts; `chaoffice docs read --properties` lists the current ones with their customTypes',
+    'the document properties of the file: core (title, subject, creator, keywords, description, lastModifiedBy, revision, created, modified, category, contentStatus, identifier, language, version), app (template, totalTime, pages, words, characters, application, docSecurity, lines, paragraphs, scaleCrop, company, linksUpToDate, charactersWithSpaces, sharedDoc, hyperlinksChanged, hyperlinkBase, appVersion, manager) and custom (by name); a string sets a value, a number or boolean gives a typed custom value (i4/bool; an existing i4/i8/r8/bool/filetime/date property keeps its vt type when the value fits), null removes the property, clear: "all" empties all three parts; `chaoffice docs read --properties` lists the current ones with their customTypes',
 }
 
 const AFTER_BLOCK_INDEX =
@@ -2097,7 +2097,7 @@ function headerFooterSchema(schema: JsonSchema): JsonSchema {
     section: {
       type: 'integer',
       description:
-        'write this section instead of the trailing one: 0-based index from `genoffice docs read --sections`; a section break inserted in the same batch must be saved first',
+        'write this section instead of the trailing one: 0-based index from `chaoffice docs read --sections`; a section break inserted in the same batch must be saved first',
     },
   }
   return copy

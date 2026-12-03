@@ -22,6 +22,8 @@ import {
 import { pdfIsDirty, requestPdfClose } from '../../../pdf/src/main/pdf-main'
 import { markdownIsDirty, requestMarkdownClose } from '../../../markdown/src/main/markdown-main'
 import { htmlIsDirty, requestHtmlClose } from '../../../html/src/main/html-main'
+// LOCAL(2026-12-03, main@3ac661d35): chaMind 独立窗口脏检查与关闭流
+import { chamindIsDirty, requestChamindClose } from '../../../chamind/src/main/chamind-main'
 import { canonicalPath } from './tab-manager'
 import type { DetachedTab } from './tab-manager'
 import { shellQuitTracker } from './window-close-guard'
@@ -273,6 +275,9 @@ async function detachedIsDirty(rec: DetachedRecord): Promise<boolean> {
       return markdownIsDirty(wc.id)
     case 'html':
       return htmlIsDirty(wc.id)
+    // LOCAL(2026-12-03): chaMind
+    case 'chamind':
+      return chamindIsDirty(wc.id)
     default:
       return false
   }
@@ -297,6 +302,9 @@ async function confirmDetachedClose(rec: DetachedRecord): Promise<boolean> {
       return requestMarkdownClose(wc, win)
     case 'html':
       return requestHtmlClose(wc, win)
+    // LOCAL(2026-12-03): chaMind
+    case 'chamind':
+      return requestChamindClose(wc)
     default:
       return true
   }
