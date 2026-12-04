@@ -23,7 +23,6 @@ import type {
   ShapeKey,
   ShowSetup,
   ShowTiming,
-  TransitionKind,
   TransitionSpec,
 } from '../../shared/ipc'
 import { RecordingBar } from '../narration/RecordingBar'

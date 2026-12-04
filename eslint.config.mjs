@@ -26,6 +26,9 @@ export default tseslint.config(
       'packages/html2docx/src/browser/**',
       // Generated assistant data packs (tools/gen-docs-assistants.mjs).
       'apps/docs/src/renderer/ai/assistants/packs/**',
+      // 存储网页产物存档（1.html + 1_files/ 的 gtm/lazy/highlight 等第三方脚本）——
+      // 已解除跟踪（2f8917689），文件留盘但非源码，lint 跳过。
+      'docs/1204/**',
     ],
   },
   js.configs.recommended,

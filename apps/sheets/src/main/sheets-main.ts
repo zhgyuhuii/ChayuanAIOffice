@@ -5324,8 +5324,7 @@ async function openWorkbookSession(
     importTempDir,
     restoreTarget,
     blankDraft,
-    emptySource,
-    unsavedNew,
+    // emptySource/unsavedNew 仍是 options 接口字段（调用方可传），此处不解构（函数体未消费）
     password,
     progressive,
   } = options ?? {}

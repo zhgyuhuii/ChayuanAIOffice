@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { shapeRunFontSize, shapeTextOverflowClass, shapeTextScaleStyle } from './shape-text-scale'
 import { createPortal } from 'react-dom'
-import { BooleanNumber, numfmt } from '@univerjs/core'
+import { BooleanNumber } from '@univerjs/core'
 import { shapePreviewPath } from '@chaoffice/ui/shape-gallery'
 import { Dropdown, useDismissablePopover } from '@chaoffice/ui'
 

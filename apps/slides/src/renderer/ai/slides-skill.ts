@@ -27,7 +27,6 @@ import { runLayoutScript, type LayoutScriptElement } from './layout-script'
 import { allocateImagery, resolveDeckImageSource, sourceKeyword } from './image-source'
 import { rasterizeSvg } from './svg-raster'
 import {
-  extractLayoutSkeleton,
   formatSkeletonForPrompt,
   skeletonRole,
   fitSkeletonToCanvas,

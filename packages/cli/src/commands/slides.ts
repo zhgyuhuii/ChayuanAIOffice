@@ -39,7 +39,7 @@ import type { CommandContext, CommandDef } from '../registry'
 import { CliError, EXIT, type CommandResult } from '../result'
 import { txnDetail, txnFailure } from './txn'
 import { BATCH_OPTIONS, batchCounts, batchMode, batchResult, failedBatch } from '../batch'
-import { emuPer, isReadUnit, READ_UNITS, type ReadUnit } from '../length-units'
+import { isReadUnit, READ_UNITS, type ReadUnit } from '../length-units'
 import type { OpFailure } from '../op-errors'
 
 export const slidesCommand: CommandDef = {

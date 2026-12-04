@@ -884,8 +884,7 @@ function AnimNode({
       )
     }
     // LOCAL(2026-12-03, dad10a12b): 经典滤镜族 clip 播放（百叶窗/棋盘/随机线条/…，WPS 批次）
-    const clip = st.clip
-    const clipFunc = clip != null ? clipFuncOf(clip, b, m) : undefined
+    // —— 经 AnimLayer 内部 clipFuncOf（linear 带边距、pattern 逐格）生效，无需局部 clipFunc。
     return (
       <AnimLayer st={st} box={b} margin={m}>
         <StaticNode node={node} images={images} />

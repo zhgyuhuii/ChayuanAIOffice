@@ -17,7 +17,6 @@ import type {
   ShapeKey,
   ShowSyncState,
   TransitionInfo,
-  TransitionKind,
 } from '../../shared/ipc'
 import type Konva from 'konva'
 import { showAnimations } from '../slideshow-utils'

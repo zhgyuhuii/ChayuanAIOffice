@@ -108,7 +108,6 @@ import {
   pageRepairIssues,
   parsePageSpecObject,
   reviewBuiltPage,
-  parsePageSpec,
   validSlideSize,
 } from '@chaoffice/pipelines/slides'
 import { convertOdpToPptx } from '../../../../packages/odf2ooxml/src'

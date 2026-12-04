@@ -26,7 +26,6 @@ import type {
   PictureFormatPatch,
   TransitionKind,
   TransitionSoundKey,
-  TransitionSpec,
 } from '../../shared/ipc'
 import type { ChartStyleInfo } from '@chaoffice/pptx-render'
 import {
@@ -63,7 +62,6 @@ import {
 import { animClassOf } from '../animation-play'
 import { transitionSoundLabel } from '../transition-sounds'
 import { TABLE_SHADING_COLORS } from './table-shading-colors'
-import { TabStripArrows, useTabStripOverflow } from '@chaoffice/ribbon'
 import { useI18n, type StringKey } from '../i18n/locale'
 import { RibbonDrawTab, type PenPanel } from './DrawTab'
 import {
@@ -94,7 +92,6 @@ import {
   IconNotesPage,
   IconReadMode,
   IconRecord,
-  IconPicture,
   IconRemoveBg,
   IconRedo,
   IconRehearse,
@@ -111,39 +108,6 @@ import {
   IconEditChartData,
   IconChangeChartType,
   AnimEffectIcon,
-  IconTransNone,
-  IconTransMorph,
-  IconTransFade,
-  IconTransPush,
-  IconTransWipe,
-  IconTransSplit,
-  IconTransCircle,
-  IconTransCover,
-  IconTransPull,
-  IconTransDissolve,
-  IconTransZoom,
-  IconTransRandom,
-  IconTransBlinds,
-  IconTransChecker,
-  IconTransComb,
-  IconTransCut,
-  IconTransDiamond,
-  IconTransNewsflash,
-  IconTransPlus,
-  IconTransRandomBar,
-  IconTransStrips,
-  IconTransWedge,
-  IconTransWheel,
-  IconTransRipple,
-  IconTransGlitter,
-  IconTransVortex,
-  IconTransDoors,
-  IconTransWindowK,
-  IconTransHoneycomb,
-  IconTransFlash,
-  IconTransFerris,
-  IconTransGallery,
-  IconTransConveyor,
   IconAnimStar,
   IconAnimNone,
   IconPageBorders,
@@ -169,7 +133,6 @@ import {
   IconShapes,
   IconShapeStyle,
   IconFillColor,
-  IconSound,
   IconReplacePicture,
   IconRotateRight,
   IconRotateLeft,
@@ -933,96 +896,7 @@ const ANIM_VARIANT_DEFAULT: Partial<Record<AnimEffectKind, string>> = {
   crawlIn: 'left',
 }
 
-// ── Transitions tab: 效果选项 / 声音 (WPS 切换 tab 同款下拉) ─────────────
-
-type TransOptionPick = Parameters<NonNullable<Props['onTransitionOption']>>[0]
-
-/** 效果选项 entries per kind (value encodes the option field to rewrite). */
-const TRANS_EFFECT_OPTIONS: Partial<
-  Record<TransitionKind, ReadonlyArray<{ value: string; labelKey: StringKey }>>
-> = {
-  push: [
-    { value: 'dir:u', labelKey: 'ribbonTransDirFromBottom' },
-    { value: 'dir:d', labelKey: 'ribbonTransDirFromTop' },
-    { value: 'dir:l', labelKey: 'ribbonTransDirFromLeft' },
-    { value: 'dir:r', labelKey: 'ribbonTransDirFromRight' },
-  ],
-  wipe: [
-    { value: 'dir:u', labelKey: 'ribbonTransDirFromBottom' },
-    { value: 'dir:d', labelKey: 'ribbonTransDirFromTop' },
-    { value: 'dir:l', labelKey: 'ribbonTransDirFromLeft' },
-    { value: 'dir:r', labelKey: 'ribbonTransDirFromRight' },
-  ],
-  cover: [
-    { value: 'dir:l', labelKey: 'ribbonTransDirFromLeft' },
-    { value: 'dir:r', labelKey: 'ribbonTransDirFromRight' },
-    { value: 'dir:u', labelKey: 'ribbonTransDirFromBottom' },
-    { value: 'dir:d', labelKey: 'ribbonTransDirFromTop' },
-    { value: 'dir:lu', labelKey: 'ribbonTransDirFromTopLeft' },
-    { value: 'dir:ld', labelKey: 'ribbonTransDirFromBottomLeft' },
-    { value: 'dir:ru', labelKey: 'ribbonTransDirFromTopRight' },
-    { value: 'dir:rd', labelKey: 'ribbonTransDirFromBottomRight' },
-  ],
-  pull: [
-    { value: 'dir:l', labelKey: 'ribbonTransDirFromLeft' },
-    { value: 'dir:r', labelKey: 'ribbonTransDirFromRight' },
-    { value: 'dir:u', labelKey: 'ribbonTransDirFromBottom' },
-    { value: 'dir:d', labelKey: 'ribbonTransDirFromTop' },
-    { value: 'dir:lu', labelKey: 'ribbonTransDirFromTopLeft' },
-    { value: 'dir:ld', labelKey: 'ribbonTransDirFromBottomLeft' },
-    { value: 'dir:ru', labelKey: 'ribbonTransDirFromTopRight' },
-    { value: 'dir:rd', labelKey: 'ribbonTransDirFromBottomRight' },
-  ],
-  split: [
-    { value: 'split:horzOut', labelKey: 'ribbonTransSplitHorzOut' },
-    { value: 'split:horzIn', labelKey: 'ribbonTransSplitHorzIn' },
-    { value: 'split:vertOut', labelKey: 'ribbonTransSplitVertOut' },
-    { value: 'split:vertIn', labelKey: 'ribbonTransSplitVertIn' },
-  ],
-  zoom: [
-    { value: 'zoom:in', labelKey: 'ribbonTransZoomIn' },
-    { value: 'zoom:out', labelKey: 'ribbonTransZoomOut' },
-  ],
-  fade: [
-    { value: 'fade:plain', labelKey: 'ribbonTransFadeSmooth' },
-    { value: 'fade:black', labelKey: 'ribbonTransFadeBlack' },
-  ],
-}
-
-/** Kernel defaults (must mirror TRANSITION_INNER in the engine) for the ✓ echo. */
-function transOptionValueOf(kind: TransitionKind, spec: TransitionSpec | null): string {
-  if (spec) {
-    if (spec.dir) return `dir:${spec.dir}`
-    if (spec.split) return `split:${spec.split}`
-    if (spec.zoom) return `zoom:${spec.zoom}`
-    if (kind === 'fade') return spec.fadeBlack ? 'fade:black' : 'fade:plain'
-  }
-  switch (kind) {
-    case 'push':
-      return 'dir:u'
-    case 'wipe':
-      return 'dir:l'
-    case 'cover':
-    case 'pull':
-      return 'dir:l'
-    case 'split':
-      return 'split:horzOut'
-    case 'zoom':
-      return 'zoom:in'
-    case 'fade':
-      return 'fade:plain'
-    default:
-      return ''
-  }
-}
-
-function parseTransOption(value: string): TransOptionPick {
-  const [field, v] = value.split(':')
-  if (field === 'dir') return { dir: v as TransOptionPick['dir'] }
-  if (field === 'split') return { split: v as TransOptionPick['split'] }
-  if (field === 'zoom') return { zoom: v as 'in' | 'out' }
-  return { fadeBlack: v === 'black' }
-}
+// ── 动画 tab 效果选项 (WPS 效果选项) ─────────────
 
 /** 动画 tab 效果选项: variant menu for the selected effect (WPS 效果选项). */
 function AnimVariantPicker({
@@ -1098,71 +972,6 @@ function AnimVariantPicker({
   )
 }
 
-/** WPS 效果选项: per-effect direction/variant menu; a plain disabled button when the effect has none. */
-function TransEffectOptions({
-  kind,
-  spec,
-  disabled,
-  onPick,
-}: {
-  kind: TransitionKind
-  spec: TransitionSpec | null
-  disabled: boolean
-  onPick: (opt: TransOptionPick) => void
-}) {
-  const { t } = useI18n()
-  const [open, setOpen] = useState(false)
-  const wrapRef = useRef<HTMLDivElement>(null)
-  useDismissablePopover(open, () => setOpen(false), { inside: () => [wrapRef.current] })
-  const entries = TRANS_EFFECT_OPTIONS[kind]
-  if (!entries) {
-    return (
-      <button className="rb-big" disabled data-tip={t('ribbonTransEffectOptionsNoneTip')}>
-        <span className="rb-big-icon">
-          <IconEffectOptions size={BIG} />
-        </span>
-        <span>{t('ribbonTransEffectOptions')}</span>
-      </button>
-    )
-  }
-  const current = transOptionValueOf(kind, spec)
-  return (
-    <div className="rb-drop-wrap" ref={wrapRef}>
-      <button
-        className={`rb-big ${open ? 'active' : ''}`}
-        disabled={disabled}
-        data-tip={t('ribbonTransEffectOptionsTip')}
-        onMouseDown={(e) => e.stopPropagation()}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <span className="rb-big-icon">
-          <IconEffectOptions size={BIG} />
-          <RbCaret />
-        </span>
-        <span>{t('ribbonTransEffectOptions')}</span>
-      </button>
-      {open && (
-        <div className="rb-drop rb-menu" onMouseDown={(e) => e.stopPropagation()}>
-          {entries.map((o) => (
-            <button
-              key={o.value}
-              className={o.value === current ? 'on' : ''}
-              onClick={() => {
-                setOpen(false)
-                onPick(parseTransOption(o.value))
-              }}
-            >
-              <span className="rb-menu-check" aria-hidden="true">
-                {o.value === current ? '✓' : ''}
-              </span>
-              {t(o.labelKey)}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
 
 /** 声音 preset labels (must mirror the engine's TRANSITION_SOUND_KEYS order). */
 const TRANS_SOUND_PRESETS: ReadonlyArray<{ key: TransitionSoundKey; labelKey: StringKey }> = [
@@ -1197,157 +1006,6 @@ export function readSoundVolume(): number {
   return 1
 }
 
-/** WPS 声音: 无声音 + preset rows (✓ echo) + 其他声音… import + 循环播放 toggle. */
-function TransSoundSelect({
-  value,
-  disabled,
-  onPick,
-  onPickCustom,
-  onToggleLoop,
-}: {
-  value: { name: string; loop: boolean } | null
-  disabled: boolean
-  onPick: (name: TransitionSoundKey | null) => void
-  /** 其他声音…: import a user-picked audio file as the transition sound */
-  onPickCustom: (file: { name: string; bytes: Uint8Array; ext: string }) => void
-  onToggleLoop: () => void
-}) {
-  const { t } = useI18n()
-  const [open, setOpen] = useState(false)
-  const [, forceVolumeRender] = useState(0)
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
-  useDismissablePopover(open, () => setOpen(false), { inside: () => [wrapRef.current] })
-  const currentPreset = TRANS_SOUND_PRESETS.find((p) => p.key === value?.name)
-  const currentLabel =
-    value && !currentPreset
-      ? value.name
-      : currentPreset
-        ? t(currentPreset.labelKey)
-        : t('ribbonTransSoundNone')
-  return (
-    <div className="rb-drop-wrap rb-sound-select" ref={wrapRef}>
-      <button
-        type="button"
-        className="rb-combo"
-        disabled={disabled}
-        data-tip={t('ribbonTransSoundTip')}
-        onMouseDown={(e) => e.stopPropagation()}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <span className="rb-combo-icon" aria-hidden="true">
-          <IconSound size={14} />
-        </span>
-        <span className="rb-combo-value">{currentLabel}</span>
-        <RbCaret />
-      </button>
-      {open && (
-        <div className="rb-drop rb-menu" onMouseDown={(e) => e.stopPropagation()}>
-          <button
-            className={!value ? 'on' : ''}
-            onClick={() => {
-              setOpen(false)
-              onPick(null)
-            }}
-          >
-            <span className="rb-menu-check" aria-hidden="true">
-              {!value ? '✓' : ''}
-            </span>
-            {t('ribbonTransSoundNone')}
-          </button>
-          {TRANS_SOUND_PRESETS.map((p) => (
-            <button
-              key={p.key}
-              className={value?.name === p.key ? 'on' : ''}
-              onClick={() => {
-                setOpen(false)
-                onPick(p.key)
-              }}
-            >
-              <span className="rb-menu-check" aria-hidden="true">
-                {value?.name === p.key ? '✓' : ''}
-              </span>
-              {t(p.labelKey)}
-            </button>
-          ))}
-          <button
-            onClick={() => {
-              setOpen(false)
-              fileRef.current?.click()
-            }}
-          >
-            <span className="rb-menu-check" aria-hidden="true" />
-            {t('ribbonTransSoundOther')}
-          </button>
-          <div className="rb-menu-sep" />
-          <button
-            className={`rb-check ${value?.loop ? 'on' : ''}`}
-            disabled={!value}
-            onClick={onToggleLoop}
-          >
-            <span className="rb-check-box" aria-hidden="true">
-              {value?.loop && (
-                <svg width="12" height="12" viewBox="0 0 24 24">
-                  <path
-                    d="M5 12.4 10 17.4l9-10.8"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              )}
-            </span>
-            {t('ribbonTransSoundLoop')}
-          </button>
-          <div className="rb-menu-sep" />
-          <div className="rb-sound-volume" role="group" aria-label={t('ribbonTransVolLabel')}>
-            <span className="rb-sound-volume-label">{t('ribbonTransVolLabel')}</span>
-            {(
-              [
-                [0, 'ribbonTransVolMute'],
-                [0.4, 'ribbonTransVolLow'],
-                [0.7, 'ribbonTransVolMedium'],
-                [1, 'ribbonTransVolHigh'],
-              ] as const
-            ).map(([gain, key]) => (
-              <button
-                key={key}
-                className={Math.abs(readSoundVolume() - gain) < 0.01 ? 'on' : ''}
-                onClick={() => {
-                  try {
-                    localStorage.setItem(SOUND_VOLUME_KEY, String(gain))
-                  } catch {
-                    /* degraded */
-                  }
-                  forceVolumeRender((v) => v + 1)
-                }}
-              >
-                {t(key)}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      <input
-        ref={fileRef}
-        type="file"
-        accept="audio/*"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          e.target.value = ''
-          if (!file) return
-          void file.arrayBuffer().then((buf) => {
-            const ext = (file.name.split('.').pop() ?? 'mp3').toLowerCase()
-            onPickCustom({ name: file.name, bytes: new Uint8Array(buf), ext })
-          })
-        }}
-      />
-    </div>
-  )
-}
 
 /** Bundled seamless texture-fill presets (tiled at natural size when applied). */
 const FILL_TEXTURES: Array<{ url: string; tipKey: StringKey }> = [
@@ -1822,11 +1480,13 @@ export function Ribbon({
   transition,
   onTransition,
   transSpec,
-  onTransitionDuration,
-  onTransitionOption,
+  // App 侧仍在传（时值/声音/效果选项本地链路），本页改内联控件后不再直接消费——
+  // 形参保位下划线化，不删 props 契约
+  onTransitionDuration: _onTransitionDuration,
+  onTransitionOption: _onTransitionOption,
   onTransitionSound,
-  advanceMs,
-  onAdvanceTime,
+  advanceMs: _advanceMs,
+  onAdvanceTime: _onAdvanceTime,
   transitionInfo,
   onTransitionOptions,
   onTransitionApplyAll,
@@ -1937,7 +1597,7 @@ export function Ribbon({
   contextChartStyle,
   chartColorSchemes,
   contextPictureCanCutout,
-  contextPictureLum,
+  contextPictureLum: _contextPictureLum,
   contextPictureStroke,
   onPictureStroke,
   onChangeShape,
@@ -1952,8 +1612,8 @@ export function Ribbon({
   pictureEffectHost,
   cropActive,
   onPictureOpacity,
-  onPictureLum,
-  onPictureChange,
+  onPictureLum: _onPictureLum,
+  onPictureChange: _onPictureChange,
   onPictureFormat,
   onPictureResetSize,
   onPictureEffects,
@@ -1992,8 +1652,6 @@ export function Ribbon({
   arrange,
 }: Props) {
   const { t } = useI18n()
-  // tab row clips instead of wrapping when narrow; wheel + edge arrows page it
-  const tabStrip = useTabStripOverflow()
   // Shapes get their own format tab; text-bearing shapes do not auto-activate it
   // (users are usually after Home's text controls when selecting them).
   const contextTab = contextTabForElement(contextElementType ?? null)
@@ -2010,7 +1668,7 @@ export function Ribbon({
   useEffect(() => onActiveTabRef.current?.(tab), [tab])
   const [fileOpen, setFileOpen] = useState(false)
   // WPS 双击标签折叠/展开功能区; 右下角图标同; 状态本地持久化
-  const [collapsed, setCollapsed] = useState(() => {
+  const [collapsed] = useState(() => {
     try {
       return localStorage.getItem('slides-ribbon-collapsed') === '1'
     } catch {
@@ -2045,7 +1703,6 @@ export function Ribbon({
   const textFx = useMemo(() => textEffectSections(accentColors(themeScheme)), [themeScheme])
   const [deckSize, setDeckSize] = useState<{ cx: number; cy: number } | null>(null)
   const [transparencyOpen, setTransparencyOpen] = useState(false)
-  const [compressOpen, setCompressOpen] = useState(false)
   const [pictureBorderOpen, setPictureBorderOpen] = useState(false)
   const [changeShapeOpen, setChangeShapeOpen] = useState(false)
   const [shapeStyleOpen, setShapeStyleOpen] = useState(false)

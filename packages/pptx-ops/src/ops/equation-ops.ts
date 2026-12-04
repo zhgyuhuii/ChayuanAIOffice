@@ -3,13 +3,7 @@
  * text body or in a text box of its own.
  */
 import { latexToOmml } from '@chaoffice/docx-engine/math'
-import {
-  addElement,
-  type Paragraph,
-  type TextElement,
-  type TextRun,
-} from '@chaoffice/pptx-engine'
-import { ommlToText } from '@chaoffice/pptx-engine/omml-text' // adapted: 91a9ae18 上游以 omml-text 模块接替本地 omml-linear（快照删除该件）
+import { addElement, type Paragraph, type TextElement } from '@chaoffice/pptx-engine'
 import { equationRun } from '../equation-run'
 import {
   GuidedError,

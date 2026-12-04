@@ -27,7 +27,7 @@ describe('svg export', () => {
   })
 
   it('escapes XML entities in titles', () => {
-    let sheet = newSheet('a<b & "c"')
+    const sheet = newSheet('a<b & "c"')
     const result = layoutSheet(sheet, measure)
     const svg = layoutToSvg(result, sheet.title)
     expect(svg).toContain('a&lt;b &amp; &quot;c&quot;')

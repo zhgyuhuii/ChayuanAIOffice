@@ -6,7 +6,6 @@
 import { canMergeRange } from './table-range'
 import { flushActiveEdit } from './active-edit'
 import { canEditPoints } from './edit-points'
-import type { PictureRenderNode } from '@chaoffice/pptx-render'
 import type { ActionCtx } from './action-context'
 import type { CommandId } from '../shared/commands'
 import { rangeSelection } from '../shared/slide-selection'

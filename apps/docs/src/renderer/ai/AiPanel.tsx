@@ -62,16 +62,6 @@ function redactableDoc(editor: Editor): RedactableNode {
   return json
 }
 
-interface ToolActivity {
-  name: string
-  summary: string
-  /** still executing: rendered as a spinner chip, replaced in place when the tool finishes */
-  running?: boolean
-  isError?: boolean
-  /** Tool output (truncated on the UI side); when set, the row can be expanded for details */
-  output?: string
-}
-
 /** author name on AI-generated tracked revisions (accept/reject via Review) */
 export const AI_REVISION_AUTHOR = 'AI Assistant'
 export { aiRevisionAuthor } from './revision-author'

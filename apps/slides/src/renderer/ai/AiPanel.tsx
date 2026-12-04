@@ -35,7 +35,6 @@ import {
   type DeckImageAsset,
   type DeckProgressEvent,
 } from './slides-skill'
-import { extractJsonObject, parseOutlineJson } from './outline-json'
 import { resolveSpecAssets } from './spec-asset-resolve'
 import { outlineRequest, pageRejectedFollowUp, styleRequest } from '@chaoffice/pipelines/slides/prompts'
 import { parseDeckStyle } from '@chaoffice/pipelines/slides/deck-style'

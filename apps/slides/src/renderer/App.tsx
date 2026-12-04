@@ -221,7 +221,6 @@ import {
   type ParagraphDialogValues,
 } from './text-dialogs'
 import { applyTextAnchor, applyTextDirection, readTextBody } from './text-direction'
-import { convertSource } from './smartart-convert'
 import { SmartArtTextPane } from './components/SmartArtTextPane'
 import { diagramOf, smartArtEdit, smartArtInlineTarget, type SmartArtPick } from './smartart-design'
 import { SmartArtInlineEdit, type SmartArtInlineTarget } from './components/SmartArtInlineEdit'
@@ -280,7 +279,7 @@ import type {
   UngroupedSet,
   FormatSection,
 } from './action-context'
-import { canEditPoints, type PathCmd } from './edit-points'
+import type { PathCmd } from './edit-points'
 import { createPreviewTracker, type EditPointsCommit } from './edit-points-actions'
 import { FIT_WIDTH } from './app-constants'
 import {
@@ -310,7 +309,6 @@ import { groupSections, sectionOfSlide } from './section-groups'
 import * as pictureEditActions from './picture-edit-actions'
 import * as pictureFormatActions from './picture-format-actions'
 import { TransparentColorOverlay } from './TransparentColorOverlay'
-import { naturalSize, resetSize } from './picture-presets'
 import * as redactActions from './redact-actions'
 import * as arrangeActions from './arrange-actions'
 import * as tableActions from './table-actions'
@@ -4029,20 +4027,6 @@ export function App() {
     if (selectedNode?.type !== 'picture') return null
     return (selectedNode as PictureRenderNode).lum ?? null
   }, [selectedNode])
-  /** The one selected top-level picture the Picture Format galleries and size fields act on */
-  const mergeable = useMemo(
-    () => !!effectsActions.mergeTargets({ selectedIds, findNodeCtx }),
-    [selectedIds, findNodeCtx],
-  )
-  const reroutable = useMemo(
-    () => effectsActions.rerouteTargets({ selectedIds, findNodeCtx }).length > 0,
-    [selectedIds, findNodeCtx],
-  )
-  /** what a Shape Effects or Picture Effects pick reaches */
-  const effectTargets = useMemo(
-    () => selectionTargets({ selectedIds, findNodeCtx }, takesEffects),
-    [selectedIds, findNodeCtx],
-  )
 
   /** every picture a Picture Format pick reaches: the selected ones and those inside selected groups */
   const pictureTargets = useMemo(
@@ -4096,17 +4080,6 @@ export function App() {
   }
   const formatPicture = (patch: PictureFormatPatch, sizeFromImage = false): Promise<boolean> =>
     pictureFormatActions.formatSelectedPictures(() => ctxRef.current, patch, { sizeFromImage })
-  const resetPictureSize = async (): Promise<void> => {
-    if (!contextPicture?.single) return
-    const { url, box, scale } = contextPicture
-    const emu = (px: number) => (px / scale) * 9525
-    const natural = await naturalSize(url, url ? images.get(url) : undefined)
-    // an image the canvas cannot measure (a metafile not yet drawn) is measured from its part
-    await formatPicture(
-      { reset: true, size: resetSize({ cx: emu(box.w), cy: emu(box.h) }, natural) },
-      !natural,
-    )
-  }
   const pictureEffectHost = useMemo(
     () => ({
       loadBase: () => {
@@ -4621,7 +4594,6 @@ export function App() {
   }
 
   const getActionCtx = () => ctxRef.current
-  const textBody = readTextBody(ctxRef.current)
 
   // Menu commands. Cut/copy/paste dispatch by context: text mode goes back to the native clipboard, canvas mode uses the element clipboard
   const commandHostRef = useRef<CommandHost>(null as unknown as CommandHost)

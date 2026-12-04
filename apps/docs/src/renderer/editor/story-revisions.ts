@@ -17,7 +17,6 @@ import type {
   RevisionResolution,
   Run,
   TextboxDisplay,
-  TextboxParaDisplay,
 } from '@chaoffice/docx-engine'
 import type { Node as PmNode } from '@tiptap/pm/model'
 import type { HfView } from '../doc-state'

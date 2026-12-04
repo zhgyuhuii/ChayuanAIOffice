@@ -794,11 +794,6 @@ async function downloadRemoteImage(
   }
 }
 
-async function readRemoteImage(url: string): Promise<ImageData | null> {
-  const image = await downloadRemoteImage(url)
-  return image && { base64: Buffer.from(image.bytes).toString('base64'), mime: image.mime }
-}
-
 /**
  * Serves authored image paths to the editor DOM. A plain file:// <img> URL is
  * blocked whenever the renderer page is served over http (dev server), so the
