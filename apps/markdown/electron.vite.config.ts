@@ -5,7 +5,6 @@ import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 // different version) and nests others under this app — dedupe forces every
 // import onto this app's single copy so the bundle never carries two cores.
 const TIPTAP_DEDUPE = [
-  '@tiptap/core',
   '@tiptap/pm',
   '@tiptap/react',
   '@tiptap/extensions',
@@ -16,6 +15,7 @@ const TIPTAP_DEDUPE = [
   '@tiptap/markdown',
   '@tiptap/extension-highlight',
   '@tiptap/extension-code-block',
+  '@tiptap/core',
 ]
 
 export default defineConfig({

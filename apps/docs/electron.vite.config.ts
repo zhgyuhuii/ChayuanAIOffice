@@ -25,7 +25,6 @@ const localAlias = {
 // every one reachable from main/preload must be bundled — externalizing any of
 // them yields ERR_MODULE_NOT_FOUND under Node (same setup as apps/slides).
 const BUNDLED_WORKSPACE_DEPS = [
-  '@chaoffice/ai-host',
   '@chaoffice/ai-provider',
   '@chaoffice/ai-search',
   '@chaoffice/electron-utils',
@@ -34,6 +33,7 @@ const BUNDLED_WORKSPACE_DEPS = [
   '@chaoffice/i18n',
   '@chaoffice/project-store',
   '@chaoffice/storage-adapter',
+  '@chaoffice/ai-host',
 ]
 
 export default defineConfig({

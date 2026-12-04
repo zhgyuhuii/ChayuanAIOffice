@@ -9,9 +9,6 @@ const here = dirname(fileURLToPath(import.meta.url))
 // avoids bundling stale implementations when node_modules links point elsewhere)
 const workspaceAlias = {
   // Subpath before the bare name: string aliases are prefix replacements
-  '@chaoffice/pptx-ops/op-docs': resolve(here, '../../packages/pptx-ops/src/op-docs.ts'),
-  '@chaoffice/pptx-ops/font-size': resolve(here, '../../packages/pptx-ops/src/font-size.ts'),
-  '@chaoffice/pptx-ops': resolve(here, '../../packages/pptx-ops/src/index.ts'),
   '@chaoffice/pptx-render/preset-geometry': resolve(
     here,
     '../../packages/pptx-render/src/preset-geometry.ts',
@@ -25,7 +22,6 @@ const workspaceAlias = {
     here,
     '../../packages/pipelines/src/slides/layout-audit.ts',
   ),
-  '@chaoffice/pipelines/slides': resolve(here, '../../packages/pipelines/src/slides/index.ts'),
   '@chaoffice/pptx-engine/table-grid': resolve(
     here,
     '../../packages/pptx-engine/src/table-grid.ts',
@@ -48,7 +44,9 @@ const workspaceAlias = {
     here,
     '../../packages/pptx-engine/src/model3d.ts',
   ),
-  '@chaoffice/pptx-engine': resolve(here, '../../packages/pptx-engine/src/index.ts'),
+  '@chaoffice/pptx-ops/op-docs': resolve(here, '../../packages/pptx-ops/src/op-docs.ts'),
+  '@chaoffice/pptx-ops/font-size': resolve(here, '../../packages/pptx-ops/src/font-size.ts'),
+  '@chaoffice/pptx-ops': resolve(here, '../../packages/pptx-ops/src/index.ts'),
   // Metafile (EMF/WMF) rasterizer shared with the docs engine (renderer-only: needs canvas)
   '@chaoffice/pptx-engine/transition-kinds': resolve(
     here,
@@ -70,6 +68,7 @@ const workspaceAlias = {
     here,
     '../../packages/pptx-engine/src/chartex-build.ts',
   ),
+  // 坑⑨四犯：裸名必须排在全部子路径之后（前缀替换按序命中）
   '@chaoffice/pipelines/slides/design-parts': resolve(
     here,
     '../../packages/pipelines/src/slides/design-parts.ts',
@@ -86,8 +85,11 @@ const workspaceAlias = {
     here,
     '../../packages/pipelines/src/slides/outline.ts',
   ),
+  // 坑⑨四犯：裸名必须排在全部子路径之后（前缀替换按序命中；对象重复键按首插位置生效）
+  '@chaoffice/pipelines/slides': resolve(here, '../../packages/pipelines/src/slides/index.ts'),
   '@chaoffice/docx-engine/metafile': resolve(here, '../../packages/docx-engine/src/metafile.ts'),
   '@chaoffice/docx-engine/math': resolve(here, '../../packages/docx-engine/src/math.ts'),
+  '@chaoffice/pptx-engine': resolve(here, '../../packages/pptx-engine/src/index.ts'),
 }
 
 export default defineConfig({
@@ -100,13 +102,13 @@ export default defineConfig({
     plugins: [
       externalizeDepsPlugin({
         exclude: [
-          '@chaoffice/pptx-ops',
           '@chaoffice/pptx-render',
           '@chaoffice/pipelines',
           '@chaoffice/ai-search',
           '@chaoffice/file-parse',
           '@chaoffice/electron-utils',
           '@chaoffice/pptx-engine',
+          '@chaoffice/pptx-ops',
           'opentype.js',
         ],
       }),

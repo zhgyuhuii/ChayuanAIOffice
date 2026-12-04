@@ -19,8 +19,8 @@ export default defineConfig({
         exclude: [
           '@chaoffice/i18n',
           'pdf-lib',
-          '@chaoffice/electron-utils',
           '@chaoffice/font-metrics',
+          '@chaoffice/electron-utils',
         ],
       }),
     ],

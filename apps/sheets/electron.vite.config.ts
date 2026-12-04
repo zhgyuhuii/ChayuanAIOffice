@@ -10,7 +10,6 @@ export default defineConfig({
     plugins: [
       externalizeDepsPlugin({
         exclude: [
-          '@chaoffice/ai-provider',
           '@chaoffice/agent-core',
           '@chaoffice/ai-search',
           '@chaoffice/docx-engine',
@@ -19,6 +18,7 @@ export default defineConfig({
           '@chaoffice/i18n',
           '@chaoffice/pptx-render',
           '@chaoffice/xlsx-gateway',
+          '@chaoffice/ai-provider',
         ],
       }),
     ],
