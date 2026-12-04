@@ -156,6 +156,7 @@ import { useModalDialog } from './modal-dialog'
 import type { SelectedTableRibbon } from './table-design-actions'
 import type { TableOptionKey } from './table-design'
 import { builtinTablePalette, tableStyleNames, type TableStyleFamily } from './table-styles'
+import type { CellMode } from './cell-mode'
 import { ZoomDialog } from './ZoomDialog'
 
 // No File tab: file commands live in the macOS
@@ -370,6 +371,8 @@ interface ExcelShellProps {
   readonly onIsCellEditing: () => boolean
   /// Left side of the status bar (ready / streaming / AI progress messages).
   readonly statusMessage: string
+  /// Excel's status-bar mode: Ready / Enter / Edit
+  readonly cellMode?: CellMode
   /// 状态栏消息写入（样式对话框保存后的回执走这里）
   readonly onStatus: (message: string) => void
   /// 选择窗格：当前工作表浮动对象清单 + 定位回调
@@ -677,6 +680,7 @@ export function ExcelShell({
   onCommand,
   onIsCellEditing,
   statusMessage,
+  cellMode = 'ready',
   onStatus,
   onGetVisualObjects,
   onLocateVisual,
@@ -1647,6 +1651,8 @@ export function ExcelShell({
             {/* Status bar spans the sheet column only — the AI dock keeps the full window height (unified with docs/slides). */}
             <footer className="status-bar">
               <div className="status-left">
+                {/* Excel's Ready / Enter / Edit indicator leads the status bar */}
+                <span className="status-mode">{t(CELL_MODE_LABEL[cellMode])}</span>
                 {/* Formula view is per sheet and survives a save, so a sheet can
                     open showing formulas instead of values. Say so in the status
                     bar: the one-off toast that announced the switch is gone by
@@ -5237,6 +5243,14 @@ function Ribbon({
       ],
     },
   ]
+}
+
+const CELL_MODE_LABEL: Record<CellMode, StringKey> = {
+  ready: 'appModeReady',
+  enter: 'appModeEnter',
+  edit: 'appModeEdit',
+}
+
   return (
     <div
       // 隐文字/紧凑只属 stage 1/2：根类不得在 stage 3/4 残留，否则分组名钮

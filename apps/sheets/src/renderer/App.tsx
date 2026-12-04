@@ -75,6 +75,7 @@ import {
   noteSidecarCrash,
 } from './univer-sync'
 import { installEditorScrollFollow } from './editor-scroll-follow'
+import { installCellModeWatch, type CellMode } from './cell-mode'
 import { installGridGrowth } from './grid-growth'
 import { installCanvasResize } from './canvas-resize'
 import {
@@ -964,6 +965,7 @@ export function App({
   }
   const [changeWorkbookPasswordOpen, setChangeWorkbookPasswordOpen] = useState(false)
   const [message, setMessage] = useState(t('appReadyInitial'))
+  const [cellMode, setCellMode] = useState<CellMode>('ready')
   const sheetTabActions = useMemo(
     () => createSheetTabActions({ univerRef, lazyWorkbookRef, notify: setMessage }),
     [],
@@ -2175,6 +2177,8 @@ export function App({
     // Univer places the open cell editor once; keep it on its cell while the
     // grid scrolls (the bridge refresh is a no-op when no editor is open)
     const editorScrollFollow = installEditorScrollFollow(runtime)
+    // Excel's Ready / Enter / Edit indicator in the status bar
+    const cellModeDispose = installCellModeWatch(runtime, setCellMode)
     // Load-time wrap-row measures queue until Univer's auto-height
     // interceptor exists (lifecycle Rendered).
     const wrapMeasureDisposable = installWrapMeasureLifecycle(runtime)
@@ -3852,6 +3856,7 @@ export function App({
       gridGrowthDispose()
       canvasResizeDispose()
       editorScrollFollow.dispose()
+      cellModeDispose()
       wrapMeasureDisposable.dispose()
       prefersDark.removeEventListener('change', applyUniverDark)
       dateTextDisposable.dispose()
@@ -7776,6 +7781,7 @@ export function App({
         // adapted(2026-12-03): statusMessage 升级为 theirs 的 progressivePreview 三态；
         // theirs 的 formatPainterActive/onOpenWorkbook 本地 ExcelShell 无消费面未收
         // （空 csv 提示两件已在下方自动合并区，去重）
+        cellMode={cellMode}
         statusMessage={
           openingWorkbook
             ? t('appOpeningWorkbook')

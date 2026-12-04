@@ -1447,6 +1447,9 @@ export const en = {
   appFindTitle: 'Find & Select ⌘F',
   appReplace: 'Replace',
   appGoTo: 'Go To',
+  appModeReady: 'Ready',
+  appModeEnter: 'Enter',
+  appModeEdit: 'Edit',
   appInsertCells: 'Insert Cells…',
   appDeleteCells: 'Delete Cells…',
   appProtectedCellBlocked:

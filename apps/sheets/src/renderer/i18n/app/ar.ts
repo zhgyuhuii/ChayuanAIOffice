@@ -1433,6 +1433,9 @@ export const ar = {
   appFindTitle: 'بحث وتحديد ⌘F',
   appReplace: 'استبدال',
   appGoTo: 'الانتقال إلى',
+  appModeReady: 'جاهز',
+  appModeEnter: 'إدخال',
+  appModeEdit: 'تحرير',
   appInsertCells: 'إدراج خلايا…',
   appDeleteCells: 'حذف خلايا…',
   appProtectedCellBlocked:
