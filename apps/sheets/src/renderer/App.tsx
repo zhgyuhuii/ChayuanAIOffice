@@ -76,6 +76,7 @@ import {
 } from './univer-sync'
 import { installEditorScrollFollow } from './editor-scroll-follow'
 import { installGridGrowth } from './grid-growth'
+import { installCanvasResize } from './canvas-resize'
 import {
   pollUntilReady,
   runHeadlessRendererExport,
@@ -2167,6 +2168,9 @@ export function App({
     // the grid is sized to the data, so a blank sheet stops scrolling a few
     // columns past its last cell; this extends it ahead of the viewport
     const gridGrowthDispose = installGridGrowth(runtime)
+    // the canvas follows its host even while the page is too busy for Univer's
+    // idle-time resize
+    const canvasResizeDispose = installCanvasResize(runtime)
     // Univer places the open cell editor once; keep it on its cell while the
     // grid scrolls (the bridge refresh is a no-op when no editor is open)
     const editorScrollFollow = installEditorScrollFollow(runtime)
@@ -3843,6 +3847,7 @@ export function App({
       undoRedoSub.unsubscribe()
       findRevealDispose()
       gridGrowthDispose()
+      canvasResizeDispose()
       editorScrollFollow.dispose()
       wrapMeasureDisposable.dispose()
       prefersDark.removeEventListener('change', applyUniverDark)
