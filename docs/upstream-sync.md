@@ -822,6 +822,8 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 7. **chamind 无测试文件**：根链 vitest exit 1（"No test files found"）——test 脚本加 --passWithNoTests（台账披露，并行会话补测试后可移除）。
 8. **pipeline 吞退出码坑⑦再现身**：后台跑根链时包装器 exit 0 但日志真实 ROOT-TEST-EXIT=1（pipelines design-parts 红）——**后台任务通知的 exit code 不可信，必须查日志尾部真实退出码**。
 9. **build:web 兜底再立功**：前七门全绿后 build:web 兜出 sheets styles.css page-break 区熔坏（#2757 union 吞四个闭括号+属性行丢失=R40 docs styles.css 同款坑 30ee11b9a；typecheck/vitest 均不编译 CSS 故全链漏网）——**CSS 门禁只有 build:web 一道，凡 styles.css 有 union 的轮次必跑**。
+10. **坑⑨四犯扩域+对象重复键（真机追补）**：alias 前缀序坑本轮首次波及 **build 配置族**（electron.vite/vite.renderer——门禁此前只扫 vitest 配置族，全仓 build 族 13 处违规）；且 slides electron.vite 存在**对象重复键**（`@chaoffice/pptx-engine` 裸名两处——JS 重复键值取后键、**键序按首插位置**生效，位置错误极难目测）；真机 dev 栈（REMOTE_DEBUG_PORT CDP）兜出，b9a3bf9a8 全仓清收+断言（键唯一+裸名晚于子路径）。教训：**alias 两断言应纳入 check:* 门禁**。
+11. **dev 栈端口探测姿势（真机追补）**：本仓 vite dev server 绑 `localhost`=IPv6 `[::1]`，curl 127.0.0.1 探测全 000=假 down；轮询必须用 `http://[::1]:PORT/`。electron 残留清场：pkill electron-vite+察元AIOffice 后再起（devstack 端口占用两连）。
 
 ### adapted 清单（测试适配）
 
