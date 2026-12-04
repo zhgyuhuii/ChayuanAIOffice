@@ -3135,23 +3135,38 @@ textarea:focus {
   box-sizing: border-box;
   border: 1.5px dashed var(--sheets-excel-blue);
   pointer-events: none;
+}
+
 .page-break-handle {
   position: absolute;
   top: 0;
   left: 0;
   pointer-events: auto;
   touch-action: none;
+}
+
 .page-break-handle.row {
+  width: 100%;
   height: 7px;
   cursor: row-resize;
+}
+
 .page-break-handle.col {
   width: 7px;
+  height: 100%;
   cursor: col-resize;
+}
+
 .page-break-drag-guide {
   position: fixed;
   z-index: 1000;
+  pointer-events: none;
+}
+
 .page-break-drag-guide.row {
   border-top: 2px solid var(--sheets-excel-blue);
+}
+
 .page-break-drag-guide.col {
   border-left: 2px solid var(--sheets-excel-blue);
 }
