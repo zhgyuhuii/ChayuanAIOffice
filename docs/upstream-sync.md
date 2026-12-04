@@ -821,6 +821,7 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 6. **vitest alias 前缀序坑⑨三犯**：slides vitest.config 四个长前缀别名落在 `@chaoffice/pipelines/slides` 之后→11 个测试文件 import 解析炸；r47-alias-reorder.cjs 批修 5 处配置。
 7. **chamind 无测试文件**：根链 vitest exit 1（"No test files found"）——test 脚本加 --passWithNoTests（台账披露，并行会话补测试后可移除）。
 8. **pipeline 吞退出码坑⑦再现身**：后台跑根链时包装器 exit 0 但日志真实 ROOT-TEST-EXIT=1（pipelines design-parts 红）——**后台任务通知的 exit code 不可信，必须查日志尾部真实退出码**。
+9. **build:web 兜底再立功**：前七门全绿后 build:web 兜出 sheets styles.css page-break 区熔坏（#2757 union 吞四个闭括号+属性行丢失=R40 docs styles.css 同款坑 30ee11b9a；typecheck/vitest 均不编译 CSS 故全链漏网）——**CSS 门禁只有 build:web 一道，凡 styles.css 有 union 的轮次必跑**。
 
 ### adapted 清单（测试适配）
 
@@ -832,14 +833,14 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 
 ### 门禁终态
 
-（本轮门禁完成后回填）typecheck 全链 0 error；check:* 十二门全绿；品牌非豁免区 0；根测试链全工作区 exit 0（详见 §5 进度表）；lint 待孤儿清理代理终报后回填；build:web 待跑；cargo 344/344（xlsx-engine，含 #2757 流式测试族）。
+**全八门绿**：根测试链 39 工作区 exit 0、**33,670 passed + 50 skipped + 0 failed**（R46 基线 29,566，本轮上游+本地净增 ~4,100）；typecheck 全链 0 error；根 lint **0 error/37 warning（=基线，清理前 2838 error 其中 2,763 来自 docs/1204 vendor 噪声）**；check:* 十二门全绿；品牌非豁免区 0（分支 37 vs main 44，-7 全部有意）；cargo 344/344（xlsx-engine 含 #2757 流式族）；font-faces fixture 重钉（±25 对称纯重排）；build:web exit 0（兜底兜出 sheets styles.css 熔坏——见事故 9）。
 
 ### 并行会话与挂账
 
 - **chaMind 第七编辑器**（apps/chamind 26 文件+shell 接线+根 workspaces 三链注册）：并行会话全程施工，本轮门禁按「共存全绿」口径收口；其终态由该会话自行提交收敛。
 - **挂账**：① sheets Ribbon formatPainterActive/onOpenWorkbook 上游面板面未收（等上游面板整进）；② i18n CJK 泄漏 ~340 处 main 存量（补译流程）；③ tools 基线品牌债四件（R41 挂账延续）；④ docs/1204 来历待用户确认。
 
-**R47 起点=dacbab231，终点=8f303083**（=upstream/main 当前）。快照链：93c8a3daa（快照）→de00954c2（#3048）→382cabdd4（#3055）→4432d2c6e（#2757）→03b3dea80（门禁收口）→2f8917689（docs/1204 解除跟踪）→本轮终链待门禁定稿。
+**R47 起点=dacbab231，终点=8f303083**（=upstream/main 当前）。快照链：93c8a3daa（快照）→de00954c2（#3048）→382cabdd4（#3055）→4432d2c6e（#2757）→03b3dea80（门禁收口）→2f8917689（docs/1204 解除跟踪）→81cca563d（lint 终批）→059c4cf20→54ccd6c65→70f601933（styles.css 熔坏修复，终链）。
 
 
 ## 第四十六轮（2026-11-28，上游 c57dc1a2a..2c17f6a8e 23 提交全吸收，施工于 sync/46-upstream；区间无新 tag（describe=v0.13.886-23-g2c17f6a8e），chaofficeUpstreamVersion 维持 0.13.886，六段 1.0.22.0.13.886 不动，本轮未打包 Z 不动）
