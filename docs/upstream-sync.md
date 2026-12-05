@@ -826,7 +826,7 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 - **继承挂账**：① sheets Ribbon formatPainterActive/onOpenWorkbook 上游面板面（R47）；② i18n CJK 泄漏 ~340 处 main 存量（R47）；③ tools 品牌债四件（R41）。
 - **e2e 基线**：docs-ribbon-structure.json 随 #2968 更新（Zotero tab 增 Cite 组）——真机阶段以 Playwright docs-ribbon-structure spec 验证（本机无 Zotero 走「tab 隐藏」断言分支；装机有 Zotero 时比对基线全文）。
 
-**R48 起点=8f303083，终点=0917fd54**（=upstream/main 当前，本轮完成后）。分支链：11 pick（53dfffaee→6d001b39a）+ adapted（8d9ac19c6）→ merge main（--no-ff）。
+**R48 起点=8f303083，终点=0917fd54**（=upstream/main 当前，本轮完成后）。分支链：11 pick（53dfffaee→6d001b39a）+ adapted（8d9ac19c6）+ docs（d06ab1485）→ merge main=**788a0cb29**（已推 origin）；真机报告 docs/upstream-sync-r48-test.md PASS。下轮 R49 起点=0917fd54。
 
 
 ## 第四十七轮（2026-12-04，上游 2c17f6a8e..8f303083 34 提交全吸收（31 快照一次并入+3 逐件 pick），施工于 sync/47-upstream；终点含 tag v0.14.96（=快照 91a9ae18 处），chaofficeUpstreamVersion 0.13.886→0.14.96，六段 1.0.22.0.14.96——自有版本本轮已至 1.0.23 已打包，本轮未发新包 Z 不动）
