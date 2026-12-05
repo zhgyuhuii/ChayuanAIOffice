@@ -5243,14 +5243,6 @@ function Ribbon({
       ],
     },
   ]
-}
-
-const CELL_MODE_LABEL: Record<CellMode, StringKey> = {
-  ready: 'appModeReady',
-  enter: 'appModeEnter',
-  edit: 'appModeEdit',
-}
-
   return (
     <div
       // 隐文字/紧凑只属 stage 1/2：根类不得在 stage 3/4 残留，否则分组名钮
@@ -5844,6 +5836,12 @@ const CELL_MODE_LABEL: Record<CellMode, StringKey> = {
       </RibbonGroupLevelsContext.Provider>
     </div>
   )
+}
+
+const CELL_MODE_LABEL: Record<CellMode, StringKey> = {
+  ready: 'appModeReady',
+  enter: 'appModeEnter',
+  edit: 'appModeEdit',
 }
 
 /// ── WPS-style option-row icons (linear SVG thumbnails drawn to the same
