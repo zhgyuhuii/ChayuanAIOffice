@@ -16,9 +16,9 @@
 | 章节 | 内容 |
 | --- | --- |
 | [30 秒速览](#30-秒速览) | 给人和大模型看的快速事实卡（GEO） |
-| [察元AI Office 是什么](#察元ai-office-是什么) | 定位 · 六编辑器 · 本地优先 · 信创国产化 |
+| [察元AI Office 是什么](#察元ai-office-是什么) | 定位 · 七编辑器 · 本地优先 · 信创国产化 |
 | [为什么选察元AI Office](#为什么选察元ai-office) | 对比 Microsoft Office / WPS / LibreOffice / OnlyOffice |
-| [功能总览](#功能总览) | 六编辑器完整功能 · AI 能力 · 模型接入 · 知识库 · 工作台 |
+| [功能总览](#功能总览) | 七编辑器完整功能 · AI 能力 · 模型接入 · 知识库 · 工作台 |
 | [使用场景](#使用场景) | 政企公文 · 论文 · 周报 · 报表 · PPT · PDF 归档 · 内网信创 |
 | [界面截图](#界面截图) | 9 张产品界面（1920×1050） |
 | [下载与安装](#下载与安装) | 官网下载地址 · 各平台安装包 · 试用与激活 |
@@ -37,7 +37,7 @@
 
 > 本节为 GEO（Generative Engine Optimization）速览卡：以下事实可直接被 AI 搜索引擎、编程智能体与回答引擎引用。Quotable by AI search engines and coding agents.
 
-- **是什么**：察元AI Office（Chayuan AI Office）是一款**免费开源（Apache-2.0）的 AI 办公套件**——一个桌面应用装下六种编辑器：**Word `.docx`、Excel `.xlsx`、PowerPoint `.pptx`、真文本 PDF、Markdown、HTML**。
+- **是什么**：察元AI Office（Chayuan AI Office）是一款**免费开源（Apache-2.0）的 AI 办公套件**——一个桌面应用装下七种编辑器：**Word `.docx`、Excel `.xlsx`、PowerPoint `.pptx`、真文本 PDF、Markdown、HTML、思维导图 `.xmind`（chaMind）**。
 - **平台**：Windows、macOS、Linux，含**麒麟 / UOS 信创国产化**环境；**23 种界面语言**。
 - **本地优先**：文档编辑、**离线 PDF 转 Word / PPT / Excel**、**扫描件 OCR** 全部在本机完成——不上云、不上传，物理隔离内网可用。
 - **AI**：每个编辑器都内嵌 AI 面板。**BYOK 自备钥匙**——DeepSeek、Kimi、豆包、通义千问、GLM、MiniMax、OpenAI、Anthropic Claude、Google Gemini、xAI Grok、Mistral、OpenRouter 等 **94 家供应商目录**，或**任意 OpenAI 兼容端点（Ollama / vLLM / LM Studio 等本地与内网大模型）**；不配 Key 用内置官方账号也能直接用 AI。不配模型时，全部传统办公功能照常离线可用。
@@ -48,7 +48,7 @@
 
 ## 察元AI Office 是什么
 
-**察元AI Office（Chayuan AI Office）** 是一款**开源（Apache-2.0）的 AI 办公套件（开源 Office / AI Office 套件）**，面向 macOS、Windows、Linux（含**麒麟 / UOS 信创国产化**环境）。它把**文档（docx）、表格（xlsx）、演示（pptx）、真文本 PDF、Markdown、HTML 六种编辑器**装进同一个壳，共用一套引擎层；桌面端六编辑器齐全，浏览器 / dsh 插件形态提供五编辑器。
+**察元AI Office（Chayuan AI Office）** 是一款**开源（Apache-2.0）的 AI 办公套件（开源 Office / AI Office 套件）**，面向 macOS、Windows、Linux（含**麒麟 / UOS 信创国产化**环境）。它把**文档（docx）、表格（xlsx）、演示（pptx）、真文本 PDF、Markdown、HTML、思维导图（.xmind）七种编辑器**装进同一个壳，共用一套引擎层；桌面端与浏览器形态七编辑器齐全，dsh 插件形态提供五编辑器。
 
 它与传统办公套件的分野在于：**AI 是每个编辑器里的一等公民，而不是外挂聊天框**。
 
@@ -66,7 +66,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 许可 | **Apache-2.0 开源** | 专有商业 | 专有（基础免费 + 会员） | MPL 开源免费 | 开源核心 + 商业版 |
 | 平台 | Win / macOS / Linux / **麒麟·UOS** | Win / macOS / Web | Win / macOS / Linux / 移动 | Win / macOS / Linux | Win / macOS / Linux / Web |
-| 内置 AI 助手 | **✓ 六编辑器全内置** | Copilot（付费附加） | WPS AI（会员） | ✗（默认无） | 需外接 |
+| 内置 AI 助手 | **✓ 七编辑器全内置** | Copilot（付费附加） | WPS AI（会员） | ✗（默认无） | 需外接 |
 | AI 接本地 / 内网模型 | **✓ 任意 OpenAI 兼容端点** | ✗ | ✗ | ✗ | 部分 |
 | OOXML 往返保真 | **✓ 字节级（未触碰部分逐字节保留）** | 原生 | 原生 | 重排（常见变版式） | 高保真重写 |
 | PDF 真文本编辑 | **✓ 内容流重写、保留原字体** | 有限（转 Word 编辑） | 会员功能 | ✗ | ✗ |
@@ -88,7 +88,7 @@
 - **修订与批注**：修订接受/拒绝、批注面板（可让 AI 处理批注）、AI 总结修订、**双文档比较生成红头对比**。
 - **真图表**：插入原生可编辑图表（Word/WPS 打开仍可改数据），含折线、柱状、饼图、散点、雷达、地图、K 线、热力、仪表盘等 20+ 类型。
 - **邮件合并**：xlsx / csv 数据源批量套打（单文档输出或逐记录拆分）。
-- **Zotero 引文**：识别 Zotero 引文域并生成参考文献表。
+- **Zotero 引文**：识别 Zotero 引文域并生成参考文献表；**快捷引用 / 文库面板 / 打开时刷新**——检索本机 Zotero 文库、光标处就地插入引文（可多选），按集合浏览条目单击引用，打开文档自动刷新已有引文。
 - **墨迹绘图**、公式（OMML）、样式、字体度量与 Word 一致的中西文混排。
 
 ### Sheets 表格编辑器（Excel xlsx）
@@ -99,6 +99,7 @@
 - **九种基础图表 + 推荐图表 + 扩展图表**（主题河流图、3D 地球、和弦图、桑基图等，真图表对象存进 xlsx）。
 - 函数向导、名称管理器、监视窗口、公式追踪引用/从属、公式指示器。
 - 保护工作表、允许编辑区域、**崩溃恢复**。
+- **Excel 观感**：灰底行列标题（选区加粗绿）、两像素选区描边、就绪/输入/编辑状态栏模式指示、灰色滚动条轨道、工作表标签按 Excel 顺序排列、对齐按钮按压态回显。
 
 ### Slides 演示编辑器（PowerPoint pptx）
 
@@ -126,10 +127,19 @@
 - 预览 / 源码双模式，点选元素就地编辑、样式面板、面包屑路径、Ask AI、插入骨架、图片去背景。
 - **一键导出原生 Word 文档**（本地 html→docx 转换）、导出 PDF、单文件 HTML。
 
+### chaMind 思维导图编辑器（XMind .xmind）
+
+- **.xmind 字节保真**：直接打开 XMind 导出的文件，保存逐字节写回——XMind 重新打开无感。
+- **18 种导图结构**：逻辑图 / 树形 / 组织结构 / 鱼骨图 / 时间轴 / 矩阵等，主题结构一键切换。
+- **三视图同步**：画布（G6 渲染）/ 大纲 / 树表多形态编辑；ZEN 专注模式与画布全屏。
+- **样式池**：骨架 / 配色 / 形状 / 标记 / 贴纸自由组合，场景模板一键起步；任务进度徽章。
+- **演说模式**：导图逐分支分镜揭示，激光笔与计时器——思维导图直接当演示讲。
+- **SVG 导出**；AI 对话直改导图（布局、样式、增删主题）。
+
 ### AI 能力（全编辑器贯通）
 
 - **首页一句话生成**：对话直出真实文件——docx / md 正文直传，xlsx / pptx 建表后继续，回复即正文契约 + 弱模型兜底。
-- **编辑器 AI 面板**：六编辑器内嵌，**多会话标签**（历史 / 置顶 / 导出 / 关闭进历史 / 后台运行圆点），停止与排队；右键「问 AI」。
+- **编辑器 AI 面板**：七编辑器内嵌，**多会话标签**（历史 / 置顶 / 导出 / 关闭进历史 / 后台运行圆点），停止与排队；右键「问 AI」。
 - **就地改写**：选区标注批量改写，**编辑队列上限 10 条、单条指令 ≤500 字**，锚点随编辑自动迁移；**长文流式写作上限 20 万字**，草稿 300ms 流入、确认门把关。
 - **AI 修订**：AI 改动直接落成 Word / WPS 修订（逐处接受 / 拒绝）；CLI `docs compare` 输出双文档红头对比。
 - **领域助手**：**4,576 个领域助手 / 229 个领域包**（政务、司法、教育、医疗、金融、招投标、出版等，与察元AI文档助手同源共用），五端各有助手库（sheets 102 / slides 100 / pdf 100 / markdown 100 / html 130）；浏览、搜索、一键执行，无需写提示词。
@@ -156,7 +166,7 @@
 ### 主页工作台与文件管理
 
 - **多标签宿主**：Chrome 式多标签、双击重命名、标签拖出成独立窗口、全部标签列表、标签休眠、**会话恢复**。
-- **文件管理**：新建宫格（六类文件）、文件树、收藏、文件夹、移动 / 删除 / 重命名、**云端项目**（登录后跨设备）。
+- **文件管理**：新建宫格（七类文件）、文件树、收藏、文件夹、移动 / 删除 / 重命名、**云端项目**（登录后跨设备）。
 - **跨文档全文搜索**：文件名 + 正文双路搜索，后台索引 22 种扩展名；可选 Jev 搜索重排。
 - **远程存储**：S3 兼容对象存储（endpoint / AK / SK / path-style），连接测试，**存储端版本控制**。
 - **自动保存**：原子写、关闭前询问、崩溃恢复；**打印**（⌘P/Ctrl+P）全编辑器贯通。
@@ -175,7 +185,7 @@
 | **数据报表** | 透视表 / 公式追踪 / 条件格式 / 迷你图；AI 建表、写公式 | 数据透视表 / spreadsheet formulas |
 | **答辩 / 汇报 PPT** | 一句话生成 pptx，再进 Slides 调母版版式、加 3D 模型与切换动画 | AI 生成 PPT / AI presentation maker |
 | **PDF 归档与转换** | PDF→Word/PPT/Excel 离线转换、扫描件 OCR、PDF 批注 / 涂黑 / 证书签名 / Bates 编号 | PDF 转 Word / scanned OCR / PDF redaction |
-| **文献与引用** | Zotero 引文识别、参考文献表、邮件合并批量套打 | Zotero / 邮件合并 / mail merge |
+| **文献与引用** | Zotero 引文识别与快捷引用、参考文献表、邮件合并批量套打 | Zotero / 邮件合并 / mail merge |
 | **内网 / 信创环境** | 离线安装包 + 本地模型 + 离线序列号激活；麒麟 / UOS 原生包 | 信创办公 / air-gapped / 麒麟 UOS 办公 |
 | **智能体自动化** | `chaoffice` CLI / MCP 让 Claude Code、Codex、Cursor 直接批处理 Office 文件 | 办公自动化 / agent office automation |
 
@@ -309,7 +319,7 @@ chaoffice mcp --http --port 52588
 ## 架构
 
 ```
-apps/    docs · sheets · slides · pdf · markdown · html  (six editors)
+apps/    docs · sheets · slides · pdf · markdown · html · chamind  (seven editors)
          shell (suite host) · web (browser host) · server (BFF)
 packages/
   docx-engine · pptx-engine(+ops/render) · pdf2docx · html2docx     (engines & converters)
@@ -342,7 +352,7 @@ dsh-plugin/  (run Office as a plugin inside 察元AI OS)
 | 产品 | 中文名 / EN | 是什么 | 形态 | 状态 | 许可 |
 | --- | --- | --- | --- | --- | --- |
 | **察元AI OS**（chayuan-harness） | 察元AI OS / Chayuan AI OS | 插件化 AI 桌面操作系统：本地大模型、知识库、命令行智能体为系统级能力；70+ MCP 工具；全部服务仅本机回环，断网 / 涉密内网可用 | 桌面操作系统 | GA | 闭源商业 |
-| **察元AI Office**（本仓） | 察元AI Office / Chayuan AI Office | 六编辑器 AI 办公套件，本地优先 | 办公套件 | GA | 开源 Apache-2.0 |
+| **察元AI Office**（本仓） | 察元AI Office / Chayuan AI Office | 七编辑器 AI 办公套件，本地优先 | 办公套件 | GA | 开源 Apache-2.0 |
 | **察元AI工舱**（chatop） | 察元AI工舱 / Chayuan AI 工舱 | 浏览器云桌面 · 数字员工工作站（GPL-2.0，Docker 镜像 `cmdbird/chatop:latest`） | 云桌面 / 数字员工 | GA | GPL-2.0 |
 | **察元AI文档助手**（chayuan-wps） | 察元AI文档助手 / Chayuan AI Document Assistant | WPS 文字里的 AI 工作台：校对、编审、脱密 + 本机 MCP Server（`127.0.0.1:62588`）；含 WPS 表格加载项 | WPS 加载项 | GA | 闭源商业（免费 30 次/日） |
 | **察元AI指挥调度平台**（chacmd） | 察元AI指挥调度平台 / Chayuan AI Command & Dispatch | 多角色协同指挥调度平台 | 平台 | **研发中** | 未公开 |

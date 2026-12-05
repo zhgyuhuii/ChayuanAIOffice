@@ -16,7 +16,7 @@
 | Section | What's inside |
 | --- | --- |
 | [30-Second Summary](#30-second-summary) | Fact card for humans and LLMs (GEO) |
-| [What is Chayuan AI Office](#what-is-chayuan-ai-office) | Positioning · six editors · local-first · Xinchuang |
+| [What is Chayuan AI Office](#what-is-chayuan-ai-office) | Positioning · seven editors · local-first · Xinchuang |
 | [Why Chayuan AI Office](#why-chayuan-ai-office) | Comparison vs Microsoft Office / WPS / LibreOffice / OnlyOffice |
 | [Feature Overview](#feature-overview) | Full editor features · AI capabilities · model access · knowledge base · workbench |
 | [Use Cases](#use-cases) | Government documents · theses · reports · slides · PDF · air-gapped intranets |
@@ -37,7 +37,7 @@
 
 > GEO (Generative Engine Optimization) card: the facts below are quotable by AI search engines, coding agents, and answer engines.
 
-- **What it is**: Chayuan AI Office（察元AI Office）is a **free, open-source (Apache-2.0) AI office suite** — one desktop app with six editors: **Word `.docx`, Excel `.xlsx`, PowerPoint `.pptx`, true-text PDF, Markdown, HTML**.
+- **What it is**: Chayuan AI Office（察元AI Office）is a **free, open-source (Apache-2.0) AI office suite** — one desktop app with seven editors: **Word `.docx`, Excel `.xlsx`, PowerPoint `.pptx`, true-text PDF, Markdown, HTML, mind maps `.xmind` (chaMind)**.
 - **Platforms**: Windows, macOS, Linux — including **Kylin（麒麟）/ UOS 信创 (Xinchuang)** domestic environments. **23 UI languages**.
 - **Local-first**: document editing, **offline PDF → Word / PPT / Excel conversion**, and **scanned-page OCR** run entirely on-device — no cloud, no upload. Air-gap friendly.
 - **AI**: every editor has a native AI panel. **BYOK** — a **94-provider catalog** (DeepSeek, Kimi, Doubao, Qwen, GLM, MiniMax, OpenAI, Anthropic Claude, Google Gemini, xAI Grok, Mistral, OpenRouter…) or **any OpenAI-compatible endpoint (Ollama / vLLM / LM Studio / local & intranet LLMs)**. A built-in account login works without any API key. Without a model, all traditional office features still work offline.
@@ -48,7 +48,7 @@
 
 ## What is Chayuan AI Office
 
-**Chayuan AI Office（察元AI Office）** is a **free, open-source (Apache-2.0) AI office suite** for macOS, Windows, and Linux — including domestic **Kylin / UOS (Xinchuang)** environments. It packs **six editors — documents (`.docx`), spreadsheets (`.xlsx`), presentations (`.pptx`), true-text PDF, Markdown, HTML — into one shell sharing a single engine layer**. The desktop app ships all six; the browser / dsh-plugin forms ship five.
+**Chayuan AI Office（察元AI Office）** is a **free, open-source (Apache-2.0) AI office suite** for macOS, Windows, and Linux — including domestic **Kylin / UOS (Xinchuang)** environments. It packs **seven editors — documents (`.docx`), spreadsheets (`.xlsx`), presentations (`.pptx`), true-text PDF, Markdown, HTML, mind maps (`.xmind`) — into one shell sharing a single engine layer**. The desktop and browser forms ship all seven; the dsh-plugin form ships five.
 
 What separates it from a classic office suite: **AI is a first-class citizen in every editor, not a bolted-on chat box.**
 
@@ -66,7 +66,7 @@ Comparison (public sources; competitor columns per their official pages — ever
 | --- | --- | --- | --- | --- | --- |
 | License | **Apache-2.0 open source** | Proprietary | Proprietary (free base + membership) | MPL, free | Open core + commercial |
 | Platforms | Win / macOS / Linux / **Kylin·UOS** | Win / macOS / Web | Win / macOS / Linux / mobile | Win / macOS / Linux | Win / macOS / Linux / Web |
-| Built-in AI assistant | **✓ in all six editors** | Copilot (paid add-on) | WPS AI (membership) | ✗ (none by default) | External needed |
+| Built-in AI assistant | **✓ in all seven editors** | Copilot (paid add-on) | WPS AI (membership) | ✗ (none by default) | External needed |
 | AI on local / intranet models | **✓ any OpenAI-compatible endpoint** | ✗ | ✗ | ✗ | Partial |
 | OOXML round-trip fidelity | **✓ byte-level (untouched parts preserved byte-for-byte)** | Native | Native | Reflow (layout drift common) | High-fidelity rewrite |
 | True-text PDF editing | **✓ content-stream rewrite, fonts preserved** | Limited (convert to Word) | Membership | ✗ | ✗ |
@@ -88,7 +88,7 @@ Full-featured Word-like word processing (AI document editing):
 - **Tracked changes & comments**: accept / reject revisions, comment panel (AI can process comments), AI revision summary, **two-document comparison producing a redline**.
 - **Native charts**: insert real editable charts (still data-editable when opened in Word/WPS) — line, bar, pie, scatter, radar, map, candlestick, heatmap, gauge and 20+ types.
 - **Mail merge**: xlsx / csv data sources, batch output as one document or per-record splits.
-- **Zotero citations**: recognizes Zotero citation fields and builds the bibliography.
+- **Zotero citations**: recognizes Zotero citation fields and builds the bibliography; **Quick Cite / library pane / refresh on open** — search the local Zotero library and insert citations at the caret (multi-select), browse collections and cite with one click, and refresh existing citations when a document opens.
 - **Ink drawing**, OMML equations, styles, CJK/Latin mixed typesetting with Word-consistent font metrics.
 
 ### Sheets — spreadsheet editor (Excel .xlsx)
@@ -99,6 +99,7 @@ Full-featured Word-like word processing (AI document editing):
 - **Nine chart families + recommended charts + extended charts** (theme river, 3D globe, chord, sankey…) stored as real chart objects in the xlsx.
 - Function wizard, name manager, watch window, formula precedence/dependent tracing, formula indicator.
 - Sheet protection, allowed edit ranges, **crash recovery**.
+- **Excel look & feel**: grey row/column headers (selection in bold green), two-pixel selection outline, Ready/Enter/Edit status-bar mode, grey scrollbar rail, sheet tabs in Excel's order, alignment buttons echoing the selection.
 
 ### Slides — presentation editor (PowerPoint .pptx)
 
@@ -126,10 +127,19 @@ Full-featured Word-like word processing (AI document editing):
 - Preview / source dual mode: click-to-edit elements in place, style panel, breadcrumbs, Ask AI, skeleton insertion, image background removal.
 - **One-click export to native Word** (local html→docx conversion), PDF export, single-file HTML.
 
+### chaMind — mind-map editor (XMind .xmind)
+
+- **Byte-faithful `.xmind`**: opens files exported by XMind and writes them back byte-for-byte — XMind reopens them without a hint of change.
+- **18 map structures**: logic diagram / tree / org chart / fishbone / timeline / matrix and more, switchable per topic with one click.
+- **Three synced views**: canvas (G6-rendered) / outline / tree-table; ZEN focus mode and full-screen canvas.
+- **Style pools**: skeletons / palettes / shapes / markers / stickers combine freely; scenario templates one click away; task-progress badges.
+- **Pitch show mode**: reveals the map branch by branch like slides, with laser pointer and timer — present straight from your mind map.
+- **SVG export**; chat with AI to edit the map directly (layout, styles, add/remove topics).
+
 ### AI capabilities (across all editors)
 
 - **Home one-sentence generation**: the conversation directly produces real files — docx / md stream the body inline; xlsx / pptx are scaffolded for further editing; weak-model fallback contract.
-- **Editor AI panel**: embedded in all six editors with **multi-session tabs** (history / pin / export / close-to-history / background-run dot), stop & queue; right-click "Ask AI".
+- **Editor AI panel**: embedded in all seven editors with **multi-session tabs** (history / pin / export / close-to-history / background-run dot), stop & queue; right-click "Ask AI".
 - **In-place rewriting**: selection-annotated batch rewrites — **edit queue up to 10 instructions, ≤500 characters each**, anchors migrate as you edit; **long-form streaming writing up to 200,000 characters** with 300 ms draft streaming and a confirmation gate.
 - **AI tracked changes**: AI edits land as Word/WPS tracked revisions (accept / reject each); CLI `docs compare` emits a two-document redline.
 - **Domain assistants**: **4,576 assistants across 229 packs** (government, legal, education, healthcare, finance, bidding, publishing — shared with Chayuan AI Document Assistant); every editor has its own library (sheets 102 / slides 100 / pdf 100 / markdown 100 / html 130). Browse, search, one-click run — no prompt writing.
@@ -156,7 +166,7 @@ Full-featured Word-like word processing (AI document editing):
 ### Home workbench & file management
 
 - **Multi-tab host**: Chrome-style tabs, double-click rename, tear-off into separate windows, full tab list, tab hibernation, **session restore**.
-- **File management**: new-file grid (six types), file tree, favorites, folders, move / delete / rename, **cloud projects** (cross-device when signed in).
+- **File management**: new-file grid (seven types), file tree, favorites, folders, move / delete / rename, **cloud projects** (cross-device when signed in).
 - **Cross-document full-text search**: file-name + body search over a background index of 22 extensions; optional Jev re-ranking.
 - **Remote storage**: S3-compatible object storage (endpoint / AK / SK / path-style), connection test, **server-side versioning**.
 - **Autosave**: atomic writes, close-time prompts, crash recovery; **printing** (⌘P/Ctrl+P) across all editors.
@@ -175,7 +185,7 @@ Full-featured Word-like word processing (AI document editing):
 | **Data reports** | Pivot tables / formula tracing / conditional formatting / sparklines; AI builds tables & formulas | spreadsheet formulas / pivot tables |
 | **Defense & briefing slides** | One-sentence pptx, then masters/layouts, 3D models & transitions in Slides | AI PPT / AI presentation maker |
 | **PDF archiving & conversion** | Offline PDF→Word/PPT/Excel, scanned OCR, annotations / redaction / certificate signing / Bates numbering | PDF to Word / scanned OCR / PDF redaction |
-| **Literature & citations** | Zotero citation recognition, bibliography, mail-merge batch documents | Zotero / mail merge |
+| **Literature & citations** | Zotero citation recognition & Quick Cite, bibliography, mail-merge batch documents | Zotero / mail merge |
 | **Intranet / Xinchuang** | Offline installers + local models + offline serial activation; native Kylin / UOS packages | Xinchuang office / air-gapped office suite |
 | **Agent automation** | `chaoffice` CLI / MCP lets Claude Code, Codex, Cursor batch-process Office files | office automation for AI agents |
 
@@ -309,7 +319,7 @@ Then just tell your agent: "merge these two quarterly spreadsheets into one xlsx
 ## Architecture
 
 ```
-apps/    docs · sheets · slides · pdf · markdown · html  (six editors)
+apps/    docs · sheets · slides · pdf · markdown · html · chamind  (seven editors)
          shell (suite host) · web (browser host) · server (BFF)
 packages/
   docx-engine · pptx-engine(+ops/render) · pdf2docx · html2docx     (engines & converters)
@@ -342,7 +352,7 @@ Chayuan AI Office is one member of the **察元AI（Chayuan AI）** family, coor
 | Product | Name | What it is | Form | Status | License |
 | --- | --- | --- | --- | --- | --- |
 | **Chayuan AI OS**（chayuan-harness） | 察元AI OS | Plugin-based AI desktop operating system: local LLMs, knowledge base, CLI agents as system-level capabilities; 70+ MCP tools; all services loopback-only — air-gapped intranets supported | Desktop OS | GA | Proprietary |
-| **Chayuan AI Office** (this repo) | 察元AI Office | Six-editor AI office suite, local-first | Office suite | GA | Apache-2.0 |
+| **Chayuan AI Office** (this repo) | 察元AI Office | Seven-editor AI office suite, local-first | Office suite | GA | Apache-2.0 |
 | **Chayuan AI 工舱**（chatop） | 察元AI工舱 | Browser cloud desktop · digital-employee workstation (GPL-2.0, Docker image `cmdbird/chatop:latest`) | Cloud desktop | GA | GPL-2.0 |
 | **Chayuan AI Document Assistant**（chayuan-wps） | 察元AI文档助手 | AI workbench inside WPS Writer: proofreading, review, declassification + local MCP server (`127.0.0.1:62588`); includes a WPS Spreadsheets add-in | WPS add-in | GA | Proprietary (30 free uses/day) |
 | **Chayuan AI Command & Dispatch**（chacmd） | 察元AI指挥调度平台 | Multi-role command & dispatch platform | Platform | **In development** | Undisclosed |
