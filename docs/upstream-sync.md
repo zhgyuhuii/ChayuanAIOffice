@@ -17,7 +17,7 @@
 | 上游 | `/Users/zyh/work/genoffice`（origin `git@github.com:genspark-ai/chaoffice.git`） |
 | 历史关系 | **无共同祖先**：本仓 `8d108c3` 为整树导入（2026-08-30），禁止一次性 merge（空树基准 → 两千个 add/add 冲突） |
 | 目标 | 全部拉齐到上游 HEAD `6d16796`（2026-09-07），本地全部功能改动保持不变 |
-| 状态 | **第四十七轮完成（2026-12-04，上游 2c17f6a8e..8f303083 34 提交全吸收（快照 #3058 31 提交一次并入+#3048/#3055/#2757 三件逐 pick），施工于 sync/47-upstream；三引擎数据驱动重构大轮：切换画廊注册表/动画程序模型/参考线入文件/#2757 大流式 XLSX（本地 mmap spill 设计退役）；chaofficeUpstreamVersion 0.13.886→0.14.96、六段 1.0.22.0.14.96；并行 chaMind 第七编辑器同工作区共存施工——详见 §R47 小节**；历史轮次见 §5 进度表与各轮小节 |
+| 状态 | **第四十八轮完成（2026-12-05，上游 8f303083..0917fd54 11 提交全吸收（11 件逐 pick），施工于 sync/48-upstream；sheets Excel 观感族 6 件+docs Zotero 引文大件+三修复；区间无新 tag，chaofficeUpstreamVersion 维持 0.14.96、六段 1.0.23.0.14.96 不动；并行 chaMind 会话继续同工作区活跃施工，本轮提交零 chamind 文件——详见 §R48 小节**；历史轮次见 §5 进度表与各轮小节 |
 
 ## 2. 基准定位（调研结论，已核实）
 
@@ -785,6 +785,48 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 | html file-video/voice.png | 本地面板未用（99e9c2897 恢复面内），上游 html AiPanel 用 | 收敛 attachment echo 到共享件时自然消费 |
 
 **R41 起点=0ac588ff**（v0.12.852-28-g0ac588ff）。
+
+
+## 第四十八轮（2026-12-05，上游 8f303083..0917fd54 11 提交全吸收（11 件逐 pick），施工于 sync/48-upstream；区间无新 tag（describe=v0.14.96-14-g0917fd54），chaofficeUpstreamVersion 维持 0.14.96，六段 1.0.23.0.14.96 不动，本轮未打包 Z 不动）
+
+> 上游 11 提交=**sheets Excel 观感族 6 件**（#3067 对齐六钮按压态回显/#3072 网格越过隐藏列与屏幕末列/#3078 网格画布随宿主即时调整免 idle 等待/#3075 状态栏就绪·输入·编辑模式指示+工作表标签 Excel 顺序（CSS order）/#3076 Excel 灰底行列标题（选区加粗绿）+功能区凸卡/#3079 滚动条上灰色轨道）+ **docs Zotero 引文大件**（#2968 Quick Cite 检索本机 Zotero 文库就地插引文+文库面板集合浏览+打开时自动刷新，22 文件 +2790）+ 三修复：docs 安装拉丁字体 OS/2 win metrics（#3018）/docx-engine 删除域指令修复（#3070）/xlsx-gateway 透视空白桶滤空白文本（#3069）。
+
+### 施工形态
+
+- 11 件逐件 cherry-pick（时序 2f70f746→0917fd54）；冲突 3 件（#3067/#2968/#3075）hunk 级融合，其余 8 件干净；提交面与上游 diff 逐文件一致（66 文件 +3985/−55 vs 上游 +3982/−55，差值=adapted 注释与融合行）。
+- 并行 chaMind 会话继续同工作区**活跃施工**（标准主题适配器在途，19:52 仍在改文件）：本轮 11 提交经逐件验证**零 chamind 文件**；门禁按「同步面零新增+chamind 面归该会话收敛」双口径收口。
+
+### 《冲突与裁决清单》（合并门禁规则 v2 三栏，供事后审计）
+
+| 上游意图 | 本地状态 | 裁决 |
+|---|---|---|
+| #3067 ExcelShell 对齐六钮 className/aria-pressed 回显（alignEcho(selectionFormat)） | 本地 ExcelShell 为本地布局版，对齐组按钮位置与上游不同；import 行与 alignEcho 声明自动并入 | hunk 融合：冲突块保本地；六个对齐钮（垂直 top/center/bottom+水平 left/center/right）手工嫁接 alignEcho 三态；随件 alignment-ribbon-state.test 经 AST 抽取按钮渲染，与本地结构同构，4/4 绿 |
+| #2968 docs App.tsx 六处 Zotero 接线 | 本地 AiPanel import 多带本地导出 AI_REVISION_AUTHOR；Zotero 基础链（controller/域识别/参考文献表）早轮已在 | import 融合：本地 AiPanel 行保全+上游 zotero 两 import 并入；其余五处（state/callbacks/Refresh-on-Open effect/host-services 三命令/Ribbon props/两 pane 挂载）自动并入，语义锚点 10 项（zoteroNoteFields/zoteroInstalled/zoteroDocumentDataRef/currentDocGeneration/waitForFullContent/showZotero 等）逐一验证在位；主进程 registerZoteroIpc 挂载链验证完整 |
+| #3075 ExcelShell 状态栏模式指示器（CELL_MODE_LABEL+status-mode span） | 本地状态栏为本地布局（无 stats 右键菜单/无视图切换组）；**R14 判例在案「status-bar-stats 本地无调用点不采」** | 只嫁接本轮意图：CELL_MODE_LABEL 移模块级+本地 status-left 首位插 status-mode span；上游 STAT_LABEL/StatusBarStatsMenu/视图切换 radiogroup 不采（判例延续）；App.tsx cellMode 三处接线自动并入（formatPainterActive 沿 R47 挂账继续不收） |
+| #3075 i18n app shards ×23（appModeReady/appModeEnter/appModeEdit） | 本地 23 shard 与上游同构 | 干净自动并入，23/23 全量验证 |
+| #3075/#3076 sheets styles.css（标签顺序 CSS order+凸卡+模式指示样式） | 本地 styles.css 有 union 熔坏前科（R47 事故9） | 自动并入+**build:web CSS 门通过**（本轮 styles.css 有增量必跑，再证无熔坏） |
+
+### adapted 清单
+
+- **ExcelShell.tsx（8d9ac19c6）**：#3075 融合收口——本地状态栏嫁接 status-mode 指示器；CELL_MODE_LABEL 移模块级（修复裁决时误把上游函数收尾 `}` 带入本地 Ribbon 中段的解析错误）；status-bar-stats 面沿 R14 判例不采。
+- **Zotero 品牌 25 处重放**：strings-zotero.ts 23 处（zh/zh-TW→察元AIOffice、其余 21 语→ChaAI Office）+ auto-refresh.ts localStorage 键 `chaoffice.docs.zoteroAutoRefresh` + ZoteroQuickCite.tsx 注释一处。
+
+### 施工事故
+
+1. **上游「函数收尾」行不可照抄进本地侧**：#3075 hunk-5 裁决时把上游侧块首的 `}`（上游 autoSumOptions 函数收尾）当作公共结构带入，而本地结构是 `]`（processMenus 数组尾）直连 `return (`——多出的 `}` 截断 Ribbon 函数，lint Parsing error 兜出。修复=CELL_MODE_LABEL 移模块级。教训：**冲突块上游侧首行若为括号收尾，并入前必须核对本地括号配对语境，不能按上游排版照抄**。
+2. **vitest 调用姿势坑（坑⑨族变体再犯）**：仓根 `npx vitest run --root apps/docs` 时 vitest.config 的 `local('../../packages/docx-engine/tests/setup-equality.ts')` 解析成 `/@fs/...` 假路径全红——包内 cd 后调用即绿（45/45）。**单包测试一律包内 cd 调用或 `-w` 口径**。
+
+### 门禁终态
+
+**全八门绿（同步面）**：根测试链 39 工作区 exit 0、**33,816 passed / 0 failed / 0 skipped**（R47 基线 33,670+50 skipped；本轮上游净增 ~150 用例）；typecheck 全链 0；lint **同步面 0 error**（全仓 2 error 全在 chaMind 并行会话在途文件 standard-theme.ts/test + 37 warning=基线 37）；check:* 十二门 11 绿 + **check:theme-colors 103 处全部位于 chaMind 未提交 styles.css**（11 提交零 chamind 文件已逐件验证，挂账该会话收敛）；build:web exit 0（CSS 唯一门）；品牌非豁免区 0（分支 vs main 逐文件对账，GensparkMark 2=2 豁免件等值）；Rust 零改动（本轮无 .rs，sheets native:test 经测试链全绿覆盖 cargo 面）。
+
+### 并行会话与挂账
+
+- **chaMind 第七编辑器**：同工作区活跃施工中（标准主题适配器在途）——lint 2 error 与 theme-colors 103 处均归其在途文件，终态由该会话自行提交收敛。
+- **继承挂账**：① sheets Ribbon formatPainterActive/onOpenWorkbook 上游面板面（R47）；② i18n CJK 泄漏 ~340 处 main 存量（R47）；③ tools 品牌债四件（R41）。
+- **e2e 基线**：docs-ribbon-structure.json 随 #2968 更新（Zotero tab 增 Cite 组）——真机阶段以 Playwright docs-ribbon-structure spec 验证（本机无 Zotero 走「tab 隐藏」断言分支；装机有 Zotero 时比对基线全文）。
+
+**R48 起点=8f303083，终点=0917fd54**（=upstream/main 当前，本轮完成后）。分支链：11 pick（53dfffaee→6d001b39a）+ adapted（8d9ac19c6）→ merge main（--no-ff）。
 
 
 ## 第四十七轮（2026-12-04，上游 2c17f6a8e..8f303083 34 提交全吸收（31 快照一次并入+3 逐件 pick），施工于 sync/47-upstream；终点含 tag v0.14.96（=快照 91a9ae18 处），chaofficeUpstreamVersion 0.13.886→0.14.96，六段 1.0.22.0.14.96——自有版本本轮已至 1.0.23 已打包，本轮未发新包 Z 不动）

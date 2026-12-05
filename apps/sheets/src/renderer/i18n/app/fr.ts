@@ -1540,6 +1540,9 @@ export const fr = {
   appFindTitle: 'Rechercher et sélectionner ⌘F',
   appReplace: 'Remplacer',
   appGoTo: 'Atteindre',
+  appModeReady: 'Prêt',
+  appModeEnter: 'Entrer',
+  appModeEdit: 'Modifier',
   appInsertCells: 'Insérer des cellules…',
   appDeleteCells: 'Supprimer des cellules…',
   appProtectedCellBlocked:
