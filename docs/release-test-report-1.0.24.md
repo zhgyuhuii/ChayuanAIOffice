@@ -104,6 +104,8 @@
 | 新建导图 tab 标题错成「未命名表格」 | `untitledTitleFor` 三元链漏 chamind 分支 → 兜底串到 sheets 键（23 语键都加了没接线） | main/index.ts 链补 `kind === 'chamind' ? tm('untitledMindMap')` |
 | .xmind 打开被拒「不支持的文件」 | `routeDocumentPath` dock/顶层两分支均止于 HTML_RE → notifyUnsupportedFile；双击/打开对话框/拖入/会话恢复四条路全断 | 补 MIND_RE 双分支 + tab-manager `findChamindTabByPath` + MIND_RE import（755ae5fec） |
 
+**发布日「已损坏」事件与治本（34d822e72）**：用户反馈 dmg 装出的 app「已损坏」。实证定位——签名状态各轮一致（主二进制 linker-signed、bundle 无 _CodeSignature/CodeResources），差异在**安装路径**：dmg 挂载卷里的 app 无隔离标记（历史装法=拖拽，Gatekeeper 从不评估→一直能开）；zip 解压会把 Chrome 打的隔离标记传播到 app，首次评估即「已损坏」死路。治本=afterPack 补 mac 深签名钩子（`codesign --force --deep --sign -`）：重打后 dmg/zip 双件 STRICT_VERIFY_OK、flags=0x2(adhoc) 完整封签、spctl 判定降级为「无法验证开发者」（右键可放行）；重打件无隔离启动+版本桥 1.0.24.0.14.96 复验过；aidooo 槽位/DB/manifest/feed 与 GH 两资产已换货（FINAL 9 + MAC_SIZE_MATCH true）。治本仍为 Developer ID 签名+公证（凭证到位时 build/notarize-dmg.js 自动公证）。
+
 **冒烟方法论坑（新增）**：① 渲染断言路径必须在真实保存目录（~/Documents/ChayuanAIOffice），/tmp 触发 #2758 isRevealablePath 守卫静默拒开；② WebContentsView 后景/休眠 target 的 Runtime.evaluate 与 captureScreenshot 超时——先经 home DOM 激活 tab 再连；③ 多个同 URL target（prewarm+新建）按 id 差分定位；④ pkill 模式要匹配二进制路径（rel-smoke-app），productName 不在命令行。
 
 ## 阶段 5 · aidooo.com 发布 — PASS
