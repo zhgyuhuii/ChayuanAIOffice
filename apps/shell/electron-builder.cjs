@@ -1047,6 +1047,22 @@ const config = {
   afterPack: async (context) => {
     // 交叉打包结束即还原宿主二进制（见 beforePack 内 stageCrossSidecar 注释）
     if (context.electronPlatformName === 'linux') restoreHostSidecar(__dirname)
+    // mac 无签名身份时 electron-builder 只留下 linker-signed 主二进制，bundle 无
+    // _CodeSignature/CodeResources 资源封签：无隔离标记时本地照常能开（内核只验
+    // 主二进制），但文件一旦带隔离标记（浏览器下载 zip 解压传播）首次 Gatekeeper
+    // 评估直接判「已损坏，无法打开」——不可绕过的死路判定。深 ad-hoc 补齐封签后
+    // 判定降级为「无法验证开发者」（右键打开/设置放行即可绕行）。治本仍是
+    // Developer ID 签名+公证（build/notarize-dmg.js 在有凭证时自动公证）。
+    if (context.electronPlatformName === 'darwin') {
+      const appOut = join(
+        context.appOutDir,
+        `${context.packager.appInfo.productFilename}.app`,
+      )
+      execFileSync('codesign', ['--force', '--deep', '--sign', '-', appOut], {
+        stdio: 'inherit',
+        timeout: 10 * 60_000,
+      })
+    }
   },
   afterAllArtifactBuild: 'build/notarize-dmg.js',
 }
