@@ -113,8 +113,9 @@
 | 磁盘预检 | ✅ | 94%（5.8G 足够）；旧 staging link=2（共享槽位） |
 | rsync 九件 | ✅ | /data/installers/chaoffice-1.0.24/ 九件齐 |
 | 硬链接十槽位 | ✅ | mac×2/win×2/linux×6；删 1.0.23 槽位+staging（Setup 中缀 glob 坑补删二件） |
-| DB 入库 | ✅ | 五平台条目 sha256/size 槽位真算；备份先行；旧键删（office 仅剩 1.0.24） |
-| publishManifest | ✅ | 容器内补跑 MANIFEST_OK；清单 `office.default.<platform>` schema 1.0.24 在列 |
+| DB 入库 | ✅ | sha256/size 槽位真算；备份先行；旧键删（office 仅剩 1.0.24） |
+| **发布日勘误：mac 下载主推切 dmg** | ✅ | 首发误沿 1.0.23「mac 只挂 zip 包」旧例（官网 mac 按钮直出 zip）；已补 dmg「默认版」primary:true + zip 降次要，publishManifest 重跑后 `/api/version/office` primaryUrl=**dmg**、双变体齐、dmg 全量 sha256 本地=槽位全等（bb5745d0…）；自动更新链不受影响（latest-mac.yml 机制仍指 zip，updateAvailable True） |
+| publishManifest | ✅ | 容器内补跑 ×2 MANIFEST_OK；清单 `office.default.<platform>` schema 1.0.24 在列 |
 | 升级链 | ✅ | /api/version/office latest=1.0.24；五平台 update/check True；Range 206；1MB 段本地=公网 sha256 全等 |
 | feed | ✅ | 三 yml 上传+自校验 → 1.0.24 live |
 
