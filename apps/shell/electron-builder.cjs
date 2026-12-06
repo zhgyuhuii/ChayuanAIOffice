@@ -357,6 +357,7 @@ function assertModuleTreesPresent() {
     '../pdf/out',
     '../markdown/out',
     '../html/out',
+    '../chamind/out',
     '../../packages/cli/dist/chaoffice.cjs',
     '../../packages/cli/dist/node_modules/jsdom',
   ]) {
@@ -712,6 +713,12 @@ const config = {
     {
       from: '../html/out',
       to: 'modules/html',
+    },
+    // chaMind 编辑器产物（main 侧 prod 解析 resources/modules/chamind，
+    // 与其余六编辑器同形；漏登记则打包应用里导图 tab 白屏）
+    {
+      from: '../chamind/out',
+      to: 'modules/chamind',
     },
     // PDF text editing engines: the bundled main resolves these under
     // Resources/wasm when node_modules is absent (apps/pdf/src/main/wasm-path.ts)
