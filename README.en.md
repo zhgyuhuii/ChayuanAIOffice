@@ -135,6 +135,7 @@ Full-featured Word-like word processing (AI document editing):
 - **Style pools**: skeletons / palettes / shapes / markers / stickers combine freely; scenario templates one click away; task-progress badges.
 - **Pitch show mode**: reveals the map branch by branch like slides, with laser pointer and timer — present straight from your mind map.
 - **SVG export**; chat with AI to edit the map directly (layout, styles, add/remove topics).
+- **23-language UI**: menus / inspector / skeleton·palette·marker·sticker catalogs and all 92 template names are localized (template bodies ship in zh + en; other languages fall back to English).
 
 ### AI capabilities (across all editors)
 
