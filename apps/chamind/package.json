@@ -36,6 +36,8 @@
   "author": "ChaOffice",
   "dependencies": {
     "@antv/g6": "~5.1.1",
+    "@chaoffice/ai-host": "*",
+    "@chaoffice/ai-search": "*",
     "fflate": "^0.8.3"
   }
 }

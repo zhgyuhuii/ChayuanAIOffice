@@ -17,6 +17,17 @@ export function t(key: StringKey, params?: Params): string {
   return translate(moduleLang, key, params)
 }
 
+/** Content language for template bodies: zh reads the inline spec, everything else reads English
+ * overrides (template-content-en.ts) — mirrors the global en→zh fallback philosophy. */
+export function contentLang(): 'zh' | 'en' {
+  return moduleLang === 'zh' ? 'zh' : 'en'
+}
+
+/** Module-level current language for caches that bake rendered text (thumbnail samples) */
+export function uiLang(): Lang {
+  return moduleLang
+}
+
 export function LocaleProvider({ initial, children }: { initial: Lang; children: ReactNode }) {
   const [lang, setLang] = useState<Lang>(initial)
   moduleLang = lang
@@ -34,6 +45,43 @@ export function LocaleProvider({ initial, children }: { initial: Lang; children:
 
 export function useLang(): Lang {
   return useContext(LocaleContext)
+}
+
+/** html 同构：lang + t 一并取出（共享 AI 面板件按 lang 取标签表） */
+export function useI18n(): { lang: Lang; t: TFunc } {
+  const lang = useContext(LocaleContext)
+  return { lang, t: (key, params) => translate(lang, key, params) }
+}
+
+/** Appended to the AI system prompt: reply in the user's message language, falling back to the UI language (same wording as html/docs) */
+const AI_LANG_DIRECTIVES: Record<Lang, string> = {
+  zh: '\n\n用与用户消息相同的语言回复；无法判断用户消息的语言时，用简体中文回复。',
+  en: "\n\nReply in the same language as the user's message; if it cannot be determined, reply in English.",
+  ja: '\n\nユーザーのメッセージと同じ言語で返信してください。言語を判別できない場合は日本語で返信してください。',
+  ko: '\n\n사용자 메시지와 같은 언어로 답변하세요. 언어를 판단할 수 없으면 한국어로 답변하세요.',
+  fr: "\n\nRéponds dans la même langue que le message de l'utilisateur ; si elle ne peut pas être déterminée, réponds en français.",
+  de: '\n\nAntworte in derselben Sprache wie die Nachricht des Benutzers; lässt sie sich nicht bestimmen, antworte auf Deutsch.',
+  es: '\n\nResponde en el mismo idioma que el mensaje del usuario; si no se puede determinar, responde en español.',
+  th: '\n\nตอบเป็นภาษาเดียวกับข้อความของผู้ใช้ หากไม่สามารถระบุได้ ให้ตอบเป็นภาษาไทย',
+  id: '\n\nBalas dalam bahasa yang sama dengan pesan pengguna; jika tidak dapat ditentukan, balas dalam bahasa Indonesia.',
+  ru: '\n\nОтвечай на том же языке, что и сообщение пользователя; если его невозможно определить, отвечай на русском.',
+  ar: '\n\nأجب بنفس لغة رسالة المستخدم؛ وإذا تعذر تحديدها، فأجب باللغة العربية.',
+  pt: '\n\nResponda no mesmo idioma do usuário; se não for possível determiná-lo, responda em português.',
+  it: "\n\nRispondi nella stessa lingua del messaggio dell'utente; se non può essere determinata, rispondi in italiano.",
+  pl: '\n\nOdpowiadaj w tym samym języku, co wiadomość użytkownika; jeśli nie da się go ustalić, odpowiadaj po polsku.',
+  cs: '\n\nOdpovídej ve stejném jazyce jako zpráva uživatele; pokud ho nelze určit, odpovídej česky.',
+  nl: '\n\nAntwoord in dezelfde taal als het bericht van de gebruiker; als die niet te bepalen is, antwoord dan in het Nederlands.',
+  ms: '\n\nBalas dalam bahasa yang sama dengan mesej pengguna; jika tidak dapat ditentukan, balas dalam bahasa Melayu.',
+  he: '\n\nהשב באותה שפה של הודעת המשתמש; אם לא ניתן לקבוע אותה, השב בעברית.',
+  hi: '\n\nउपयोगकर्ता के संदेश की भाषा में ही उत्तर दें; यदि भाषा निर्धारित न हो सके, तो हिंदी में उत्तर दें।',
+  vi: '\n\nTrả lời bằng ngôn ngữ của tin nhắn người dùng; nếu không xác định được, hãy trả lời bằng tiếng Việt.',
+  tr: '\n\nKullanıcı mesajıyla aynı dilde yanıt ver; dil belirlenemiyorsa Türkçe yanıt ver.',
+  'zh-TW': '\n\n用與使用者訊息相同的語言回覆；無法判斷使用者訊息的語言時，用繁體中文回覆。',
+  hu: '\n\nVálaszolj ugyanazon a nyelven, amelyen a felhasználó üzenete szól; ha ez nem állapítható meg, válaszolj magyarul.',
+}
+
+export function aiLangDirective(lang: Lang): string {
+  return AI_LANG_DIRECTIVES[lang]
 }
 
 export function useT(): TFunc {

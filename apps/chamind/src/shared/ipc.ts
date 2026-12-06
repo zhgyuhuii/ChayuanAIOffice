@@ -1,3 +1,27 @@
+// ---- AI provider settings/config/streaming: canonical types live in @chaoffice/ai-provider ----
+import type { AiPanelPrefs } from '@chaoffice/ui/ai-panel-prefs'
+import type {
+  AiModelEntry,
+  AiModelSelection,
+  AiSettingsV2,
+  ChaOfficeAccountStatus,
+  DiscoveryTarget,
+  LocalToolOpResult,
+  LocalToolStatus,
+} from '@chaoffice/ai-provider'
+import type { AiStreamWireRequest } from '@chaoffice/ai-host'
+import type { AiStreamChunk } from '@chaoffice/ai-provider'
+export type { AiModelSelection, AiSettingsV2, DiscoveryTarget }
+
+/** web search result (same shape as html/docs/sheets ai:web-search) */
+export interface WebSearchResult {
+  answer?: string
+  results: Array<{ title: string; url: string; snippet: string }>
+  method: string
+  /** failure reason when method === 'error' */
+  error?: string
+}
+
 // LOCAL(2026-12-03, base apps/html @ main): chaMind — cloned shell contract from
 // apps/html, channels renamed chamind:*, payload switched to .xmind binary.
 import type { Lang } from '@chaoffice/i18n'
@@ -116,4 +140,26 @@ export interface ChamindApi {
   onAutoSaveDefaultChanged(handler: (value: AutoSaveDefault) => void): () => void
   /** press on the shell chrome (tab strip clicks produce no DOM event here) — dismiss open menus */
   onChromePressed(handler: () => void): () => void
+  /** ---- AI chat surface (收割 14.md：与 docs/sheets 同通道 ai:*，主进程 registerSharedAiIpc) ---- */
+  getAiSettings(): Promise<AiSettingsV2>
+  setAiSettings(view: AiSettingsV2): Promise<void>
+  setAiCurrentModel(selection: AiModelSelection): Promise<void>
+  aiDiscoverModels(target: DiscoveryTarget): Promise<{ models: AiModelEntry[]; error?: string }>
+  aiStream(request: AiStreamWireRequest): Promise<{ requestId: string }>
+  aiStreamCancel(requestId: string): Promise<void>
+  onAiChunk(handler: (chunk: AiStreamChunk) => void): () => void
+  onAiSettingsChanged(handler: () => void): () => void
+  aiChaOfficeStatus(withEmail?: boolean): Promise<ChaOfficeAccountStatus>
+  aiChaOfficeLogin(): Promise<void>
+  /** 本地与自建模型：探测 / 一键安装 / 启动（模型设置页用；通道由 ai-host 注册） */
+  aiLocalToolStatus(vendorId: string): Promise<LocalToolStatus>
+  aiLocalToolInstall(vendorId: string, onLine?: (line: string) => void): Promise<LocalToolOpResult>
+  aiLocalToolStart(vendorId: string): Promise<LocalToolOpResult>
+  /** 联网搜索（独立窗由 chamind 主进程注册 ai:web-search，shell 模式由 docs-main 提供） */
+  webSearch(query: string, maxResults?: number): Promise<WebSearchResult>
+  /** AI 面板偏好（字号/侧边等；shell 提供，独立窗无此通道——调用方需容错） */
+  /** dock 生命周期（P1 契约）：shell 在停靠编辑器弹出为完整 tab 时推 false——渲染层恢复自己的面板偏好 */
+  onDockedState(handler: (docked: boolean) => void): () => void
+  getAiPanelPrefs?(): Promise<AiPanelPrefs>
+  onAiPanelPrefsChanged?(handler: (prefs: AiPanelPrefs) => void): () => void
 }

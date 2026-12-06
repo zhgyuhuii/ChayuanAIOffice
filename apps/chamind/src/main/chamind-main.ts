@@ -19,17 +19,22 @@ import {
   contextMenuLabels,
   installContextMenu,
   installNavigationGuard,
+  installRendererProtocol,
+  registerRendererScheme,
   safeExternalUrl,
   showSaveDialogWithMemory,
   rendererUrl,
   type RendererHost,
 } from '@chaoffice/electron-utils'
-import { createI18n, defineStrings, getUiLang } from '@chaoffice/i18n'
+import { createI18n, getUiLang, setUiLang, normalizeLang } from '@chaoffice/i18n'
+import { dlgStrings } from './i18n/strings-dlg'
 import {
   createDocumentDiskWatcher,
   type DocumentDiskWatcher,
 } from '@chaoffice/electron-utils/disk-watch'
 import { atomicWriteFile } from './atomic-write'
+import { registerChamindAiIpc } from './chamind-ai-ipc'
+import { registerChamindSearchIpc } from './chamind-search-ipc'
 import { CHAMIND_CHANNELS } from '../shared/ipc'
 import type {
   ExportAsRequest,
@@ -40,76 +45,12 @@ import type {
   SaveXmindResult,
 } from '../shared/ipc'
 
-const dlgZh = {
-  zh: {
-    dlgSaveTitle: '保存思维导图',
-    filterXmind: 'XMind 思维导图',
-    filterSvg: '矢量图',
-    filterMd: 'Markdown 大纲',
-    filterPng: '图片',
-    untitledFile: '未命名导图',
-    closeUnsavedMsg: '此导图有未保存的更改。',
-    closeUnsavedDetail: '关闭前是否保存？',
-    btnSave: '保存',
-    btnDontSave: '不保存',
-    btnCancel: '取消',
-    errConflict: '文件已被其他程序修改，请先重新打开再保存。',
-    errUnreadable: '无法读取文件',
-    errWrite: '写入失败',
-    dlgExportTitle: '导出',
-  },
-} as const
+const tDlg = createI18n(dlgStrings)
 
-const dlgEn = {
-  en: {
-    dlgSaveTitle: 'Save Mind Map',
-    filterXmind: 'XMind Mind Maps',
-    filterSvg: 'Vector Graphics',
-    filterMd: 'Markdown Outline',
-    filterPng: 'Images',
-    untitledFile: 'Untitled Map',
-    closeUnsavedMsg: 'This mind map has unsaved changes.',
-    closeUnsavedDetail: 'Do you want to save them before closing?',
-    btnSave: 'Save',
-    btnDontSave: "Don't Save",
-    btnCancel: 'Cancel',
-    errConflict: 'The file was changed by another program; reopen it before saving.',
-    errUnreadable: 'Cannot read file',
-    errWrite: 'Write failed',
-    dlgExportTitle: 'Export',
-  },
-} as const
-
-const tDlg = createI18n(defineStrings({
-  ...dlgZh,
-  ...dlgEn,
-  ja: dlgEn.en,
-  ko: dlgEn.en,
-  fr: dlgEn.en,
-  de: dlgEn.en,
-  es: dlgEn.en,
-  th: dlgEn.en,
-  id: dlgEn.en,
-  ru: dlgEn.en,
-  ar: dlgEn.en,
-  pt: dlgEn.en,
-  it: dlgEn.en,
-  pl: dlgEn.en,
-  cs: dlgEn.en,
-  nl: dlgEn.en,
-  ms: dlgEn.en,
-  he: dlgEn.en,
-  hi: dlgEn.en,
-  vi: dlgEn.en,
-  tr: dlgEn.en,
-  hu: dlgEn.en,
-  'zh-TW': dlgEn.en,
-}))
-
-type DlgKey = keyof typeof dlgZh.zh
+type DlgKey = keyof (typeof dlgStrings)['zh']
 
 const tm = (key: DlgKey, params?: Record<string, string | number>): string =>
-  tDlg(getUiLang() === 'en' ? 'en' : 'zh', key, params)
+  tDlg(getUiLang(), key, params)
 
 // ---- runtime -------------------------------------------------------------
 
@@ -438,6 +379,12 @@ function installExternalLinkOpener(wc: WebContents): void {
 
 /** Standalone window mode: `npm run dev -w @chaoffice/chamind`, .xmind path via argv */
 export function startChamindStandalone(): void {
+  // 语言初始化（镜像 shell currentLang() 的优先级，独立窗有自己的 userData 故不读 app-settings.json）：
+  // CHAOFFICE_LANG（测试口径）→ 系统 locale 归一化；不初始化会让独立窗永远拿 i18n 模块默认 zh
+  setUiLang(normalizeLang(process.env.CHAOFFICE_LANG ?? app.getLocale()))
+  // before app ready: without the standard+secure privilege the page CSP's 'self'
+  // does not match chaoffice-app:// and every asset of a packaged build is blocked
+  registerRendererScheme()
   installNavigationGuard(app)
   installContextMenu(app, () => contextMenuLabels(getUiLang()))
   configureChamindRuntime({
@@ -446,7 +393,13 @@ export function startChamindStandalone(): void {
     rendererFile: join(__dirname, '../renderer/index.html'),
   })
   void app.whenReady().then(() => {
+    // the window loads chaoffice-app://chamind/index.html (docs/sheets 同款): without the
+    // scheme handler a packaged build resolves to an empty document (dev hides it — the vite server serves)
+    installRendererProtocol({ chamind: join(__dirname, '../renderer') })
     registerChamindIpc()
+    registerChamindAiIpc()
+    // shell 模式下共享的 ai:* 搜索通道留给 docs-main registerAiIpc；独立窗自己接
+    registerChamindSearchIpc()
     const win = new BrowserWindow({
       width: 1280,
       height: 860,

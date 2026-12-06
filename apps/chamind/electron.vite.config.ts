@@ -13,6 +13,9 @@ export default defineConfig({
           // 实际行为即内联,此处对齐)
           '@chaoffice/ai-host/kb-channels',
           '@chaoffice/ai-host',
+          // LOCAL(R48p): ai-search 同为 TS 源码包(extensionless imports)——外置即
+          // ERR_MODULE_NOT_FOUND（docs 的 BUNDLED_WORKSPACE_DEPS 同名单）
+          '@chaoffice/ai-search',
         ],
       })],
   },

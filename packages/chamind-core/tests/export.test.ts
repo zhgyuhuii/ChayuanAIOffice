@@ -47,4 +47,44 @@ describe('outline export', () => {
     expect(text).toContain('- 儿子')
     expect(text).toContain('  - 孙子')
   })
+
+  it('carries task state, links, notes and floating topics (1205/4-6.md)', () => {
+    let sheet = newSheet('任务')
+    const rootId = sheet.rootTopic.id
+    const a = reduceSheet(sheet, { op: 'addChild', parentId: rootId, title: '已办' })
+    sheet = reduceSheet(a.sheet, { op: 'setTodo', topicId: a.createdId!, enable: true }).sheet
+    sheet = reduceSheet(sheet, { op: 'setTodo', topicId: a.createdId!, checked: true }).sheet
+    sheet = reduceSheet(sheet, { op: 'setNotes', topicId: a.createdId!, content: '第一行\n第二行' }).sheet
+    const b = reduceSheet(sheet, { op: 'addChild', parentId: rootId, title: '待办' })
+    sheet = reduceSheet(b.sheet, { op: 'setTodo', topicId: b.createdId!, enable: true }).sheet
+    sheet = reduceSheet(sheet, { op: 'setHref', topicId: b.createdId!, href: 'https://example.com/a b' }).sheet
+    sheet = reduceSheet(sheet, { op: 'addDetached', position: { x: 1, y: 2 }, title: '自由' }).sheet
+    const text = workbookToOutline([sheet])
+    expect(text).toContain('- [x] 已办')
+    expect(text).toContain('  > 第一行')
+    expect(text).toContain('  > 第二行')
+    expect(text).toContain('- [ ] 待办 [↗](https://example.com/a%20b)')
+    expect(text).toContain('- 自由')
+    // 中心主题自己没有待办 / 链接时，输出与旧版一致
+    const plain = workbookToOutline([newSheet('干净')])
+    expect(plain).toBe('# 干净\n')
+  })
+
+  it('exports summary topics (and their subtrees) right after the range they bracket', () => {
+    let sheet = newSheet('概要')
+    const rootId = sheet.rootTopic.id
+    const ids: string[] = []
+    for (const t of ['甲', '乙', '丙', '丁']) {
+      const r = reduceSheet(sheet, { op: 'addChild', parentId: rootId, title: t })
+      sheet = r.sheet
+      ids.push(r.createdId!)
+    }
+    sheet = reduceSheet(sheet, { op: 'addSummary', parentId: rootId, start: 0, end: 1, title: '小结' }).sheet
+    const sum = sheet.rootTopic.children!.summary![0]!
+    sheet = reduceSheet(sheet, { op: 'addChild', parentId: sum.id, title: '结论' }).sheet
+    const text = workbookToOutline([sheet])
+    expect(text).toBe(
+      ['# 概要', '', '- 甲', '- 乙', '- 〔概要〕小结', '  - 结论', '- 丙', '- 丁'].join('\n'),
+    )
+  })
 })

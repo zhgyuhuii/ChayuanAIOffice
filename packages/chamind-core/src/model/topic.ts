@@ -63,6 +63,11 @@ export function findParentOf(root: XMindTopic, id: string): ParentRef | null {
       const hit = search(child)
       if (hit) return hit
     }
+    // 概要主题的子树：它的子主题同样有父级（与 findTopic / reducer 的遍历同口径）
+    for (const child of parent.children?.summary ?? []) {
+      const hit = search(child)
+      if (hit) return hit
+    }
     return null
   }
   return search(root)
