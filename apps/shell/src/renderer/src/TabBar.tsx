@@ -25,6 +25,7 @@ declare global {
 /** 自绘窗口控制：Windows/Linux 标题栏隐藏后的 最小化/最大化/关闭，与 tab 条同行。
  *  macOS 用原生红绿灯、web/dsh 无窗口概念——preload 的 controls=false 时不出现在 DOM。 */
 function WindowControls({ side }: { side: 'left' | 'right' }): ReactElement | null {
+  const { t } = useI18n()
   const [maximized, setMaximized] = useState(false)
   const controls = window.chaOfficeWindow
   useEffect(() => {
@@ -44,8 +45,8 @@ function WindowControls({ side }: { side: 'left' | 'right' }): ReactElement | nu
     <div className={`win-controls side-${side}`}>
       <button
         className="win-control-btn"
-        title="最小化"
-        aria-label="最小化"
+        title={t('winMinimize')}
+        aria-label={t('winMinimize')}
         onClick={() => window.chaOfficeWindow?.minimize()}
       >
         <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true">
@@ -54,8 +55,8 @@ function WindowControls({ side }: { side: 'left' | 'right' }): ReactElement | nu
       </button>
       <button
         className="win-control-btn"
-        title={maximized ? '还原' : '最大化'}
-        aria-label={maximized ? '还原' : '最大化'}
+        title={maximized ? t('winRestore') : t('winMaximize')}
+        aria-label={maximized ? t('winRestore') : t('winMaximize')}
         onClick={() => window.chaOfficeWindow?.toggleMaximize()}
       >
         {maximized ? (
@@ -71,8 +72,8 @@ function WindowControls({ side }: { side: 'left' | 'right' }): ReactElement | nu
       </button>
       <button
         className="win-control-btn win-control-close"
-        title="关闭"
-        aria-label="关闭"
+        title={t('winClose')}
+        aria-label={t('winClose')}
         onClick={() => window.chaOfficeWindow?.close()}
       >
         <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true">

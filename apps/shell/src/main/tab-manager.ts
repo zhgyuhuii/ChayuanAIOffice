@@ -657,7 +657,7 @@ export class TabManager {
       // LOCAL(2026-12-03): chaMind 停靠创建
       case 'chamind': {
         view = createChamindView(options?.file, { hidePanel: true })
-        title = options?.file ? basename(options.file) : this.untitled('chamind', 'AI 导图')
+        title = options?.file ? basename(options.file) : this.untitled('chamind', 'AI Mind Map')
         break
       }
     }
@@ -911,7 +911,7 @@ export class TabManager {
       lastActiveAt: Date.now(),
       kind: 'chamind',
       view,
-      title: openPath ? basename(openPath) : this.untitled('chamind', '导图'),
+      title: openPath ? basename(openPath) : this.untitled('chamind', 'Mind Map'),
       filePath: openPath,
     })
     this.activateTab(id)

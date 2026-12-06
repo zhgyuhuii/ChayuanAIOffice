@@ -32,7 +32,7 @@ import type {
 import { useDismissablePopover, USER_LOGIN_READY } from '@chaoffice/ui'
 import { fileCountKey,  chatCountKey } from './counts'
 import { MonoFileIcon } from './file-icons'
-import { useI18n } from './locale'
+import { t, useI18n } from './locale'
 import type { I18n, StringKey } from './locale'
 import { ConfirmDialog } from './ConfirmDialog'
 import { SettingsModal, coerceSectionId, type SectionId } from './SettingsModal'
@@ -1184,7 +1184,7 @@ function showOpenFileErrorToast(err: unknown): void {
   if (err instanceof DOMException && err.name === 'AbortError') return // 用户取消，不是失败
   const text = err instanceof Error ? err.message : String(err)
   const toast = document.createElement('div')
-  toast.textContent = `打开失败：${text}`
+  toast.textContent = t('openFileFailed', { msg: text })
   toast.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;padding:8px 16px;border-radius:10px;background:rgba(220,38,38,.92);color:#fff;font:12px/1.5 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:70vw'
   document.body.appendChild(toast)
   setTimeout(() => toast.remove(), 6000)

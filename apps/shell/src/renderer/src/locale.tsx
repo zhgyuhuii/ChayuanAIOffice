@@ -8,6 +8,15 @@ const translate = createI18n(strings)
 export type StringKey = keyof typeof strings.zh
 export type TFunc = (key: StringKey, params?: Params) => string
 
+/** Module-level current language: for non-React modules (chat agent markdown etc.) that
+ * cannot take the hook; kept in sync by the LocaleProvider on every render */
+let moduleLang: Lang = 'zh'
+
+/** Module-level translate (same convention as the editor apps' locale.tsx) */
+export function t(key: StringKey, params?: Params): string {
+  return translate(moduleLang, key, params)
+}
+
 interface LocaleValue {
   lang: Lang
   setLang: (lang: Lang) => void
@@ -17,6 +26,7 @@ const LocaleContext = createContext<LocaleValue>({ lang: 'zh', setLang: () => {}
 
 export function LocaleProvider({ initial, children }: { initial: Lang; children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initial)
+  moduleLang = lang
   const value = useMemo<LocaleValue>(
     () => ({
       lang,

@@ -1,4 +1,5 @@
 import { AgentLoop, createIpcTransport } from '@chaoffice/agent-core'
+import { t } from '../locale'
 import type { AgentMessage, AgentSkill, AgentTransport, AgentToolDef } from '@chaoffice/agent-core'
 import type { AiModelSelection } from '@chaoffice/ai-provider'
 import type { HomeApi, HomeChatAttachment } from '../../../shared/home-api'
@@ -618,7 +619,7 @@ function homeSkill(
           const genImages = state.sessionImages()
           const body = genImages.length
             ? `${resolved.replace(/\s+$/, '')}\n\n${genImages
-                .map((u, i) => `![生成图片 ${i + 1}](${u})`)
+                .map((u, i) => `![${t('aiGeneratedImageAlt', { n: i + 1 })}](${u})`)
                 .join('\n\n')}\n`
             : resolved
           if (!isBlank && body.replace(/\s/g, '').length < MIN_DOC_BODY_CHARS) {
