@@ -1,8 +1,8 @@
 # README 截图素材 · README Screenshot Assets
 
-察元AI Office（Chayuan AI Office）产品截图。本目录为 README 专用素材，**可整目录复制到其他项目**，配合根目录 [README.md](../../README.md)（简体中文）与 [README.en.md](../../README.en.md)（English）使用。
+察元AI Office（Chayuan AI Office）产品截图。本目录为 README 专用素材，**可整目录复制到其他项目**，配合根目录 [README.md](../../README.md)（English，默认）与 [docs/i18n/](../i18n/)（22 语翻译）使用。
 
-Product screenshots of Chayuan AI Office. This folder holds README-only assets and **can be copied wholesale into other projects**, referenced by the root [README.md](../../README.md) (简体中文) and [README.en.md](../../README.en.md) (English).
+Product screenshots of Chayuan AI Office. This folder holds README-only assets and **can be copied wholesale into other projects**, referenced by the root [README.md](../../README.md) (English, default) and [docs/i18n/](../i18n/) (22 translations).
 
 引用方式 · Referencing: `![说明](docs/images/<文件名>)`（相对仓库根目录）。
 

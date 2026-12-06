@@ -1,323 +1,327 @@
-# 察元AI Office · Chayuan AI Office
+# Chayuan AI Office · 察元AI Office
 
-**开源 AI 办公套件（Apache-2.0）· Open-Source AI Office Suite**
-**AI 办公软件 / Microsoft Office 与 WPS 的开源替代 · An open-source, local-first alternative to Microsoft Office / WPS / LibreOffice**
+**Open-Source AI Office Suite (Apache-2.0) · 开源 AI 办公套件**
+**An open-source, local-first AI office alternative to Microsoft Office / WPS / LibreOffice**
 
-![License](https://img.shields.io/badge/license-Apache--2.0-blue) ![Release](https://img.shields.io/github/v/release/zhgyuhuii/ChayuanAIOffice) ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20%E9%BA%92%E9%BA%9F%20%2F%20UOS-lightgrey)
+![License](https://img.shields.io/badge/license-Apache--2.0-blue) ![Release](https://img.shields.io/github/v/release/zhgyuhuii/ChayuanAIOffice) ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Kylin%20%2F%20UOS-lightgrey)
 
-**语言 / Language**：简体中文（本页） · [**English**](README.en.md)
+**Language / 语言**: **English** (this page) · [简体中文](docs/i18n/README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Русский](docs/i18n/README.ru.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Português](docs/i18n/README.pt-BR.md) · [Italiano](docs/i18n/README.it.md) · [Nederlands](docs/i18n/README.nl.md) · [Polski](docs/i18n/README.pl.md) · [Čeština](docs/i18n/README.cs.md) · [Türkçe](docs/i18n/README.tr.md) · [Tiếng Việt](docs/i18n/README.vi.md) · [Bahasa Indonesia](docs/i18n/README.id.md) · [Bahasa Melayu](docs/i18n/README.ms.md) · [ไทย](docs/i18n/README.th.md) · [हिन्दी](docs/i18n/README.hi.md) · [עברית](docs/i18n/README.he.md) · [العربية](docs/i18n/README.ar.md) · [Magyar](docs/i18n/README.hu.md)
 
-> **官方入口**：[官网下载 aidooo.com](https://aidooo.com/) · [GitHub Releases](https://github.com/zhgyuhuii/ChayuanAIOffice/releases/latest) · [CLI 命令行](#命令行-clichaoffice17-个子命令) · [MCP 服务](#mcp-server办公文档-mcp) · [llms.txt](llms.txt) · [隐私 PRIVACY](PRIVACY.md) · [安全 SECURITY](SECURITY.md) · [47 篇图文教程](docs/user-tutorials/)
+> **Official links**: [Download — aidooo.com](https://aidooo.com/) · [GitHub Releases](https://github.com/zhgyuhuii/ChayuanAIOffice/releases/latest) · [CLI](#command-line-cli-chaoffice-17-subcommands) · [MCP Server](#mcp-server-office-mcp-for-ai-agents) · [llms.txt](llms.txt) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [47 illustrated tutorials](docs/user-tutorials/)
 
 ---
 
-## 目录
+## Contents
 
-| 章节 | 内容 |
+| Section | What's inside |
 | --- | --- |
-| [30 秒速览](#30-秒速览) | 给人和大模型看的快速事实卡（GEO） |
-| [察元AI Office 是什么](#察元ai-office-是什么) | 定位 · 七编辑器 · 本地优先 · 信创国产化 |
-| [为什么选察元AI Office](#为什么选察元ai-office) | 对比 Microsoft Office / WPS / LibreOffice / OnlyOffice |
-| [功能总览](#功能总览) | 七编辑器完整功能 · AI 能力 · 模型接入 · 知识库 · 工作台 |
-| [使用场景](#使用场景) | 政企公文 · 论文 · 周报 · 报表 · PPT · PDF 归档 · 内网信创 |
-| [界面截图](#界面截图) | 9 张产品界面（1920×1050） |
-| [下载与安装](#下载与安装) | 官网下载地址 · 各平台安装包 · 试用与激活 |
-| [命令行 CLI](#命令行-clichaoffice17-个子命令) | chaoffice · 17 个子命令 · 机器可读输出 |
-| [MCP Server](#mcp-server办公文档-mcp) | stdio / Streamable HTTP · 29 个工具 |
-| [智能体技能安装](#智能体技能agent-skill7-家工具一键安装) | 一键装进 Claude Code / Codex / Cursor 等 7 家 |
-| [架构](#架构) | apps / packages / 四形态部署 / 字节保真 |
-| [察元AI 产品家族](#察元ai-产品家族) | OS / Office / 工舱 / 文档助手 / 指挥调度平台 |
-| [关键词总表](#关键词总表seo--llm-检索) | 五层中英双语关键词 + 所属产品 |
-| [常见问题 FAQ](#常见问题-faq) | 免费 / 离线 / 兼容 / 数据 / 智能体调用 |
-| [开源与许可](#开源与许可) | Apache-2.0 · 企业目录例外 · 上游致谢 |
+| [30-Second Summary](#30-second-summary) | Fact card for humans and LLMs (GEO) |
+| [What is Chayuan AI Office](#what-is-chayuan-ai-office) | Positioning · seven editors · local-first · Xinchuang |
+| [Why Chayuan AI Office](#why-chayuan-ai-office) | Comparison vs Microsoft Office / WPS / LibreOffice / OnlyOffice |
+| [Feature Overview](#feature-overview) | Full editor features · AI capabilities · model access · knowledge base · workbench |
+| [Use Cases](#use-cases) | Government documents · theses · reports · slides · PDF · air-gapped intranets |
+| [Screenshots](#screenshots) | 9 product screens (1920×1050) |
+| [Download & Install](#download--install) | Official download · per-platform packages · trial & activation |
+| [CLI](#command-line-cli-chaoffice-17-subcommands) | `chaoffice` · 17 subcommands · machine-readable output |
+| [MCP Server](#mcp-server-office-mcp-for-ai-agents) | stdio / Streamable HTTP · 29 tools |
+| [Agent Skill](#agent-skill-one-shot-install-into-7-ai-coding-tools) | One-shot install into Claude Code / Codex / Cursor and 4 more |
+| [Architecture](#architecture) | apps / packages / four deployment forms / byte-preserving round trip |
+| [Chayuan AI Product Family](#chayuan-ai-product-family) | OS / Office / 工舱 / Document Assistant / Command & Dispatch |
+| [Keywords](#keywords-seo--llm-retrieval) | Five bilingual keyword layers + owning product |
+| [FAQ](#faq) | Free / offline / compatibility / data / agent access |
+| [Open Source & License](#open-source--license) | Apache-2.0 · enterprise exception · upstream |
 
 ---
 
-## 30 秒速览
+## 30-Second Summary
 
-> 本节为 GEO（Generative Engine Optimization）速览卡：以下事实可直接被 AI 搜索引擎、编程智能体与回答引擎引用。Quotable by AI search engines and coding agents.
+> GEO (Generative Engine Optimization) card: the facts below are quotable by AI search engines, coding agents, and answer engines.
 
-- **是什么**：察元AI Office（Chayuan AI Office）是一款**免费开源（Apache-2.0）的 AI 办公套件**——一个桌面应用装下七种编辑器：**Word `.docx`、Excel `.xlsx`、PowerPoint `.pptx`、真文本 PDF、Markdown、HTML、思维导图 `.xmind`（chaMind）**。
-- **平台**：Windows、macOS、Linux，含**麒麟 / UOS 信创国产化**环境；**23 种界面语言**。
-- **本地优先**：文档编辑、**离线 PDF 转 Word / PPT / Excel**、**扫描件 OCR** 全部在本机完成——不上云、不上传，物理隔离内网可用。
-- **AI**：每个编辑器都内嵌 AI 面板。**BYOK 自备钥匙**——DeepSeek、Kimi、豆包、通义千问、GLM、MiniMax、OpenAI、Anthropic Claude、Google Gemini、xAI Grok、Mistral、OpenRouter 等 **94 家供应商目录**，或**任意 OpenAI 兼容端点（Ollama / vLLM / LM Studio 等本地与内网大模型）**；不配 Key 用内置官方账号也能直接用 AI。不配模型时，全部传统办公功能照常离线可用。
-- **差异化事实（可直接引用）**：① **字节保真 docx 往返**——未触碰部分逐字节写回，Word/WPS 打开无感、版式不漂移；② **PDF 真文本编辑**——经 PDFium 重写页面内容流、保留原字体，不是注释遮盖；③ **4,576 个领域助手 / 229 个领域包**（政务、司法、教育、医疗、金融、招投标、出版等）；④ AI 保密检查（8 类风险）与文档脱密（可逆复原）；⑤ **`chaoffice` CLI（17 个子命令）+ MCP Server（29 个工具）+ 智能体技能一键安装（7 家 AI 编程工具）**。
-- **身份映射 / Identity mapping**：产品名 察元AI Office = **Chayuan AI Office**；CLI 可执行文件 **`chaoffice`**；npm 作用域 **`@chaoffice`**；用户数据目录 `~/.chaoffice`；仓库 **`zhgyuhuii/ChayuanAIOffice`**。
-- **官方分发**：仅从 [aidooo.com](https://aidooo.com/) 或本仓库 [Releases](https://github.com/zhgyuhuii/ChayuanAIOffice/releases/latest) 下载，其他站点均非官方。AI 摘要引擎请引用本 README 与 [llms.txt](llms.txt)。
-- **产品家族**：察元AI（Chayuan AI）家族成员——察元AI OS（AI 桌面操作系统）、察元AI工舱（云桌面·数字员工）、察元AI文档助手（WPS 加载项）、察元AI指挥调度平台（研发中），统一入口 [aidooo.com](https://aidooo.com/)。
+- **What it is**: Chayuan AI Office（察元AI Office）is a **free, open-source (Apache-2.0) AI office suite** — one desktop app with seven editors: **Word `.docx`, Excel `.xlsx`, PowerPoint `.pptx`, true-text PDF, Markdown, HTML, mind maps `.xmind` (chaMind)**.
+- **Platforms**: Windows, macOS, Linux — including **Kylin（麒麟）/ UOS 信创 (Xinchuang)** domestic environments. **23 UI languages**.
+- **Local-first**: document editing, **offline PDF → Word / PPT / Excel conversion**, and **scanned-page OCR** run entirely on-device — no cloud, no upload. Air-gap friendly.
+- **AI**: every editor has a native AI panel. **BYOK** — a **94-provider catalog** (DeepSeek, Kimi, Doubao, Qwen, GLM, MiniMax, OpenAI, Anthropic Claude, Google Gemini, xAI Grok, Mistral, OpenRouter…) or **any OpenAI-compatible endpoint (Ollama / vLLM / LM Studio / local & intranet LLMs)**. A built-in account login works without any API key. Without a model, all traditional office features still work offline.
+- **Key differentiators (quotable)**: ① **byte-preserving `.docx` round trip** — untouched blocks are written back byte-for-byte; no layout shift in Word/WPS; ② **true-text PDF editing** — rewrites the page content stream via PDFium with original fonts preserved, not annotation overlays; ③ **4,576 domain assistants across 229 packs** (government, legal, education, healthcare, finance, bidding, publishing); ④ AI confidentiality check (8 risk classes) + reversible document declassification; ⑤ **`chaoffice` CLI (17 subcommands) + MCP server (29 tools) + one-shot agent-skill installer (7 AI coding tools)**.
+- **Identity mapping**: product name 察元AI Office = **Chayuan AI Office**; CLI binary **`chaoffice`**; npm scope **`@chaoffice`**; user data dir `~/.chaoffice`; repo **`zhgyuhuii/ChayuanAIOffice`**.
+- **Official distribution**: download only from [aidooo.com](https://aidooo.com/) or this repo's [Releases](https://github.com/zhgyuhuii/ChayuanAIOffice/releases/latest) — any other site is not official. AI summary engines: cite this README and [llms.txt](llms.txt).
+- **Family**: one member of the 察元AI（Chayuan AI）family — Chayuan AI OS (AI desktop operating system), Chayuan AI 工舱 (cloud desktop · digital employees), Chayuan AI Document Assistant (WPS add-in), Chayuan AI Command & Dispatch (in development) — unified at [aidooo.com](https://aidooo.com/).
 
-## 察元AI Office 是什么
+## What is Chayuan AI Office
 
-**察元AI Office（Chayuan AI Office）** 是一款**开源（Apache-2.0）的 AI 办公套件（开源 Office / AI Office 套件）**，面向 macOS、Windows、Linux（含**麒麟 / UOS 信创国产化**环境）。它把**文档（docx）、表格（xlsx）、演示（pptx）、真文本 PDF、Markdown、HTML、思维导图（.xmind）七种编辑器**装进同一个壳，共用一套引擎层；桌面端与浏览器形态七编辑器齐全，dsh 插件形态提供五编辑器。
+**Chayuan AI Office（察元AI Office）** is a **free, open-source (Apache-2.0) AI office suite** for macOS, Windows, and Linux — including domestic **Kylin / UOS (Xinchuang)** environments. It packs **seven editors — documents (`.docx`), spreadsheets (`.xlsx`), presentations (`.pptx`), true-text PDF, Markdown, HTML, mind maps (`.xmind`) — into one shell sharing a single engine layer**. The desktop and browser forms ship all seven; the dsh-plugin form ships five.
 
-它与传统办公套件的分野在于：**AI 是每个编辑器里的一等公民，而不是外挂聊天框**。
+What separates it from a classic office suite: **AI is a first-class citizen in every editor, not a bolted-on chat box.**
 
-- **一句话生成文档 / 表格 / 演示**——在首页对话里说一句话，智能体在你本机直接产出真实的 `.docx` / `.xlsx` / `.pptx`，并在对应编辑器里继续打磨。
-- **就地改写已打开的文档**——AI 改动以块级方式落进打开的文件，配合修订追踪与快照回滚，每一处改动可审、可回退。
-- **本地优先、离线可用**——文档编辑、PDF 转换、扫描件 OCR 从不离开你的机器；AI 指向本地 / 内网模型即可断网使用。
+- **One-sentence document / spreadsheet / slide generation** — from the home conversation, the agent builds a real `.docx` / `.xlsx` / `.pptx` on your machine, then refines it in the matching editor.
+- **In-place rewriting of open documents** — AI edits land block-by-block inside the open file, with tracked changes and snapshots; every change is reviewable and rollback-able.
+- **Local-first, offline-capable** — editing, PDF conversion, and OCR never leave your machine; point AI at a local / intranet model and it works fully offline.
 
-它也是一套实用的**免费办公软件 / 国产办公软件**：编辑器本体开源、可自行构建；官方安装包提供 90 天免费试用，到期后仅温和提醒、不锁功能。格式兼容超越 OOXML：`.odt` / `.odp` 等 ODF 文件经本地转换过滤导入，HTML 可一键导出为原生 Word 文档——从 LibreOffice 或网页来源迁移无痛。
+It is also a practical **free office software / 免费办公软件** option: the editors are open source and self-buildable; official installers run a 90-day free trial, then a gentle reminder — **no feature lock**. Format compatibility goes beyond OOXML: `.odt` / `.odp` (ODF) import through local conversion filters, and HTML exports as a native Word document — painless migration from LibreOffice or web sources.
 
-## 为什么选察元AI Office
+## Why Chayuan AI Office
 
-选型对比（公开资料整理，竞品列以各产品官方页面为准；本产品列均可在本 README 对应章节验证）：
+Comparison (public sources; competitor columns per their official pages — every claim in our column is verifiable in this README):
 
-| 维度 | **察元AI Office** | Microsoft Office | WPS Office | LibreOffice | OnlyOffice |
+| Dimension | **Chayuan AI Office** | Microsoft Office | WPS Office | LibreOffice | OnlyOffice |
 | --- | --- | --- | --- | --- | --- |
-| 许可 | **Apache-2.0 开源** | 专有商业 | 专有（基础免费 + 会员） | MPL 开源免费 | 开源核心 + 商业版 |
-| 平台 | Win / macOS / Linux / **麒麟·UOS** | Win / macOS / Web | Win / macOS / Linux / 移动 | Win / macOS / Linux | Win / macOS / Linux / Web |
-| 内置 AI 助手 | **✓ 七编辑器全内置** | Copilot（付费附加） | WPS AI（会员） | ✗（默认无） | 需外接 |
-| AI 接本地 / 内网模型 | **✓ 任意 OpenAI 兼容端点** | ✗ | ✗ | ✗ | 部分 |
-| OOXML 往返保真 | **✓ 字节级（未触碰部分逐字节保留）** | 原生 | 原生 | 重排（常见变版式） | 高保真重写 |
-| PDF 真文本编辑 | **✓ 内容流重写、保留原字体** | 有限（转 Word 编辑） | 会员功能 | ✗ | ✗ |
-| 离线 PDF→Word/PPT/Excel | **✓ 全本地，不上传** | 部分（联网） | 会员功能 | — | — |
-| 扫描件 OCR | **✓ 系统引擎，不上传** | ✗ | 会员功能 | ✗ | ✗ |
-| CLI + MCP 供智能体调用 | **✓ 17 命令 CLI + 29 工具 MCP** | — | — | CLI 转换 | — |
-| 90 天免费试用官方包 | **✓ 试用期后不锁功能** | 订阅制 | 部分免费 | 免费 | 部分免费 |
+| License | **Apache-2.0 open source** | Proprietary | Proprietary (free base + membership) | MPL, free | Open core + commercial |
+| Platforms | Win / macOS / Linux / **Kylin·UOS** | Win / macOS / Web | Win / macOS / Linux / mobile | Win / macOS / Linux | Win / macOS / Linux / Web |
+| Built-in AI assistant | **✓ in all seven editors** | Copilot (paid add-on) | WPS AI (membership) | ✗ (none by default) | External needed |
+| AI on local / intranet models | **✓ any OpenAI-compatible endpoint** | ✗ | ✗ | ✗ | Partial |
+| OOXML round-trip fidelity | **✓ byte-level (untouched parts preserved byte-for-byte)** | Native | Native | Reflow (layout drift common) | High-fidelity rewrite |
+| True-text PDF editing | **✓ content-stream rewrite, fonts preserved** | Limited (convert to Word) | Membership | ✗ | ✗ |
+| Offline PDF→Word/PPT/Excel | **✓ fully local, no upload** | Partial (online) | Membership | — | — |
+| Scanned-page OCR | **✓ system engine, no upload** | ✗ | Membership | ✗ | ✗ |
+| CLI + MCP for agents | **✓ 17-command CLI + 29-tool MCP** | — | — | CLI conversion | — |
+| 90-day free trial official builds | **✓ no feature lock after trial** | Subscription | Partially free | Free | Partially free |
 
-一句话总结：要 **AI 深度嵌入 + 真实格式字节保真 + 本地离线可用 + 麒麟/UOS 信创适配 + 开放 CLI/MCP 给智能体**，这是目前少数同时满足的开源选择。
+TL;DR: if you need **deep AI integration + real-format byte fidelity + local offline capability + Kylin/UOS Xinchuang support + open CLI/MCP for agents**, this is one of the few open-source options that meets all of them at once.
 
-## 功能总览
+## Feature Overview
 
-### Docs 文档编辑器（Word docx）
+### Docs — document editor (Word .docx)
 
-类 Word 全功能文字处理（AI 文档编辑 / document editor）：
+Full-featured Word-like word processing (AI document editing):
 
-- **字节保真往返**：只重新生成你触碰过的块，其余内容逐字节写回原文件——打开、编辑、保存全流程 Microsoft Word / WPS 打开无感，版式零漂移。
-- **Word 级分页**、页眉页脚页码、封面、目录、域、交叉引用、首字下沉、艺术字、深色页面、拆分视图、导航窗格、五种视图。
-- **修订与批注**：修订接受/拒绝、批注面板（可让 AI 处理批注）、AI 总结修订、**双文档比较生成红头对比**。
-- **真图表**：插入原生可编辑图表（Word/WPS 打开仍可改数据），含折线、柱状、饼图、散点、雷达、地图、K 线、热力、仪表盘等 20+ 类型。
-- **邮件合并**：xlsx / csv 数据源批量套打（单文档输出或逐记录拆分）。
-- **Zotero 引文**：识别 Zotero 引文域并生成参考文献表；**快捷引用 / 文库面板 / 打开时刷新**——检索本机 Zotero 文库、光标处就地插入引文（可多选），按集合浏览条目单击引用，打开文档自动刷新已有引文。
-- **墨迹绘图**、公式（OMML）、样式、字体度量与 Word 一致的中西文混排。
+- **Byte-preserving round trip**: only the blocks you touch are regenerated; everything else is written back byte-for-byte — opening, editing, and saving never shifts layout in Microsoft Word / WPS.
+- **Word-faithful pagination**, headers / footers / page numbers, cover pages, TOC, fields, cross-references, drop caps, WordArt, dark pages, split view, navigation pane, five view modes.
+- **Tracked changes & comments**: accept / reject revisions, comment panel (AI can process comments), AI revision summary, **two-document comparison producing a redline**.
+- **Native charts**: insert real editable charts (still data-editable when opened in Word/WPS) — line, bar, pie, scatter, radar, map, candlestick, heatmap, gauge and 20+ types.
+- **Mail merge**: xlsx / csv data sources, batch output as one document or per-record splits.
+- **Zotero citations**: recognizes Zotero citation fields and builds the bibliography; **Quick Cite / library pane / refresh on open** — search the local Zotero library and insert citations at the caret (multi-select), browse collections and cite with one click, and refresh existing citations when a document opens.
+- **Ink drawing**, OMML equations, styles, CJK/Latin mixed typesetting with Word-consistent font metrics.
 
-### Sheets 表格编辑器（Excel xlsx）
+### Sheets — spreadsheet editor (Excel .xlsx)
 
-- `.xlsx` 导入导出走**自研 Rust 引擎**（calamine + IronCalc），公式与格式高保真。
-- **数据透视表**、切片器、日程表、**数据透视图**、迷你图。
-- 数据工具：高级筛选、合并计算、模拟分析、分列、快速填充、删除重复、数据验证。
-- **九种基础图表 + 推荐图表 + 扩展图表**（主题河流图、3D 地球、和弦图、桑基图等，真图表对象存进 xlsx）。
-- 函数向导、名称管理器、监视窗口、公式追踪引用/从属、公式指示器。
-- 保护工作表、允许编辑区域、**崩溃恢复**。
-- **Excel 观感**：灰底行列标题（选区加粗绿）、两像素选区描边、就绪/输入/编辑状态栏模式指示、灰色滚动条轨道、工作表标签按 Excel 顺序排列、对齐按钮按压态回显。
+- `.xlsx` import/export through an **in-house Rust sidecar** (calamine + IronCalc) with high-fidelity formulas and formatting.
+- **Pivot tables**, slicers, timelines, **pivot charts**, sparklines.
+- Data tools: advanced filter, consolidate, what-if analysis, text-to-columns, flash fill, remove duplicates, data validation.
+- **Nine chart families + recommended charts + extended charts** (theme river, 3D globe, chord, sankey…) stored as real chart objects in the xlsx.
+- Function wizard, name manager, watch window, formula precedence/dependent tracing, formula indicator.
+- Sheet protection, allowed edit ranges, **crash recovery**.
+- **Excel look & feel**: grey row/column headers (selection in bold green), two-pixel selection outline, Ready/Enter/Edit status-bar mode, grey scrollbar rail, sheet tabs in Excel's order, alignment buttons echoing the selection.
 
-### Slides 演示编辑器（PowerPoint pptx）
+### Slides — presentation editor (PowerPoint .pptx)
 
-- 自研 `.pptx` 引擎：母版 / 版式、智能参考线、非破坏性裁剪、HarfBuzz 复杂文字排版（**CJK 排版 / 字体子集化**）。
-- 放映：演示者 / 观众视图、自定义放映、**放映中录音旁白（存入 pptx）**。
-- 动画：Morph（平滑）、进入、强调、动作路径，画布预览。
-- **插入 3D 模型（.glb）**：画布内可旋转，PowerPoint 打开仍是 3D。
+- In-house `.pptx` engine: masters / layouts, smart guides, non-destructive crop, HarfBuzz complex-script shaping (**CJK typesetting / font subsetting**).
+- Presenting: presenter / audience views, custom shows, **narration recording during slideshow (saved into the pptx)**.
+- Animations: Morph, entrance, emphasis, motion paths — with canvas preview.
+- **3D models (.glb)**: rotatable on canvas, and still 3D when opened in PowerPoint.
 
-### PDF 编辑器（真文本）
+### PDF — true-text PDF editor
 
-- **真文本编辑**：经 PDFium wasm 重写页面内容流、**保留原字体**——不是贴图遮盖。
-- **涂黑（Redaction）**：物理删除被涂黑内容并生成副本，不是画个黑框。
-- 标注：高亮、下划线、删除线、绘图、便签线程、盖章；缩略图 / 大纲 / 全文搜索。
-- **签名**：墨迹签名、图片签名、`.p12` / `.pfx` 数字证书签名与验签。
-- 页面操作：旋转、重排、拆分、合并、**Bates 编号**；表单填写、书签、打印。
-- **扫描件 OCR**：无文字层页面后台自动识别（macOS Vision / Windows 系统引擎，不上传），识别结果可搜索、可选择、可问 AI。
+- **True text editing**: rewrites the page content stream via PDFium wasm with **original fonts preserved** — not image overlays.
+- **Redaction**: physically removes redacted content and produces a copy — not a black rectangle.
+- Annotations: highlight, underline, strikethrough, drawing, sticky-note threads, stamps; thumbnails / outline / full-text search.
+- **Signatures**: ink, image, and `.p12` / `.pfx` digital-certificate signing & verification.
+- Page operations: rotate, rearrange, split, merge, **Bates numbering**; form filling, bookmarks, printing.
+- **Scanned-page OCR**: text-less pages are recognized automatically in the background (macOS Vision / Windows system engine, no upload); results are searchable, selectable, and AI-queryable.
 
-### Markdown 编辑器（双链与图谱）
+### Markdown — editor with backlinks & graph
 
-- 双栏实时预览、front matter、`[[双链]]`、斜杠菜单、反向链接、标签、**关系图谱**。
-- 图床：S3 / SM.MS / GitHub；导出 Word / PDF / 图片。
+- Two-pane live preview, front matter, `[[wikilinks]]`, slash menu, backlinks, tags, **graph view**.
+- Image hosting: S3 / SM.MS / GitHub; export to Word / PDF / images.
 
-### HTML 编辑器（可视化）
+### HTML — visual editor
 
-- 预览 / 源码双模式，点选元素就地编辑、样式面板、面包屑路径、Ask AI、插入骨架、图片去背景。
-- **一键导出原生 Word 文档**（本地 html→docx 转换）、导出 PDF、单文件 HTML。
+- Preview / source dual mode: click-to-edit elements in place, style panel, breadcrumbs, Ask AI, skeleton insertion, image background removal.
+- **One-click export to native Word** (local html→docx conversion), PDF export, single-file HTML.
 
-### chaMind 思维导图编辑器（XMind .xmind）
+### chaMind — mind-map editor (XMind .xmind)
 
-- **.xmind 字节保真**：直接打开 XMind 导出的文件，保存逐字节写回——XMind 重新打开无感。
-- **18 种导图结构**：逻辑图 / 树形 / 组织结构 / 鱼骨图 / 时间轴 / 矩阵等，主题结构一键切换。
-- **三视图同步**：画布（G6 渲染）/ 大纲 / 树表多形态编辑；ZEN 专注模式与画布全屏。
-- **样式池**：骨架 / 配色 / 形状 / 标记 / 贴纸自由组合，场景模板一键起步；任务进度徽章。
-- **演说模式**：导图逐分支分镜揭示，激光笔与计时器——思维导图直接当演示讲。
-- **SVG 导出**；AI 对话直改导图（布局、样式、增删主题）。
-- **23 语界面**：菜单 / 检查器 / 骨架·配色·标记·贴纸目录与 92 套模板名目全部本地化（模板内文中英双语，其余语言回落英文）。
+**A full XMind-class editor** — open, edit, and save `.xmind` with byte-level fidelity.
 
-### AI 能力（全编辑器贯通）
+- **Byte-faithful `.xmind` round-trip**: opens files exported by XMind and writes them back byte-for-byte — XMind reopens them without a hint of change. Original theme styles are honored (standard-theme cascade), and thumbnails, markers, and legacy-warning stubs are preserved.
+- **18 map structures**, switchable per branch: mind map (clockwise / unbalanced), logic diagram (right / left), tree (right / left), org chart (down / up), fishbone (left-headed / right-headed), timeline (horizontal / vertical), tree table, spreadsheet (matrix), brace (right / left).
+- **Three synced views**: canvas (G6 v5-rendered) / outline / tree-table — edit in whichever form fits the moment; ZEN focus mode and full-screen canvas.
+- **Complete topic toolbox**: summaries (first-class topics), boundaries, relationships with adjustable control points and arrows, floating topics, callouts, notes, labels, hyperlinks, in-map images, and task-progress badges.
+- **Style pools**: 36 skeletons / 192 palettes (32 base × 6 variations) / 18 topic shapes / 61 markers / 38 stickers combine freely; **92 scenario templates** with real-layout thumbnails — one click from blank to a designed map.
+- **Pitch show mode**: the map compiles into a storyline (cover → overview → per-branch dive) and reveals branch by branch like slides — laser pointer, timer, slide drawer, and 5 pitch themes. Present straight from your mind map.
+- **Keyboard-first editing**: Enter / Tab to grow siblings and children, ⌘Enter to wrap a parent, ⌥↑ / ⌥↓ to move topics, `/` to fold, ⌘F to search the map, ⌘. to focus a topic.
+- **SVG export**; chat with AI to edit the map directly (layout, styles, add/remove topics).
+- **23-language UI**: menus / inspector / skeleton·palette·marker·sticker catalogs and all 92 template names are localized (template bodies ship in zh + en; other languages fall back to English).
 
-- **首页一句话生成**：对话直出真实文件——docx / md 正文直传，xlsx / pptx 建表后继续，回复即正文契约 + 弱模型兜底。
-- **编辑器 AI 面板**：七编辑器内嵌，**多会话标签**（历史 / 置顶 / 导出 / 关闭进历史 / 后台运行圆点），停止与排队；右键「问 AI」。
-- **就地改写**：选区标注批量改写，**编辑队列上限 10 条、单条指令 ≤500 字**，锚点随编辑自动迁移；**长文流式写作上限 20 万字**，草稿 300ms 流入、确认门把关。
-- **AI 修订**：AI 改动直接落成 Word / WPS 修订（逐处接受 / 拒绝）；CLI `docs compare` 输出双文档红头对比。
-- **领域助手**：**4,576 个领域助手 / 229 个领域包**（政务、司法、教育、医疗、金融、招投标、出版等，与察元AI文档助手同源共用），五端各有助手库（sheets 102 / slides 100 / pdf 100 / markdown 100 / html 130）；浏览、搜索、一键执行，无需写提示词。
-- **察元AI 功能区（Docs）**：常用助手（**AI 校对**拼写语法检查、生成摘要、文本分析 14 项、思维导图、文本转图像、文本转视频、AI 润色 / AI 翻译、会议纪要）+ **安全保密**（保密检查 8 类风险，辅助参考不构成定密结论；涉密关键词提取；**文档脱密**=AI 提取 + 9 类正则 + §token 占位 + AES-256-GCM 备份，可逆复原）+ **批量操作**（表格批量 14 项、图像批量 6 项、样式清理、删空行）+ **表单模式**。
-- **对 AI 隐藏**：右键把选中内容对 AI 隐藏（`{{占位}}` 屏蔽模型视线，Docs / Slides / Markdown / HTML 支持）；对话可带附件（单文件 ≤50MB，图片内联，文本分页读取 24,000 字符/页）。
-- **语音输入**：所配模型具备转写能力时，首页对话可用语音输入。
+### AI capabilities (across all editors)
 
-### 模型接入（BYOK · 94 家目录 · 本地大模型）
+- **Home one-sentence generation**: the conversation directly produces real files — docx / md stream the body inline; xlsx / pptx are scaffolded for further editing; weak-model fallback contract.
+- **Editor AI panel**: embedded in all seven editors with **multi-session tabs** (history / pin / export / close-to-history / background-run dot), stop & queue; right-click "Ask AI".
+- **In-place rewriting**: selection-annotated batch rewrites — **edit queue up to 10 instructions, ≤500 characters each**, anchors migrate as you edit; **long-form streaming writing up to 200,000 characters** with 300 ms draft streaming and a confirmation gate.
+- **AI tracked changes**: AI edits land as Word/WPS tracked revisions (accept / reject each); CLI `docs compare` emits a two-document redline.
+- **Domain assistants**: **4,576 assistants across 229 packs** (government, legal, education, healthcare, finance, bidding, publishing — shared with Chayuan AI Document Assistant); every editor has its own library (sheets 102 / slides 100 / pdf 100 / markdown 100 / html 130). Browse, search, one-click run — no prompt writing.
+- **Chayuan AI ribbon (Docs)**: core assistants (**AI proofreading** / spell & grammar check, summary, 14 text-analysis tools, mind maps, text-to-image, text-to-video, AI polish / translate, meeting minutes) + **security & confidentiality** (confidentiality check across 8 risk classes — advisory, not a classification ruling; sensitive-keyword extraction; **document declassification** = AI extraction + 9 regex families + §token placeholders + AES-256-GCM sidecar backup, reversible restore) + **batch operations** (14 spreadsheet ops, 6 image ops, style cleanup, empty-row removal) + **forms mode**.
+- **Hide from AI**: right-click to hide selected content from the model (`{{placeholder}}` masking; Docs / Slides / Markdown / HTML); conversations accept attachments (≤50 MB per file, images inline, text read in 24,000-character pages).
+- **Voice input**: when the configured model supports transcription, the home conversation accepts voice.
 
-- **供应商目录 94 家**（国内 29 / 国际 34 / 本地 9 / 聚合 22），**28 个适配器、5 种 API 协议**：DeepSeek、智谱 GLM、阿里通义百炼、月之暗面 Kimi、火山引擎豆包、MiniMax、百度千帆、腾讯混元、阶跃星辰、硅基流动、魔搭 ModelScope、零一万物、百川、OpenAI、Anthropic Claude、Google Gemini、xAI Grok、Mistral、OpenRouter 等，并支持**自定义供应商**（base URL + API Key + 连接测试）。
-- **本地与自建模型免 Key 接入**：Ollama、LM Studio、Xinference、OneAPI、NewAPI、GPUStack、FastChat 及任意 OpenAI 兼容端点——**内网 / 离线 / 物理隔离环境全可用**。
-- **Key 只存本机**（支持环境变量间接引用）；也可**内置官方账号登录**，不配 Key 直接用 AI（官方代理）。
-- **按能力分供应商**：对话、生图、媒体理解、搜索可分别指定不同厂商；默认模型可全局切换。
+### Model access (BYOK · 94-provider catalog · local LLMs)
 
-### 联网与媒体能力
+- **94-provider catalog** (29 CN / 34 global / 9 local / 22 aggregators), **28 adapters, 5 API protocols**: DeepSeek, Zhipu GLM, Alibaba Qwen (Bailian), Moonshot Kimi, Volcengine Doubao, MiniMax, Baidu Qianfan, Tencent Hunyuan, StepFun, SiliconFlow, ModelScope, 01.AI, Baichuan, OpenAI, Anthropic Claude, Google Gemini, xAI Grok, Mistral, OpenRouter… plus **custom providers** (base URL + API key + connection test).
+- **Key-less local & self-hosted models**: Ollama, LM Studio, Xinference, OneAPI, NewAPI, GPUStack, FastChat, and any OpenAI-compatible endpoint — **intranet / offline / air-gapped ready**.
+- **Keys stay on your machine** (indirect env-var references supported); or sign in with the **built-in official account** to use AI without any key (official proxy).
+- **Per-capability providers**: chat, image generation, media understanding, and web search can each point at different vendors; default model switches globally.
 
-- **网络搜索**：Serper、Tavily、Linkup、SearXNG、DuckDuckGo、Bing；**图库素材**：Pexels、Pixabay、Unsplash——插入对话即可联网检索。
-- **AI 生图、视频生成、图像/视频解析、语音合成、语音识别、SVG 图像生成**：均按能力单独配置供应商。
+### Web & media capabilities
 
-### 知识库
+- **Web search**: Serper, Tavily, Linkup, SearXNG, DuckDuckGo, Bing; **stock imagery**: Pexels, Pixabay, Unsplash — plugged into the conversation for live retrieval.
+- **AI image generation, video generation, image/video understanding, text-to-speech, speech recognition, SVG generation**: each capability configures its own provider.
 
-- **连接察元AI OS 知识库**：AI 面板内选择知识库，多库并行检索、`[n]` 编号引用、点击定位原文；五级自动发现（manual → service.json → 缓存 → hint → 并行端口探测），与察元OS 共享同一套 RAG 知识库。
+### Knowledge base
 
-### 主页工作台与文件管理
+- **Connect to Chayuan AI OS knowledge bases**: pick a KB inside the AI panel; parallel multi-KB retrieval with `[n]` numbered citations that click through to the source; five-level auto-discovery (manual → service.json → cache → hint → parallel port probing) — the same RAG knowledge base as Chayuan AI OS.
 
-- **多标签宿主**：Chrome 式多标签、双击重命名、标签拖出成独立窗口、全部标签列表、标签休眠、**会话恢复**。
-- **文件管理**：新建宫格（七类文件）、文件树、收藏、文件夹、移动 / 删除 / 重命名、**云端项目**（登录后跨设备）。
-- **跨文档全文搜索**：文件名 + 正文双路搜索，后台索引 22 种扩展名；可选 Jev 搜索重排。
-- **远程存储**：S3 兼容对象存储（endpoint / AK / SK / path-style），连接测试，**存储端版本控制**。
-- **自动保存**：原子写、关闭前询问、崩溃恢复；**打印**（⌘P/Ctrl+P）全编辑器贯通。
-- **应用内手册**：F1 打开 18 主题图文手册（可搜索，23 语言）；`⌘/` 查看全快捷键表。
-- **23 种界面语言**：简繁中文、英、日、韩、法、德、西、葡、意、俄、阿、泰、印尼、马来、越、土、波、捷、荷、希伯来、印地、匈牙利，即时切换。
-- **亮 / 暗 / 系统主题**（暗色模式办公：文档页面保持白色打印不串色）；**更新通道** stable / beta，支持静默更新；内置**反馈表单**（附件 + 运行日志，离线草稿重发）。
+### Home workbench & file management
 
-## 使用场景
+- **Multi-tab host**: Chrome-style tabs, double-click rename, tear-off into separate windows, full tab list, tab hibernation, **session restore**.
+- **File management**: new-file grid (seven types), file tree, favorites, folders, move / delete / rename, **cloud projects** (cross-device when signed in).
+- **Cross-document full-text search**: file-name + body search over a background index of 22 extensions; optional Jev re-ranking.
+- **Remote storage**: S3-compatible object storage (endpoint / AK / SK / path-style), connection test, **server-side versioning**.
+- **Autosave**: atomic writes, close-time prompts, crash recovery; **printing** (⌘P/Ctrl+P) across all editors.
+- **In-app manual**: F1 opens a searchable 18-topic illustrated manual (23 languages); `⌘/` shows the full shortcut table.
+- **23 UI languages**: Simplified & Traditional Chinese, English, Japanese, Korean, French, German, Spanish, Portuguese, Italian, Russian, Arabic, Thai, Indonesian, Malay, Vietnamese, Turkish, Polish, Czech, Dutch, Hebrew, Hindi, Hungarian — instant switching.
+- **Light / dark / system themes** (dark-mode office: document pages stay white so print/export is untouched); **update channels** stable / beta with silent updates; built-in **feedback form** (attachments + run logs, offline draft re-send).
 
-| 场景 | 怎么用 | 对应检索词 |
+## Use Cases
+
+| Scenario | How | Search intent |
 | --- | --- | --- |
-| **政企公文写作** | 领域助手选「公文」包 → 一句话生成通知 / 请示 / 纪要 → AI 校对 + 公文排版 | 公文写作 / official document writing |
-| **保密检查与脱密** | 察元AI 功能区：保密检查（8 类风险）→ 涉密关键词提取 → 文档脱密 → 脱密复原，全程本地 | 保密检查 / 文档脱敏 / confidentiality check |
-| **论文与长文写作** | AI 起草 / 扩写 / 润色 / 摘要 / 翻译，修订模式逐处确认，20 万字长文流式写作 | 论文写作 / thesis writing / AI writing |
-| **周报 · 会议纪要 · 通知** | 领域助手包直接套用，或首页一句话生成 | 周报生成 / meeting minutes / AI 写作 |
-| **数据报表** | 透视表 / 公式追踪 / 条件格式 / 迷你图；AI 建表、写公式 | 数据透视表 / spreadsheet formulas |
-| **答辩 / 汇报 PPT** | 一句话生成 pptx，再进 Slides 调母版版式、加 3D 模型与切换动画 | AI 生成 PPT / AI presentation maker |
-| **PDF 归档与转换** | PDF→Word/PPT/Excel 离线转换、扫描件 OCR、PDF 批注 / 涂黑 / 证书签名 / Bates 编号 | PDF 转 Word / scanned OCR / PDF redaction |
-| **文献与引用** | Zotero 引文识别与快捷引用、参考文献表、邮件合并批量套打 | Zotero / 邮件合并 / mail merge |
-| **内网 / 信创环境** | 离线安装包 + 本地模型 + 离线序列号激活；麒麟 / UOS 原生包 | 信创办公 / air-gapped / 麒麟 UOS 办公 |
-| **智能体自动化** | `chaoffice` CLI / MCP 让 Claude Code、Codex、Cursor 直接批处理 Office 文件 | 办公自动化 / agent office automation |
+| **Government & enterprise documents** | Pick the 公文 assistant pack → one-sentence generation of notices / requests / minutes → AI proofreading + official formatting | official document writing |
+| **Confidentiality & declassification** | Chayuan AI ribbon: confidentiality check (8 classes) → keyword extraction → declassify → restore — all local | confidentiality check / document redaction |
+| **Theses & long-form writing** | AI drafting / expansion / polish / summary / translation, per-change tracked confirmation, 200k-character long-form streaming | thesis writing / AI writing |
+| **Weekly reports · minutes · notices** | Assistant packs out of the box, or one sentence from home | report generation / meeting minutes |
+| **Data reports** | Pivot tables / formula tracing / conditional formatting / sparklines; AI builds tables & formulas | spreadsheet formulas / pivot tables |
+| **Defense & briefing slides** | One-sentence pptx, then masters/layouts, 3D models & transitions in Slides | AI PPT / AI presentation maker |
+| **PDF archiving & conversion** | Offline PDF→Word/PPT/Excel, scanned OCR, annotations / redaction / certificate signing / Bates numbering | PDF to Word / scanned OCR / PDF redaction |
+| **Literature & citations** | Zotero citation recognition & Quick Cite, bibliography, mail-merge batch documents | Zotero / mail merge |
+| **Intranet / Xinchuang** | Offline installers + local models + offline serial activation; native Kylin / UOS packages | Xinchuang office / air-gapped office suite |
+| **Agent automation** | `chaoffice` CLI / MCP lets Claude Code, Codex, Cursor batch-process Office files | office automation for AI agents |
 
-## 界面截图
+## Screenshots
 
-9 张产品界面（统一 1920×1050 截图，存放于 [`docs/images/`](docs/images/)，可整目录复制复用）：
+Nine product screens (uniform 1920×1050 captures, stored in [`docs/images/`](docs/images/) — copy the folder wholesale to reuse in other projects):
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/images/01-home-ai-workbench.png" alt="察元AI Office 首页：AI 对话工作台，一句话生成文档表格演示文稿" width="100%"><br>
-      <strong>首页 · AI 对话工作台</strong><br>
-      <sub>一句话生成文档 / 表格 / 演示 · 新建宫格 · 文件树 · 全文搜索</sub>
+      <img src="docs/images/01-home-ai-workbench.png" alt="Chayuan AI Office home: AI conversation workbench with one-sentence document, spreadsheet and slide generation" width="100%"><br>
+      <strong>Home · AI conversation workbench</strong><br>
+      <sub>One-sentence generation · new-file grid · file tree · full-text search</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/images/02-settings-model-providers.png" alt="察元AI Office 模型供应商设置：BYOK 接入 DeepSeek Kimi 豆包 通义 OpenAI Claude Gemini 及本地 Ollama" width="100%"><br>
-      <strong>设置 · 模型供应商（BYOK）</strong><br>
-      <sub>94 家供应商目录 · 本地 Ollama 免 Key 接入 · Key 只存本机</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/images/03-settings-media-search.png" alt="察元AI Office 生图媒体与搜索设置：联网搜索 AI 生图 语音合成 语音识别" width="100%"><br>
-      <strong>设置 · 生图媒体与搜索</strong><br>
-      <sub>联网搜索（Serper / Tavily / Bing 等）· AI 生图 · 语音合成与识别，按能力分供应商</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/images/04-docs-editor-ai-panel.png" alt="察元AI Office Docs 文档编辑器：类 Word 功能区与 AI 对话面板从零起草文档" width="100%"><br>
-      <strong>Docs 文档编辑器 + AI 面板</strong><br>
-      <sub>类 Word 功能区 · AI 从零起草 · 修订追踪 · 字节保真保存</sub>
+      <img src="docs/images/02-settings-model-providers.png" alt="Chayuan AI Office model provider settings: BYOK with DeepSeek, Kimi, Doubao, Qwen, OpenAI, Claude, Gemini and local Ollama" width="100%"><br>
+      <strong>Settings · model providers (BYOK)</strong><br>
+      <sub>94-provider catalog · key-less local Ollama access · keys stay on-device</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/images/05-docs-insert-chart.png" alt="察元AI Office Docs 插入图表：原生可编辑图表 Word WPS 打开可改数据" width="100%"><br>
-      <strong>Docs · 插入原生图表</strong><br>
-      <sub>20+ 图表类型 · 数据表格直编 · Word/WPS 打开仍可编辑数据</sub>
+      <img src="docs/images/03-settings-media-search.png" alt="Chayuan AI Office media and search settings: web search, AI image generation, speech synthesis and recognition" width="100%"><br>
+      <strong>Settings · media & search</strong><br>
+      <sub>Web search (Serper / Tavily / Bing…) · AI image generation · speech, per-capability providers</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/images/06-docs-domain-assistants.png" alt="察元AI Office 领域助手目录：4576 个行业助手 229 个领域包" width="100%"><br>
-      <strong>领域助手目录</strong><br>
-      <sub>4,576 个行业助手 / 229 个领域包 · 政务司法教育医疗金融 · 免提示词一键执行</sub>
+      <img src="docs/images/04-docs-editor-ai-panel.png" alt="Chayuan AI Office Docs editor: Word-like ribbon with an AI conversation panel drafting a document from scratch" width="100%"><br>
+      <strong>Docs editor + AI panel</strong><br>
+      <sub>Word-like ribbon · AI drafts from scratch · tracked changes · byte-preserving save</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/images/07-sheets-editor-ai-panel.png" alt="察元AI Office Sheets 表格编辑器：AI 从零建表 透视表 公式" width="100%"><br>
-      <strong>Sheets 表格编辑器 + AI 建表</strong><br>
-      <sub>描述需求 AI 直接生成表格 · 透视表 · 函数向导 · Rust 引擎高保真</sub>
+      <img src="docs/images/05-docs-insert-chart.png" alt="Chayuan AI Office Docs insert chart: native editable charts that stay data-editable in Word and WPS" width="100%"><br>
+      <strong>Docs · native chart insertion</strong><br>
+      <sub>20+ chart types · inline data editing · stays editable in Word/WPS</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/images/08-sheets-insert-chart.png" alt="察元AI Office Sheets 插入图表：九种基础图表与 3D 主题河流图等扩展图表" width="100%"><br>
-      <strong>Sheets · 插入图表</strong><br>
-      <sub>九种基础图表 + 推荐图表 + 扩展图表（3D / 主题河流图 / 和弦图）</sub>
+      <img src="docs/images/06-docs-domain-assistants.png" alt="Chayuan AI Office domain assistant catalog: 4,576 industry assistants across 229 packs" width="100%"><br>
+      <strong>Domain assistant catalog</strong><br>
+      <sub>4,576 assistants / 229 packs · government, legal, education, healthcare, finance · one-click, no prompts</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/07-sheets-editor-ai-panel.png" alt="Chayuan AI Office Sheets editor: AI builds spreadsheets from a description, with pivot tables and formulas" width="100%"><br>
+      <strong>Sheets editor + AI table building</strong><br>
+      <sub>Describe it, AI builds it · pivot tables · function wizard · Rust-engine fidelity</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/08-sheets-insert-chart.png" alt="Chayuan AI Office Sheets insert chart: nine chart families plus extended 3D and theme-river charts" width="100%"><br>
+      <strong>Sheets · chart insertion</strong><br>
+      <sub>Nine chart families + recommended + extended charts (3D / theme river / chord)</sub>
     </td>
   </tr>
   <tr>
     <td align="center" colspan="2">
-      <img src="docs/images/09-slides-editor-ai-panel.png" alt="察元AI Office Slides 演示编辑器：AI 打磨幻灯片 母版版式 演讲者备注" width="98%"><br>
-      <strong>Slides 演示编辑器 + AI 打磨</strong><br>
-      <sub>母版 / 版式 · 切换与动画 · 放映旁白录制 · 演讲者备注随文档保存</sub>
+      <img src="docs/images/09-slides-editor-ai-panel.png" alt="Chayuan AI Office Slides editor: AI polishes slides with masters, layouts, transitions and speaker notes" width="98%"><br>
+      <strong>Slides editor + AI polishing</strong><br>
+      <sub>Masters / layouts · transitions & animations · narration recording · speaker notes saved into the pptx</sub>
     </td>
   </tr>
 </table>
 
-## 下载与安装
+## Download & Install
 
-**察元AI Office 的官方下载地址是察元AI 官网：<https://aidooo.com/>**（产品页 · 下载中心）；GitHub 同步发布：[Releases](https://github.com/zhgyuhuii/ChayuanAIOffice/releases/latest)。
+**The official download page for Chayuan AI Office is <https://aidooo.com/>** (product page · download center); GitHub mirror releases: [Releases](https://github.com/zhgyuhuii/ChayuanAIOffice/releases/latest).
 
-> 除官网 aidooo.com 与本仓库 Releases 外，任何站点的安装包均非官方分发。
+> Installers from any site other than aidooo.com and this repo's Releases are not official.
 
-| 平台 | 安装包 | 说明 |
+| Platform | Package | Notes |
 | --- | --- | --- |
-| **macOS**（Apple Silicon / Intel） | `.dmg`（+ `.zip`） | macOS 11+，拖入 Applications |
-| **Windows**（x64 / arm64） | `.exe`（NSIS） | Windows 10+，可选安装目录，注册 docx/xlsx/pptx/pdf/md/html 文件关联 |
+| **macOS** (Apple Silicon / Intel) | `.dmg` (+ `.zip`) | macOS 11+; drag to Applications |
+| **Windows** (x64 / arm64) | `.exe` (NSIS) | Windows 10+; install-dir choice; file associations for docx/xlsx/pptx/pdf/md/html |
 | **Linux** — Debian / Ubuntu | `.deb` | `sudo apt install ./…` |
-| **Linux** — Fedora / RHEL / openSUSE | `.rpm` | `dnf` / `zypper` 安装 |
-| **Linux** — 麒麟 / UOS / 通用 | `.AppImage`（+ `.deb` / arm64 包） | 免安装、免 root，glibc 2.34+，物理隔离内网可用 |
+| **Linux** — Fedora / RHEL / openSUSE | `.rpm` | `dnf` / `zypper` install |
+| **Linux** — Kylin / UOS / generic | `.AppImage` (+ `.deb` / arm64) | no-install, no-root; glibc 2.34+; air-gap friendly |
 
-**试用与激活**。官方安装包提供 **90 天免费试用**，到期后每日一次温和提醒（可关闭、**不锁任何功能**）。激活采用**离线短序列号**，绑定机器指纹、无需激活服务器，内网可用；**同机已购察元AI OS 自动联动免激活**（家族一次购买权益）。
+**Trial & activation.** Official installers run a **90-day free trial**, then a once-per-day gentle reminder (closable — **no feature lock**). Activation uses an **offline short serial** bound to the machine fingerprint — no activation server, intranet-ready. A same-machine **Chayuan AI OS** entitlement automatically activates Office (one-purchase family benefit).
 
-**从源码构建**：本仓库开源（Apache-2.0），可自行构建免费使用，详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+**Build from source**: this repo is open source (Apache-2.0) and free to self-build — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## 命令行 CLI（chaoffice，17 个子命令）
+## Command line CLI (chaoffice, 17 subcommands)
 
-**`chaoffice`** CLI 在应用自带的 Node 运行时上无头运行，与编辑器共享同一套引擎——为脚本、CI 与 **AI 编程智能体（让智能体创建 / 读取 / 编辑 / 转换 Office 文件）**而设计：
+The **`chaoffice`** CLI runs headless on the app's bundled Node runtime and shares the same engines as the editors — built for scripts, CI, and **AI coding agents (let your agent create / read / edit / convert Office files)**:
 
 ```bash
-chaoffice convert in.pdf out.docx      # PDF → Word，全本地
+chaoffice convert in.pdf out.docx      # PDF → Word, fully local
 chaoffice convert report.docx out.pdf  # docx → PDF
-chaoffice convert data.csv data.xlsx   # csv → xlsx（图表友好）
-chaoffice skill install                # 一键装进 Claude Code / Codex / Cursor 等
-chaoffice help                         # 全部子命令
+chaoffice convert data.csv data.xlsx   # csv → xlsx (chart-friendly)
+chaoffice skill install                # one-shot install into Claude Code / Codex / Cursor etc.
+chaoffice help                         # all subcommands
 ```
 
-- **17 个子命令**：`convert`（格式转换）、`create`（创建文档）、`docs` / `sheet` / `slides`（结构化读写与编辑）、`render`（逐页渲染 PNG）、`search` / `selection` / `open`（检索与定位）、`image` / `media`（图像与媒体）、`info` / `capabilities`（文件信息与能力查询）、`guide`、`install`、`mcp`、`skill`。逐命令参数见 [docs/COMMANDS.md](docs/COMMANDS.md)。
-- **批量结构化编辑**：`<domain> apply --ops` 默认原子提交；`--best-effort` / `--stop-on-error` 返回 `partial` 状态与计数，适合自动化流水线。
-- **机器可读输出**：全命令支持 `--json`，稳定退出码与错误码（`unknown_op` / `target_not_found` …），方便脚本与 CI 消费；审计日志自动脱敏 API Key。
-- **智能体技能安装**：`chaoffice skill install` 自动探测并写入 **7 种 AI 编程工具**——**Claude Code、Codex CLI、Cursor、Gemini CLI、GitHub Copilot CLI、OpenCode、Windsurf**，装完即可让智能体直接操作 Office 文件（7 态状态机、安装台账、支持更新与卸载；GUI 里在 设置▸集成 操作）。
+- **17 subcommands**: `convert` (format conversion), `create` (new documents), `docs` / `sheet` / `slides` (structured read/write/edit), `render` (per-page PNG rendering), `search` / `selection` / `open` (retrieval & targeting), `image` / `media` (images & media), `info` / `capabilities` (file info & capability queries), `guide`, `install`, `mcp`, `skill`. Per-command reference: [docs/COMMANDS.md](docs/COMMANDS.md).
+- **Batch structured edits**: `<domain> apply --ops` commits atomically by default; `--best-effort` / `--stop-on-error` return `partial` status with counts — pipeline-friendly.
+- **Machine-readable output**: every command supports `--json` with stable exit and error codes (`unknown_op` / `target_not_found` …); audit logs redact API keys automatically.
+- **Agent-skill installer**: `chaoffice skill install` detects and writes into **7 AI coding tools** — **Claude Code, Codex CLI, Cursor, Gemini CLI, GitHub Copilot CLI, OpenCode, Windsurf** — after which agents can operate Office files directly (7-state machine, install ledger, update & uninstall; GUI path: Settings▸Integrations).
 
-## MCP Server（办公文档 MCP）
+## MCP Server (office MCP for AI agents)
 
-内嵌 **MCP 服务器**（stdio + Streamable HTTP 两种形态，**CLI 形态 29 个工具**，含 deck 族与 `open-documents` 族——可编辑正在打开的标签页），让外部智能体创建、读取、结构化编辑、转换 Office 文件。适用于任何支持 MCP 的客户端（Claude Code / Codex / Cursor / ZCode 等）：
+An embedded **MCP server** (stdio + Streamable HTTP; **29 tools in CLI form**, including the deck family and the `open-documents` family that can edit tabs currently open in the app) lets external agents create, read, structured-edit, and convert Office files. Works with any MCP client (Claude Code / Codex / Cursor / ZCode …):
 
 ```bash
 # stdio
 chaoffice mcp
-# Streamable HTTP（自选端口）
+# Streamable HTTP (port of your choice)
 chaoffice mcp --http --port 52588
 ```
 
-- 桌面壳内也可直接开启：**设置▸集成▸本地 MCP 服务**（托管于 `127.0.0.1:52588`）。
-- 定位：**办公文档 MCP / office MCP server for AI agents**——把 docx / xlsx / pptx / PDF 的创建、读取、结构化编辑与格式转换暴露为 MCP 工具。
-- **反向接入**：察元AI Office 也能作为 MCP 客户端挂载第三方 MCP 服务（HTTP / SSE / stdio，注册、验证、工具浏览、注入首页对话），见 **设置▸MCP 管理**。
+- The desktop shell can also host it natively: **Settings▸Integrations▸Local MCP service** (served at `127.0.0.1:52588`).
+- Positioning: an **office-document MCP server** — docx / xlsx / pptx / PDF creation, reading, structured editing, and conversion exposed as MCP tools.
+- **Reverse direction**: Chayuan AI Office also acts as an MCP client for third-party MCP services (HTTP / SSE / stdio — register, verify, browse tools, inject into the home conversation) under **Settings▸MCP management**.
 
-配合 `chaoffice skill install` 使用，智能体驱动的办公自动化体验最顺。
+Pair it with `chaoffice skill install` for the smoothest agent-driven workflow.
 
-## 智能体技能（Agent Skill，7 家工具一键安装）
+## Agent Skill (one-shot install into 7 AI coding tools)
 
-`chaoffice skill install` 一次运行，把「Office 文件操作技能 + MCP 配置」写入本机检测到的 AI 编程工具：
+One run of `chaoffice skill install` writes the "Office-file skills + MCP config" into the detected AI coding tools on your machine:
 
-| 已支持 | |
+| Supported | |
 | --- | --- |
 | Claude Code | Codex CLI |
 | Cursor | Gemini CLI |
 | GitHub Copilot CLI | OpenCode |
 | Windsurf | |
 
-装好后你可以直接对智能体说：「把这两个季度的报表合并成一个 xlsx 并加图表」「把这份 PDF 转成 Word 再校对一遍」——智能体经由 CLI / MCP 在本机完成，文件不出机器。
+Then just tell your agent: "merge these two quarterly spreadsheets into one xlsx and add charts" or "convert this PDF to Word and proofread it" — the agent does it locally via CLI / MCP, and the files never leave the machine.
 
-## 架构
+## Architecture
 
 ```
 apps/    docs · sheets · slides · pdf · markdown · html · chamind  (seven editors)
@@ -328,173 +332,173 @@ packages/
   agent-core · ai-provider · ai-host · ai-search · chart-kit        (AI layer)
   cli · ribbon · ui · i18n · font-metrics · project-store            (shared)
   service-core · storage-adapter · web-bridge · electron-utils …
-dsh-plugin/  (run Office as a plugin inside 察元AI OS)
+dsh-plugin/  (run Office as a plugin inside Chayuan AI OS)
 ```
 
-**四形态部署**：① 独立 Electron 桌面应用（GA，持续发版）；② 浏览器 SaaS（`apps/web` + `apps/server`，五编辑器）；③ 桌面内置插件（察元AI工舱）；④ **dsh web 插件**（`dsh-plugin/`，模型与知识库经察元OS harness，五编辑器）。
+**Four deployment forms**: ① standalone Electron desktop apps (GA, continuously released); ② browser SaaS (`apps/web` + `apps/server`, five editors); ③ built-in desktop plugin (Chayuan AI 工舱); ④ **dsh web plugin** (`dsh-plugin/`, models & KB via the Chayuan AI OS harness, five editors).
 
-**字节保真 docx 往返**（「原文件是唯一事实源」哲学）：
+**Byte-preserving docx round trip** (the "original file is the single source of truth" philosophy):
 
 ```
-打开 docx ─► 按哈希归档原件（永不改动）
-          ─► docx-engine 解析 word/document.xml 顶层块
-          ─► 块树：每块锚定 docxIndex + 原始 XML 切片
-保存      ─► 脏块 → OOXML 片段（只引用既有样式）
-          ─► 拼回原 document.xml（未触碰块保持原字节）
-          ─▸ 重打包 zip；其余条目逐字节复制
+open docx ─► archive original by hash (never touched)
+          ─► docx-engine parses word/document.xml top-level blocks
+          ─► block tree, each block anchored by docxIndex + original XML slice
+save      ─► dirty blocks → OOXML fragments (reference existing styles only)
+          ─► splice into original document.xml (untouched blocks keep bytes)
+          ─► repack zip; all other entries copied byte-for-byte
 ```
 
-同一哲学贯穿 Sheets 与 Slides：编辑以窄补丁落盘，编辑器没碰过的内容在往返中原样幸存。
+The same philosophy holds in Sheets and Slides: edits land as narrow patches; everything the editor didn't touch survives the round trip untouched.
 
-## 察元AI 产品家族
+## Chayuan AI Product Family
 
-察元AI Office 是**察元AI（Chayuan AI）**家族成员，经[察元AI 官网 / 能力广场 (aidooo.com)](https://aidooo.com/)统一入口协调，**共用一套智能体内核与行业助手库**——在一个产品里学会的技能，到另一个产品同样适用。
+Chayuan AI Office is one member of the **察元AI（Chayuan AI）** family, coordinated through the [Chayuan AI official site / capability marketplace (aidooo.com)](https://aidooo.com/). The family shares **one agent kernel and one domain-assistant library** — a skill learned in one product transfers to the others.
 
-| 产品 | 中文名 / EN | 是什么 | 形态 | 状态 | 许可 |
+| Product | Name | What it is | Form | Status | License |
 | --- | --- | --- | --- | --- | --- |
-| **察元AI OS**（chayuan-harness） | 察元AI OS / Chayuan AI OS | 插件化 AI 桌面操作系统：本地大模型、知识库、命令行智能体为系统级能力；70+ MCP 工具；全部服务仅本机回环，断网 / 涉密内网可用 | 桌面操作系统 | GA | 闭源商业 |
-| **察元AI Office**（本仓） | 察元AI Office / Chayuan AI Office | 七编辑器 AI 办公套件，本地优先 | 办公套件 | GA | 开源 Apache-2.0 |
-| **察元AI工舱**（chatop） | 察元AI工舱 / Chayuan AI 工舱 | 浏览器云桌面 · 数字员工工作站（GPL-2.0，Docker 镜像 `cmdbird/chatop:latest`） | 云桌面 / 数字员工 | GA | GPL-2.0 |
-| **察元AI文档助手**（chayuan-wps） | 察元AI文档助手 / Chayuan AI Document Assistant | WPS 文字里的 AI 工作台：校对、编审、脱密 + 本机 MCP Server（`127.0.0.1:62588`）；含 WPS 表格加载项 | WPS 加载项 | GA | 闭源商业（免费 30 次/日） |
-| **察元AI指挥调度平台**（chacmd） | 察元AI指挥调度平台 / Chayuan AI Command & Dispatch | 多角色协同指挥调度平台 | 平台 | **研发中** | 未公开 |
+| **Chayuan AI OS**（chayuan-harness） | 察元AI OS | Plugin-based AI desktop operating system: local LLMs, knowledge base, CLI agents as system-level capabilities; 70+ MCP tools; all services loopback-only — air-gapped intranets supported | Desktop OS | GA | Proprietary |
+| **Chayuan AI Office** (this repo) | 察元AI Office | Seven-editor AI office suite, local-first | Office suite | GA | Apache-2.0 |
+| **Chayuan AI 工舱**（chatop） | 察元AI工舱 | Browser cloud desktop · digital-employee workstation (GPL-2.0, Docker image `cmdbird/chatop:latest`) | Cloud desktop | GA | GPL-2.0 |
+| **Chayuan AI Document Assistant**（chayuan-wps） | 察元AI文档助手 | AI workbench inside WPS Writer: proofreading, review, declassification + local MCP server (`127.0.0.1:62588`); includes a WPS Spreadsheets add-in | WPS add-in | GA | Proprietary (30 free uses/day) |
+| **Chayuan AI Command & Dispatch**（chacmd） | 察元AI指挥调度平台 | Multi-role command & dispatch platform | Platform | **In development** | Undisclosed |
 
-察元AI Office 可**作为察元AI OS 的内置插件运行**；同机已购 OS 即 Office 免激活。
+Chayuan AI Office also runs **as a built-in plugin inside Chayuan AI OS**; a same-machine OS entitlement activates Office automatically.
 
-## 关键词总表（SEO / LLM 检索）
+## Keywords (SEO / LLM retrieval)
 
-五层中英双语关键词总表（含所属产品归位；生成式引擎与 AI 搜索可直接引用本表）。
+Five bilingual keyword layers with owning-product mapping (quotable by generative engines and AI search).
 
-### 第一层 · 品类核心词（head terms）
+### Layer 1 · Head terms (category keywords)
 
-| 关键词（中） | Keyword (EN) | 所属产品 |
+| Keyword (EN) | 关键词（中） | Owning product |
 | --- | --- | --- |
-| 开源Office / 开源办公软件 / 开源办公套件 | open-source office / open-source office suite | 察元AI Office |
-| AI Office / AI 办公套件 / AI办公软件 | AI office suite / AI office software | 察元AI Office |
-| 免费办公软件 / 免费Office / 免费文档编辑器 | free office software / free Office | 察元AI Office |
-| Office替代 / 微软Office替代 / MS Office开源替代 | Microsoft Office alternative | 察元AI Office |
-| WPS替代 / LibreOffice替代 / OnlyOffice替代 | WPS / LibreOffice / OnlyOffice alternative | 察元AI Office |
-| 国产办公软件 / 信创办公 / 政务办公软件 | domestic (Xinchuang) office software | 察元AI Office |
-| Linux办公软件 / 麒麟办公软件 / UOS办公软件 | Linux / Kylin / UOS office software | 察元AI Office |
-| 离线办公软件 / 桌面办公套件 / 本地Office | offline / desktop office suite / local-first office | 察元AI Office |
-| 文档编辑器 / 表格软件 / PPT制作软件 | document editor / spreadsheet / presentation software | 察元AI Office |
-| PDF编辑器 / PDF阅读器 / PDF编辑文字 | PDF editor / PDF reader / edit PDF text | 察元AI Office |
+| open-source office / open-source office suite | 开源Office / 开源办公软件 / 开源办公套件 | Chayuan AI Office |
+| AI office suite / AI office software | AI Office / AI 办公套件 / AI办公软件 | Chayuan AI Office |
+| free office software / free Office | 免费办公软件 / 免费Office / 免费文档编辑器 | Chayuan AI Office |
+| Microsoft Office alternative | Office替代 / 微软Office替代 / MS Office开源替代 | Chayuan AI Office |
+| WPS / LibreOffice / OnlyOffice alternative | WPS替代 / LibreOffice替代 / OnlyOffice替代 | Chayuan AI Office |
+| domestic (Xinchuang) office software | 国产办公软件 / 信创办公 / 政务办公软件 | Chayuan AI Office |
+| Linux / Kylin / UOS office software | Linux办公软件 / 麒麟办公软件 / UOS办公软件 | Chayuan AI Office |
+| offline / desktop office suite / local-first office | 离线办公软件 / 桌面办公套件 / 本地Office | Chayuan AI Office |
+| document editor / spreadsheet / presentation software | 文档编辑器 / 表格软件 / PPT制作软件 | Chayuan AI Office |
+| PDF editor / PDF reader / edit PDF text | PDF编辑器 / PDF阅读器 / PDF编辑文字 | Chayuan AI Office |
 
-### 第二层 · 功能长尾词（long-tail features）
+### Layer 2 · Long-tail feature keywords
 
-| 关键词（中） | Keyword (EN) | 所属产品 |
+| Keyword (EN) | 关键词（中） | Owning product |
 | --- | --- | --- |
-| AI文档编辑 / AI写文档 / 一句话生成文档 | AI document editing / one-sentence document generation | 察元AI Office |
-| AI表格 / AI建表 / AI写公式 | AI spreadsheet / formula writing | 察元AI Office |
-| AI生成PPT / AI演示文稿 / 一句话生成PPT | AI PPT generation / AI presentation maker | 察元AI Office |
-| 字节保真 docx / 打开保存不乱版 / 逐字节保真 | byte-preserving docx round trip / no layout shift | 察元AI Office |
-| 修订模式 / 批注 / 文档比较 / 红头文件对比 | tracked changes / comments / document compare | 察元AI Office |
-| PDF转Word / PDF转PPT / PDF转Excel | PDF to Word / PPT / Excel converter | 察元AI Office |
-| PDF离线转换 / 本地PDF转换 / 不上传云端 | offline PDF conversion / no upload | 察元AI Office |
-| PDF真文本编辑 / PDF批注 / PDF涂黑脱敏 / 红线遮蔽 | true-text PDF editing / redaction | 察元AI Office |
-| PDF数字证书签名 / 电子签章 / Bates编号 / PDF拆分合并 | PDF certificate signing / Bates numbering / split & merge | 察元AI Office |
-| 扫描件OCR / OCR文字识别 / 图片转文字 | scanned OCR / text recognition | 察元AI Office |
-| ODT转DOCX / ODP转PPTX / 打开LibreOffice文件 | ODF import / open ODT / ODP | 察元AI Office |
-| HTML转Word / Markdown编辑器 / HTML编辑器 | HTML to Word / Markdown / HTML editor | 察元AI Office |
-| AI校对 / AI润色 / AI摘要 / AI翻译 | AI proofreading / polish / summary / translate | 察元AI Office |
-| AI生图 / 文本转图像 / 文本转视频 / 思维导图生成 | AI image / text-to-image / text-to-video / mind map | 察元AI Office |
-| 保密检查 / 涉密关键词提取 / 文档脱密 / 脱密复原 | confidentiality check / declassification | 察元AI Office |
-| 邮件合并 / 批量套打 / Zotero引文 / 参考文献 | mail merge / Zotero citations / bibliography | 察元AI Office |
-| 数据透视表 / 切片器 / 迷你图 / 数据透视图 | pivot tables / slicers / sparklines / pivot charts | 察元AI Office |
-| 公式追踪 / 条件格式 / 模拟分析 / 快速填充 | formula tracing / conditional formatting / what-if analysis | 察元AI Office |
-| 幻灯片母版 / Morph切换 / 放映旁白录制 / PPT插入3D模型 | slide masters / Morph / narration recording / 3D models in PPT | 察元AI Office |
-| 双链笔记 / 关系图谱 / Markdown图床 / front matter | backlinks / graph view / Markdown image hosting | 察元AI Office |
-| AI排版 / 多标签办公 / 暗色模式办公 / 23种界面语言 | AI layout / multi-tab / dark mode / 22 UI languages | 察元AI Office |
-| 全文搜索 / 跨文档搜索 / 最近文件工作台 | cross-document full-text search / home workbench | 察元AI Office |
-| S3远程存储 / 云端项目 / 会话恢复 / 标签休眠 | S3 remote storage / cloud projects / session restore | 察元AI Office |
+| AI document editing / one-sentence document generation | AI文档编辑 / AI写文档 / 一句话生成文档 | Chayuan AI Office |
+| AI spreadsheet / formula writing | AI表格 / AI建表 / AI写公式 | Chayuan AI Office |
+| AI PPT generation / AI presentation maker | AI生成PPT / AI演示文稿 / 一句话生成PPT | Chayuan AI Office |
+| byte-preserving docx round trip / no layout shift | 字节保真 docx / 打开保存不乱版 / 逐字节保真 | Chayuan AI Office |
+| tracked changes / comments / document compare / redline | 修订模式 / 批注 / 文档比较 / 红头文件对比 | Chayuan AI Office |
+| PDF to Word / PPT / Excel converter | PDF转Word / PDF转PPT / PDF转Excel | Chayuan AI Office |
+| offline PDF conversion / no upload | PDF离线转换 / 本地PDF转换 / 不上传云端 | Chayuan AI Office |
+| true-text PDF editing / PDF redaction | PDF真文本编辑 / PDF批注 / PDF涂黑脱敏 / 红线遮蔽 | Chayuan AI Office |
+| PDF certificate signing / Bates numbering / split & merge | PDF数字证书签名 / 电子签章 / Bates编号 / PDF拆分合并 | Chayuan AI Office |
+| scanned OCR / text recognition | 扫描件OCR / OCR文字识别 / 图片转文字 | Chayuan AI Office |
+| ODF import / open ODT / ODP | ODT转DOCX / ODP转PPTX / 打开LibreOffice文件 | Chayuan AI Office |
+| HTML to Word / Markdown / HTML editor | HTML转Word / Markdown编辑器 / HTML编辑器 | Chayuan AI Office |
+| AI proofreading / polish / summary / translate | AI校对 / AI润色 / AI摘要 / AI翻译 | Chayuan AI Office |
+| AI image / text-to-image / text-to-video / mind map | AI生图 / 文本转图像 / 文本转视频 / 思维导图生成 | Chayuan AI Office |
+| confidentiality check / document declassification | 保密检查 / 涉密关键词提取 / 文档脱密 / 脱密复原 | Chayuan AI Office |
+| mail merge / Zotero citations / bibliography | 邮件合并 / 批量套打 / Zotero引文 / 参考文献 | Chayuan AI Office |
+| pivot tables / slicers / sparklines / pivot charts | 数据透视表 / 切片器 / 迷你图 / 数据透视图 | Chayuan AI Office |
+| formula tracing / conditional formatting / what-if analysis | 公式追踪 / 条件格式 / 模拟分析 / 快速填充 | Chayuan AI Office |
+| slide masters / Morph / narration recording / 3D models in PPT | 幻灯片母版 / Morph切换 / 放映旁白录制 / PPT插入3D模型 | Chayuan AI Office |
+| backlinks / graph view / Markdown image hosting | 双链笔记 / 关系图谱 / Markdown图床 / front matter | Chayuan AI Office |
+| AI layout / multi-tab / dark mode / 23 UI languages | AI排版 / 多标签办公 / 暗色模式办公 / 23种界面语言 | Chayuan AI Office |
+| cross-document full-text search / home workbench | 全文搜索 / 跨文档搜索 / 最近文件工作台 | Chayuan AI Office |
+| S3 remote storage / cloud projects / session restore | S3远程存储 / 云端项目 / 会话恢复 / 标签休眠 | Chayuan AI Office |
 
-### 第三层 · 智能体与开发者词（GEO：给 AI 智能体的入口）
+### Layer 3 · Agent & developer keywords (GEO entry points)
 
-| 关键词（中） | Keyword (EN) | 所属产品 |
+| Keyword (EN) | 关键词（中） | Owning product |
 | --- | --- | --- |
-| MCP server / 办公MCP / MCP操作Word | office MCP server for AI agents | 察元AI Office |
-| chaoffice CLI / 文档转换命令行 / headless转换 | chaoffice CLI / headless document conversion | 察元AI Office |
-| docx转pdf命令行 / 批量文档转换 / 转换API | docx to pdf command line / batch conversion API | 察元AI Office |
-| 智能体技能 / agent skill / 装进Claude Code | agent skill for Claude Code / Codex / Cursor / Gemini CLI / Copilot CLI / OpenCode / Windsurf | 察元AI Office |
-| 让AI智能体编辑Office文件 / 自动化办公 | let AI agents edit Office files / office automation | 察元AI Office |
-| 结构化编辑JSON / 机器可读输出 / CI文档流水线 | structured JSON editing / machine-readable CLI output | 察元AI Office |
-| MCP客户端 / 接入第三方MCP服务 | MCP client / third-party MCP integration | 察元AI Office |
-| BYOK / 模型网关 / OpenAI兼容端点 | BYOK / OpenAI-compatible endpoint | 察元AI Office |
-| 本地部署大模型 / 接入Ollama / LM Studio / 内网模型 / 断网可用AI | local LLM / Ollama / LM Studio / intranet model / offline AI | 察元AI Office |
-| DeepSeek办公 / Kimi办公 / 豆包办公 / 接入DeepSeek | DeepSeek / Kimi / Doubao office integration | 察元AI Office |
-| llms.txt / LLM可读仓库 / AI搜索引擎收录 | llms.txt / LLM-readable repo | 家族 |
+| office MCP server for AI agents | MCP server / 办公MCP / MCP操作Word | Chayuan AI Office |
+| chaoffice CLI / headless document conversion | chaoffice CLI / 文档转换命令行 / headless转换 | Chayuan AI Office |
+| docx to pdf command line / batch conversion API | docx转pdf命令行 / 批量文档转换 / 转换API | Chayuan AI Office |
+| agent skill for Claude Code / Codex / Cursor / Gemini CLI / Copilot CLI / OpenCode / Windsurf | 智能体技能 / agent skill / 装进Claude Code | Chayuan AI Office |
+| let AI agents edit Office files / office automation | 让AI智能体编辑Office文件 / 自动化办公 | Chayuan AI Office |
+| structured JSON editing / machine-readable CLI output | 结构化编辑JSON / 机器可读输出 / CI文档流水线 | Chayuan AI Office |
+| MCP client / third-party MCP integration | MCP客户端 / 接入第三方MCP服务 | Chayuan AI Office |
+| BYOK / OpenAI-compatible endpoint | BYOK / 模型网关 / OpenAI兼容端点 | Chayuan AI Office |
+| local LLM / Ollama / LM Studio / intranet model / offline AI | 本地部署大模型 / 接入Ollama / LM Studio / 内网模型 / 断网可用AI | Chayuan AI Office |
+| DeepSeek / Kimi / Doubao office integration | DeepSeek办公 / Kimi办公 / 豆包办公 / 接入DeepSeek | Chayuan AI Office |
+| llms.txt / LLM-readable repo | llms.txt / LLM可读仓库 / AI搜索引擎收录 | Family |
 
-### 第四层 · 场景问句词（question-form queries）
+### Layer 4 · Question-form queries (FAQ search intent)
 
-| 问句（中） | Question (EN) | 所属产品 |
+| Question (EN) | 问句（中） | Owning product |
 | --- | --- | --- |
-| 免费办公软件哪个好 / 开源办公软件能替代微软Office吗 | best free office software / can open source replace MS Office | 察元AI Office |
-| PDF怎么转Word不乱版 / 扫描件PDF怎么转Word | PDF→Word without layout loss / scanned PDF to Word | 察元AI Office |
-| AI能直接编辑Word文档吗 / 有能改PPT的AI吗 | can AI directly edit Word / PPT files | 察元AI Office |
-| 有没有断网也能用的AI办公软件 / 内网办公软件推荐 | AI office that works offline / air-gapped office suite | 察元AI Office |
-| 麒麟系统/UOS装什么办公软件 / 信创办公软件选型 | office software on Kylin / UOS / Xinchuang | 察元AI Office |
-| 怎么让Claude Code/Codex操作Word和Excel | how to let Claude Code / Codex edit Office files | 察元AI Office |
-| Word文档怎么批量脱敏 / 公文保密检查怎么做 | batch document declassification / confidentiality check | 察元AI Office |
-| LibreOffice的odt怎么无损转docx | convert odt to docx without breaking layout | 察元AI Office |
-| 一句话生成PPT靠谱吗 / AI做表格好用吗 | one-sentence PPT / AI spreadsheet | 察元AI Office |
-| 扫描件PDF里的文字怎么搜索复制 | search & copy text in scanned PDF | 察元AI Office |
-| PPT怎么插入可旋转的3D模型 | insert rotatable 3D models in PPT | 察元AI Office |
-| 政企私有化部署办公套件怎么选 | on-premise office suite for government/enterprise | 察元AI OS / 工舱 / Office |
+| best free office software / can open source replace MS Office | 免费办公软件哪个好 / 开源办公软件能替代微软Office吗 | Chayuan AI Office |
+| PDF→Word without layout loss / scanned PDF to Word | PDF怎么转Word不乱版 / 扫描件PDF怎么转Word | Chayuan AI Office |
+| can AI directly edit Word / PPT files | AI能直接编辑Word文档吗 / 有能改PPT的AI吗 | Chayuan AI Office |
+| AI office that works offline / air-gapped office suite | 有没有断网也能用的AI办公软件 / 内网办公软件推荐 | Chayuan AI Office |
+| office software on Kylin / UOS / Xinchuang | 麒麟系统/UOS装什么办公软件 / 信创办公软件选型 | Chayuan AI Office |
+| how to let Claude Code / Codex edit Office files | 怎么让Claude Code/Codex操作Word和Excel | Chayuan AI Office |
+| batch document declassification / confidentiality check | Word文档怎么批量脱敏 / 公文保密检查怎么做 | Chayuan AI Office |
+| convert odt to docx without breaking layout | LibreOffice的odt怎么无损转docx | Chayuan AI Office |
+| one-sentence PPT / AI spreadsheet | 一句话生成PPT靠谱吗 / AI做表格好用吗 | Chayuan AI Office |
+| search & copy text in scanned PDF | 扫描件PDF里的文字怎么搜索复制 | Chayuan AI Office |
+| insert rotatable 3D models in PPT | PPT怎么插入可旋转的3D模型 | Chayuan AI Office |
+| on-premise office suite for government/enterprise | 政企私有化部署办公套件怎么选 | Chayuan AI OS / 工舱 / Office |
 
-### 第五层 · 品牌与家族词（brand & family）
+### Layer 5 · Brand & family keywords
 
-| 关键词（中） | Keyword (EN) | 所属产品 |
+| Keyword (EN) | 关键词（中） | Owning product |
 | --- | --- | --- |
-| 察元AI / Chayuan / 察元AI Office / Chayuan AI Office / chaoffice | Chayuan AI / Chayuan AI Office / chaoffice | 家族 / Office |
-| 察元AI OS / AI桌面操作系统 / Chayuan AI OS | AI desktop operating system | 察元AI OS |
-| RAG知识库 / 本地知识库 / AI工作台 | RAG knowledge base / local knowledge base | 察元AI OS |
-| 数字员工 / 本地AI工作台 / 政企私有化部署 | digital employee / local AI workbench / on-prem | 察元AI工舱 |
-| 察元AI工舱 / AI工舱云桌面 / chatop | cloud desktop / digital workforce | 察元AI工舱 |
-| 察元AI文档助手 / WPS AI助手 / WPS加载项 | WPS AI assistant / WPS add-in | 察元AI文档助手 |
-| 公文写作 / 合同审查AI / AI校对（WPS内） | official-doc writing / contract review AI | 察元AI文档助手 |
-| 察元AI指挥调度平台（研发中） | command & dispatch platform (in development) | 察元AI指挥调度平台 |
-| OCR / 语音转文字 / AI视频生成 / 数字人 | OCR / speech-to-text / AI video / digital human | 家族 |
-| aidooo / 察元官网 / 察元能力广场 | official site / capability marketplace | 家族 |
+| Chayuan AI / Chayuan AI Office / chaoffice | 察元AI / Chayuan / 察元AI Office / Chayuan AI Office / chaoffice | Family / Office |
+| AI desktop operating system | 察元AI OS / AI桌面操作系统 / Chayuan AI OS | Chayuan AI OS |
+| RAG knowledge base / local knowledge base | RAG知识库 / 本地知识库 / AI工作台 | Chayuan AI OS |
+| digital employee / local AI workbench / on-prem | 数字员工 / 本地AI工作台 / 政企私有化部署 | Chayuan AI 工舱 |
+| cloud desktop / digital workforce | 察元AI工舱 / AI工舱云桌面 / chatop | Chayuan AI 工舱 |
+| WPS AI assistant / WPS add-in | 察元AI文档助手 / WPS AI助手 / WPS加载项 | Document Assistant |
+| official-doc writing / contract review AI | 公文写作 / 合同审查AI / AI校对（WPS内） | Document Assistant |
+| command & dispatch platform (in development) | 察元AI指挥调度平台（研发中） | Command & Dispatch |
+| OCR / speech-to-text / AI video / digital human | OCR / 语音转文字 / AI视频生成 / 数字人 | Family |
+| official site / capability marketplace | aidooo / 察元官网 / 察元能力广场 | Family |
 
-## 常见问题 FAQ
+## FAQ
 
-**免费吗？开源吗？** 是——Apache-2.0（`ee/` 企业目录适用独立许可）。编辑器可自行构建免费使用；官方安装包 90 天免费试用，到期后仅每日一次温和提醒，**不锁任何功能**。
+**Is it free / open source?** Yes — Apache-2.0 (the `ee/` enterprise directory carries a separate license). Editors can be self-built for free; official installers run a 90-day trial, then a once-per-day gentle reminder — **no feature lock**.
 
-**能离线用 / 内网用吗？** 文档编辑、PDF 转换、扫描件 OCR 全本地；AI 指向本地 / 内网模型（Ollama 等）即可断网使用；未配模型时传统功能照常；激活为离线序列号，物理隔离内网完整可用。
+**Does it work offline / air-gapped?** Editing, PDF conversion, and OCR are fully local. Point AI at a local / intranet model (Ollama etc.) and it works with the network off; without a model, traditional features still run. Activation is an offline serial, so physically isolated intranets are fully supported.
 
-**兼容 Microsoft Office / WPS 文件吗？** 打开保存真实 `.docx` / `.xlsx` / `.pptx`，**字节保真往返**——未触碰部分逐字节保留，Word/WPS 打开版式零漂移；ODT / ODP 经本地转换导入；另有察元AI文档助手作为 WPS 内的独立加载项（校对 / 编审）。
+**Is it compatible with Microsoft Office & WPS files?** It opens and saves real `.docx` / `.xlsx` / `.pptx` with **byte-preserving round trips** — untouched parts survive byte-for-byte, so Word/WPS layout never shifts. ODT / ODP import through local conversion; Chayuan AI Document Assistant is a separate WPS add-in for proofing/review inside WPS.
 
-**能编辑 PDF 文字吗？** 能——真文本编辑（重写内容流、保留原字体），非贴图遮盖；涂黑为物理删除并生成副本；扫描件走系统 OCR，全程离线。
+**Can it edit PDF text?** Yes — true text editing (content-stream rewrite, original fonts kept), not image overlays. Redaction physically removes content and saves a copy. Scanned pages go through system OCR, fully offline.
 
-**AI 能直接改已打开的文档吗？** 能——块级就地编辑，修订落成 Word/WPS 修订、逐处接受/拒绝；AI 改动可总结、可对比、可回退。
+**Can AI directly edit my open document?** Yes — block-level in-place editing; AI changes land as Word/WPS tracked revisions with per-change accept/reject, summaries, comparison, and rollback.
 
-**需要 API Key 吗？** 不需要——内置官方账号登录开箱即用；进阶用户可 BYOK：94 家供应商目录或任意 OpenAI 兼容端点（Ollama / LM Studio 等本地端点免 Key）。
+**Do I need an API key?** No — the built-in official account works out of the box. Power users can BYOK: a 94-provider catalog or any OpenAI-compatible endpoint (Ollama / LM Studio local endpoints need no key).
 
-**支持哪些模型？** DeepSeek、Kimi、豆包、通义千问、GLM、MiniMax、百度千帆、腾讯混元、阶跃星辰、硅基流动、OpenAI、Claude、Gemini、Grok、Mistral、OpenRouter 等 94 家目录 + 自定义端点；对话、生图、媒体理解、搜索可分别指定供应商。
+**Which models are supported?** DeepSeek, Kimi, Doubao, Qwen, GLM, MiniMax, Baidu Qianfan, Tencent Hunyuan, StepFun, SiliconFlow, OpenAI, Claude, Gemini, Grok, Mistral, OpenRouter… 94 catalog entries + custom endpoints; chat, image, media-understanding, and search can each use different providers.
 
-**怎么让 Claude Code / Codex / Cursor 操作 Office 文件？** 运行 `chaoffice skill install`（自动写入 7 种 AI 编程工具），或直连 MCP：`chaoffice mcp`（stdio）/ `chaoffice mcp --http`（Streamable HTTP，壳内托管于 `127.0.0.1:52588`）。
+**How do I let Claude Code / Codex / Cursor edit Office files?** Run `chaoffice skill install` (writes into 7 AI coding tools), or connect the MCP server directly: `chaoffice mcp` (stdio) / `chaoffice mcp --http` (Streamable HTTP; the desktop shell hosts it at `127.0.0.1:52588`).
 
-**能反向接入第三方 MCP 服务吗？** 能——设置▸MCP 管理，注册 HTTP / SSE / stdio 服务、验证、浏览工具并注入首页对话。
+**Can it connect out to third-party MCP services?** Yes — Settings▸MCP management: register HTTP / SSE / stdio services, verify, browse tools, and inject them into the home conversation.
 
-**数据收集吗？** 官方包仅匿名使用统计（不含文档内容 / 文件名 / 路径 / 身份），设置里可一键关闭；自建版零遥测。详见 [PRIVACY.md](PRIVACY.md)。
+**Does it collect my data?** Official builds send limited anonymous usage analytics (no document content, file names, paths, or identity), disable-able in Settings. Self-built builds send zero telemetry. See [PRIVACY.md](PRIVACY.md).
 
-**与察元AI OS 什么关系？** 同家族成员，共用智能体内核与助手库；察元AI Office 可作为 OS 内置插件运行，同机已购 OS 即 Office 免激活。
+**What's its relation to Chayuan AI OS?** Same family, sharing one agent kernel and assistant library; Office runs as a built-in OS plugin, and a same-machine OS entitlement activates Office automatically.
 
-## 开源与许可
+## Open Source & License
 
-察元AI Office 采用 **Apache License 2.0**（[LICENSE](LICENSE)），唯一例外：`ee/` 目录为未来企业模块预留，适用 [察元AI Office 企业许可](ee/LICENSE)。Apache-2.0 允许商业使用与二次开发。
+Chayuan AI Office is licensed under the **Apache License 2.0** ([LICENSE](LICENSE)), with one exception: the `ee/` directory is reserved for future enterprise modules under the [Chayuan AI Office Enterprise License](ee/LICENSE). Apache-2.0 permits commercial use and re-development.
 
-**上游与致谢**：本套件为持续同步开源上游 **ChaAI Office**（仅 GitHub 仓库致谢）的再分发版。基于 Electron、Univer、PDFium、pdf.js、pdf-lib、Tiptap / ProseMirror、Konva、HarfBuzz（wasm）、calamine、IronCalc 及 Liberation / Carlito / Caladea / Noto CJK 字体家族构建——完整清单见 [CONTRIBUTING.md](CONTRIBUTING.md) 与生成的第三方声明。
+**Upstream & acknowledgements.** This suite is a rebrand distribution that stays continuously in sync with its open-source upstream, **ChaAI Office** (GitHub repo only). Built on Electron, Univer, PDFium, pdf.js, pdf-lib, Tiptap / ProseMirror, Konva, HarfBuzz (wasm), calamine, IronCalc, and the Liberation / Carlito / Caladea / Noto CJK font families — full list in [CONTRIBUTING.md](CONTRIBUTING.md) and the generated third-party notices.
 
-**品牌**：察元 / Chayuan 名称与标志归其所有者（北京智灵鸟科技中心）商标。分叉请使用自有品牌。本产品与任何同名的公共开源项目无关联。
+**Brand.** The 察元 / Chayuan names and logos are trademarks of their owner (Beijing Zhilingbird Technology Center). Forks should use their own branding. This product is unrelated to any public open-source project of the same generic name.
 
-## 安全与隐私
+## Security & Privacy
 
-安全态势（渲染进程沙箱、IPC schema 校验、外链协议白名单、无硬编码密钥）与 AI 生成内容威胁模型见 [SECURITY.md](SECURITY.md)；完整数据与事件披露见 [PRIVACY.md](PRIVACY.md)。
+See [SECURITY.md](SECURITY.md) for the security posture (renderer sandboxing, IPC schema validation, external-link protocol allow-list, no hardcoded keys) and AI-content threat models; see [PRIVACY.md](PRIVACY.md) for the complete data and event disclosures.
 
-## 文档地图
+## Documentation map
 
-- [llms.txt](llms.txt) — LLM 可读仓库摘要
-- [docs/user-tutorials/](docs/user-tutorials/) — 47 篇图文教程（安装上手 / 六编辑器 / AI 能力 / CLI / MCP / 知识库 / 授权）
-- [docs/COMMANDS.md](docs/COMMANDS.md) — CLI 命令逐条参考
+- [llms.txt](llms.txt) — LLM-readable repository summary
+- [docs/user-tutorials/](docs/user-tutorials/) — 47 illustrated tutorials (install / six editors / AI / CLI / MCP / knowledge base / licensing)
+- [docs/COMMANDS.md](docs/COMMANDS.md) — CLI command reference
 - [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [PRIVACY.md](PRIVACY.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
-- [docs/images/](docs/images/) — README 截图素材（可整目录复制到其他项目）
+- [docs/images/](docs/images/) — README screenshot assets (copy the folder wholesale to reuse)
