@@ -1449,6 +1449,11 @@ export class TabManager {
     return this.findTabOfKindByPath('html', path)
   }
 
+  // LOCAL(2026-12-03): chaMind 打开去重（routeDocumentPath 复用既有 tab）
+  findChamindTabByPath(path?: string): string | undefined {
+    return this.findTabOfKindByPath('chamind', path)
+  }
+
   /** the active tab's html view, if the active tab is html (html menu target) */
   activeHtmlTab(): { id: string; webContents: WebContents; filePath?: string } | undefined {
     const tab = this.tabs.find((t) => t.id === this.activeId)

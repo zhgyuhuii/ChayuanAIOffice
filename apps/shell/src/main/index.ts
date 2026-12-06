@@ -423,6 +423,7 @@ import { isSameFile, pdfSaveAsTarget, isValidRawRenameName } from './rename-vali
 import {
   DOCX_RE,
   HTML_RE,
+  MIND_RE,
   PDF_RE,
   PPTX_RE,
   TEXT_RE,
@@ -5211,7 +5212,9 @@ function createShellWindow(): void {
               ? tm('untitledMarkdown')
               : kind === 'html'
                 ? tm('untitledHtml')
-                : tm('untitledSheet'),
+                : kind === 'chamind'
+                  ? tm('untitledMindMap')
+                  : tm('untitledSheet'),
     // the tab strip is interface chrome, so its height follows the scale
     () => currentUiScale,
   )
@@ -5812,6 +5815,17 @@ function routeDocumentPath(
       }
       return true
     }
+    // LOCAL(2026-12-03, main@3ac661d35): .xmind 停靠 chaMind（漏分支则拖进 Home 的导图落「不支持」）
+    if (MIND_RE.test(filePath)) {
+      recordRecentFile(filePath)
+      const existing = tabManager.findChamindTabByPath(filePath)
+      if (existing) {
+        tabManager.activateDocumentTab(existing)
+      } else {
+        tabManager.dockEditorTab('chamind', { file: filePath })
+      }
+      return true
+    }
     notifyUnsupportedFile(filePath)
     return false
   }
@@ -5867,6 +5881,17 @@ function routeDocumentPath(
     const existing = tabManager.findHtmlTabByPath(filePath)
     if (existing) tabManager.activateTab(existing)
     else tabManager.openHtmlTab(filePath)
+    return true
+  }
+  // LOCAL(2026-12-03, main@3ac661d35): .xmind → chaMind（漏分支则双击/打开对话框全落「不支持」）
+  if (MIND_RE.test(filePath)) {
+    recordRecentFile(filePath)
+    const existing = tabManager.findChamindTabByPath(filePath)
+    if (existing) tabManager.activateTab(existing)
+    else {
+      const newTabId = tabManager.openChamindTab(filePath)
+      if (placement) placement.afterTabId = newTabId
+    }
     return true
   }
   notifyUnsupportedFile(filePath)
