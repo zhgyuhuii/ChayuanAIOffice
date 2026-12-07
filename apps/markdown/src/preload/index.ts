@@ -7,8 +7,16 @@ import { installDropOpenBridge } from '@chaoffice/electron-utils/drop-open'
 import { installFilesPaneBridge } from '@chaoffice/electron-utils/files-pane-bridge'
 import { AI_CHANNELS, MARKDOWN_CHANNELS } from '../shared/ipc'
 import { normalizeMarkdownTheme, type MarkdownTheme } from '../shared/markdown-theme'
-import type { AutoSaveDefault, DocTheme, ExportFormat, MarkdownApi, SaveMode, UiTheme } from '../shared/ipc'
 import { KB_CHANNELS } from '@chaoffice/ai-host/kb-channels'
+import { normalizeMarkdownPageSize, type MarkdownPageSize } from '../shared/markdown-page'
+import type {
+  AutoSaveDefault,
+  DocTheme,
+  ExportFormat,
+  MarkdownApi,
+  SaveMode,
+  UiTheme,
+} from '../shared/ipc'
 
 const api: MarkdownApi = {
   openSkillsSettings: () => ipcRenderer.invoke('ai:open-skills-settings'),
@@ -73,6 +81,14 @@ const api: MarkdownApi = {
   setMarkdownTheme: async (theme: MarkdownTheme) => {
     const result: unknown = await ipcRenderer.invoke(MARKDOWN_CHANNELS.setMarkdownTheme, theme)
     return normalizeMarkdownTheme(result)
+  },
+  getMarkdownPageSize: async () => {
+    const result: unknown = await ipcRenderer.invoke(MARKDOWN_CHANNELS.getMarkdownPageSize)
+    return normalizeMarkdownPageSize(result)
+  },
+  setMarkdownPageSize: async (size: MarkdownPageSize) => {
+    const result: unknown = await ipcRenderer.invoke(MARKDOWN_CHANNELS.setMarkdownPageSize, size)
+    return normalizeMarkdownPageSize(result)
   },
   getImageHost: () => ipcRenderer.invoke(MARKDOWN_CHANNELS.getImageHost),
   setImageHost: (config) => ipcRenderer.invoke(MARKDOWN_CHANNELS.setImageHost, config),

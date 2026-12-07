@@ -4,6 +4,9 @@ import { localStrings } from './strings-local'
 // 通过底部 spread 合并挂载(C 区仅此两处:import 行 + 对象重命名)。
 const upstreamStrings = {
   zh: {
+    mdPageSizeTitle: '纸张大小',
+    mdPageSizePortrait: '纵向',
+    mdPageSizeLandscape: '横向',
     mdThemeTitle: '文档主题',
     mdThemeDefault: '默认（跟随文档主题）',
     renameNeedsSave: '先保存或放弃改动，再改文件后缀',
@@ -286,6 +289,9 @@ const upstreamStrings = {
     zoomOut: '缩小',
   },
   en: {
+    mdPageSizeTitle: 'Paper size',
+    mdPageSizePortrait: 'Portrait',
+    mdPageSizeLandscape: 'Landscape',
     mdThemeTitle: 'Document theme',
     mdThemeDefault: 'Default (follow the document theme)',
     renameNeedsSave: 'Save or discard your changes before changing the extension',
@@ -578,6 +584,9 @@ const upstreamStrings = {
     zoomOut: 'Zoom out',
   },
   vi: {
+    mdPageSizeTitle: 'Khổ giấy',
+    mdPageSizePortrait: 'Khổ dọc',
+    mdPageSizeLandscape: 'Khổ ngang',
     mdThemeTitle: 'Chủ đề tài liệu',
     mdThemeDefault: 'Mặc định (theo chủ đề tài liệu)',
     renameNeedsSave: 'Hãy lưu hoặc hủy thay đổi trước khi đổi phần mở rộng',
@@ -869,6 +878,9 @@ const upstreamStrings = {
     zoomOut: 'Thu nhỏ',
   },
   tr: {
+    mdPageSizeTitle: 'Kağıt boyutu',
+    mdPageSizePortrait: 'Dikey',
+    mdPageSizeLandscape: 'Yatay',
     mdThemeTitle: 'Belge teması',
     mdThemeDefault: 'Varsayılan (belge temasını izle)',
     renameNeedsSave: 'Uzantıyı değiştirmeden önce değişikliklerinizi kaydedin veya atın',
@@ -1163,6 +1175,9 @@ const upstreamStrings = {
     zoomOut: 'Uzaklaştır',
   },
   hu: {
+    mdPageSizeTitle: 'Papírméret',
+    mdPageSizePortrait: 'Álló',
+    mdPageSizeLandscape: 'Fekvő',
     mdThemeTitle: 'Dokumentumtéma',
     mdThemeDefault: 'Alapértelmezett (a dokumentumtéma szerint)',
     renameNeedsSave:
@@ -1461,6 +1476,9 @@ const upstreamStrings = {
     zoomOut: 'Kicsinyítés',
   },
   ja: {
+    mdPageSizeTitle: '用紙サイズ',
+    mdPageSizePortrait: '縦',
+    mdPageSizeLandscape: '横',
     mdThemeTitle: 'ドキュメントテーマ',
     mdThemeDefault: 'デフォルト（ドキュメントテーマに従う）',
     renameNeedsSave: '拡張子を変更する前に変更を保存または破棄してください',
@@ -1752,6 +1770,9 @@ const upstreamStrings = {
     zoomOut: '縮小',
   },
   ko: {
+    mdPageSizeTitle: '용지 크기',
+    mdPageSizePortrait: '세로',
+    mdPageSizeLandscape: '가로',
     mdThemeTitle: '문서 테마',
     mdThemeDefault: '기본값(문서 테마 따르기)',
     renameNeedsSave: '확장자를 바꾸기 전에 변경 사항을 저장하거나 버리세요',
@@ -2043,6 +2064,9 @@ const upstreamStrings = {
     zoomOut: '축소',
   },
   fr: {
+    mdPageSizeTitle: 'Taille du papier',
+    mdPageSizePortrait: 'Portrait',
+    mdPageSizeLandscape: 'Paysage',
     mdThemeTitle: 'Thème du document',
     mdThemeDefault: 'Par défaut (suivre le thème du document)',
     renameNeedsSave: "Enregistrez ou annulez vos modifications avant de changer l'extension",
@@ -2340,6 +2364,9 @@ const upstreamStrings = {
     zoomOut: 'Zoom arrière',
   },
   de: {
+    mdPageSizeTitle: 'Papierformat',
+    mdPageSizePortrait: 'Hochformat',
+    mdPageSizeLandscape: 'Querformat',
     mdThemeTitle: 'Dokumentthema',
     mdThemeDefault: 'Standard (dem Dokumentthema folgen)',
     renameNeedsSave:
@@ -2637,6 +2664,9 @@ const upstreamStrings = {
     zoomOut: 'Verkleinern',
   },
   es: {
+    mdPageSizeTitle: 'Tamaño de papel',
+    mdPageSizePortrait: 'Vertical',
+    mdPageSizeLandscape: 'Horizontal',
     mdThemeTitle: 'Tema del documento',
     mdThemeDefault: 'Predeterminado (seguir el tema del documento)',
     renameNeedsSave: 'Guarda o descarta los cambios antes de cambiar la extensión',
@@ -2933,6 +2963,9 @@ const upstreamStrings = {
     zoomOut: 'Alejar',
   },
   th: {
+    mdPageSizeTitle: 'ขนาดกระดาษ',
+    mdPageSizePortrait: 'แนวตั้ง',
+    mdPageSizeLandscape: 'แนวนอน',
     mdThemeTitle: 'ธีมเอกสาร',
     mdThemeDefault: 'ค่าเริ่มต้น (ตามธีมเอกสาร)',
     renameNeedsSave: 'บันทึกหรือยกเลิกการเปลี่ยนแปลงก่อนเปลี่ยนนามสกุลไฟล์',
@@ -3221,6 +3254,9 @@ const upstreamStrings = {
     zoomOut: 'ย่อ',
   },
   id: {
+    mdPageSizeTitle: 'Ukuran kertas',
+    mdPageSizePortrait: 'Potret',
+    mdPageSizeLandscape: 'Lanskap',
     mdThemeTitle: 'Tema dokumen',
     mdThemeDefault: 'Bawaan (ikuti tema dokumen)',
     renameNeedsSave: 'Simpan atau batalkan perubahan Anda sebelum mengubah ekstensi',
@@ -3512,6 +3548,9 @@ const upstreamStrings = {
     zoomOut: 'Perkecil',
   },
   ru: {
+    mdPageSizeTitle: 'Размер бумаги',
+    mdPageSizePortrait: 'Книжная',
+    mdPageSizeLandscape: 'Альбомная',
     mdThemeTitle: 'Тема документа',
     mdThemeDefault: 'По умолчанию (как тема документа)',
     renameNeedsSave: 'Сохраните или отмените изменения перед сменой расширения',
@@ -3804,6 +3843,9 @@ const upstreamStrings = {
     zoomOut: 'Уменьшить',
   },
   ar: {
+    mdPageSizeTitle: 'حجم الورق',
+    mdPageSizePortrait: 'عمودي',
+    mdPageSizeLandscape: 'أفقي',
     mdThemeTitle: 'سمة المستند',
     mdThemeDefault: 'الافتراضي (اتباع سمة المستند)',
     renameNeedsSave: 'احفظ تغييراتك أو تجاهلها قبل تغيير الامتداد',
@@ -4092,6 +4134,9 @@ const upstreamStrings = {
     zoomOut: 'تصغير',
   },
   pt: {
+    mdPageSizeTitle: 'Tamanho do papel',
+    mdPageSizePortrait: 'Retrato',
+    mdPageSizeLandscape: 'Paisagem',
     mdThemeTitle: 'Tema do documento',
     mdThemeDefault: 'Padrão (seguir o tema do documento)',
     renameNeedsSave: 'Salve ou descarte as alterações antes de mudar a extensão',
@@ -4386,6 +4431,9 @@ const upstreamStrings = {
     zoomOut: 'Reduzir',
   },
   it: {
+    mdPageSizeTitle: 'Formato carta',
+    mdPageSizePortrait: 'Verticale',
+    mdPageSizeLandscape: 'Orizzontale',
     mdThemeTitle: 'Tema del documento',
     mdThemeDefault: 'Predefinito (segui il tema del documento)',
     renameNeedsSave: "Salva o annulla le modifiche prima di cambiare l'estensione",
@@ -4681,6 +4729,9 @@ const upstreamStrings = {
     zoomOut: 'Riduci',
   },
   pl: {
+    mdPageSizeTitle: 'Rozmiar papieru',
+    mdPageSizePortrait: 'Pionowa',
+    mdPageSizeLandscape: 'Pozioma',
     mdThemeTitle: 'Motyw dokumentu',
     mdThemeDefault: 'Domyślnie (zgodnie z motywem dokumentu)',
     renameNeedsSave: 'Zapisz lub odrzuć zmiany przed zmianą rozszerzenia',
@@ -4973,6 +5024,9 @@ const upstreamStrings = {
     zoomOut: 'Pomniejsz',
   },
   cs: {
+    mdPageSizeTitle: 'Formát papíru',
+    mdPageSizePortrait: 'Na výšku',
+    mdPageSizeLandscape: 'Na šířku',
     mdThemeTitle: 'Motiv dokumentu',
     mdThemeDefault: 'Výchozí (podle motivu dokumentu)',
     renameNeedsSave: 'Před změnou přípony uložte nebo zrušte změny',
@@ -5264,6 +5318,9 @@ const upstreamStrings = {
     mermaidError: 'Chyba syntaxe diagramu',
   },
   nl: {
+    mdPageSizeTitle: 'Papierformaat',
+    mdPageSizePortrait: 'Staand',
+    mdPageSizeLandscape: 'Liggend',
     mdThemeTitle: 'Documentthema',
     mdThemeDefault: 'Standaard (documentthema volgen)',
     renameNeedsSave: 'Sla uw wijzigingen op of verwerp ze voordat u de extensie wijzigt',
@@ -5557,6 +5614,9 @@ const upstreamStrings = {
     zoomOut: 'Uitzoomen',
   },
   ms: {
+    mdPageSizeTitle: 'Saiz kertas',
+    mdPageSizePortrait: 'Potret',
+    mdPageSizeLandscape: 'Landskap',
     mdThemeTitle: 'Tema dokumen',
     mdThemeDefault: 'Lalai (ikut tema dokumen)',
     renameNeedsSave: 'Simpan atau buang perubahan anda sebelum menukar sambungan',
@@ -5848,6 +5908,9 @@ const upstreamStrings = {
     zoomOut: 'Zum keluar',
   },
   he: {
+    mdPageSizeTitle: 'גודל נייר',
+    mdPageSizePortrait: 'לאורך',
+    mdPageSizeLandscape: 'לרוחב',
     mdThemeTitle: 'ערכת נושא של המסמך',
     mdThemeDefault: 'ברירת מחדל (בהתאם לערכת המסמך)',
     renameNeedsSave: 'שמור או בטל את השינויים לפני שינוי הסיומת',
@@ -6133,6 +6196,9 @@ const upstreamStrings = {
     zoomOut: 'הקטנה',
   },
   hi: {
+    mdPageSizeTitle: 'कागज़ का आकार',
+    mdPageSizePortrait: 'पोर्ट्रेट',
+    mdPageSizeLandscape: 'लैंडस्केप',
     mdThemeTitle: 'दस्तावेज़ थीम',
     mdThemeDefault: 'डिफ़ॉल्ट (दस्तावेज़ थीम का पालन करें)',
     renameNeedsSave: 'एक्सटेंशन बदलने से पहले अपने बदलाव सहेजें या छोड़ें',
@@ -6424,6 +6490,9 @@ const upstreamStrings = {
     zoomOut: 'ज़ूम आउट',
   },
   'zh-TW': {
+    mdPageSizeTitle: '紙張大小',
+    mdPageSizePortrait: '直向',
+    mdPageSizeLandscape: '橫向',
     mdThemeTitle: '文件主題',
     mdThemeDefault: '預設（跟隨文件主題）',
     renameNeedsSave: '先儲存或捨棄變更，再更改副檔名',
