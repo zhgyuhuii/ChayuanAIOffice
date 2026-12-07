@@ -244,6 +244,12 @@ function lastCreatedView(factory: ReturnType<typeof vi.fn>): FakeView {
   return factory.mock.results.at(-1)!.value as FakeView
 }
 
+/** fire the view's once('did-finish-load') handlers, as its first page finishing would */
+function finishLoading(view: FakeView): void {
+  for (const [event, handler] of view.webContents.once.mock.calls)
+    if (event === 'did-finish-load') (handler as () => void)()
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   nextWebContentsId = 1
@@ -411,6 +417,7 @@ describe('spare sheets view', () => {
       vi.advanceTimersByTime(1500)
       expect(createSheetsView).toHaveBeenCalledTimes(1)
       const spare = lastCreatedView(createSheetsView)
+      finishLoading(spare)
       expect(setActiveSheetsWebContents).toHaveBeenLastCalledWith(null)
       expect(shellWindow.contentView.addChildView).toHaveBeenCalledWith(spare)
       expect(spare.setVisible).toHaveBeenLastCalledWith(false)
@@ -437,6 +444,42 @@ describe('spare sheets view', () => {
     }
   })
 
+  it('keeps a loading spare off the window so it cannot take keyboard focus', () => {
+    vi.useFakeTimers()
+    try {
+      manager.openSheetsTab()
+      vi.advanceTimersByTime(3000)
+      const spare = lastCreatedView(createSheetsView)
+      const attached = () =>
+        shellWindow.contentView.addChildView.mock.calls.some(([view]) => view === spare)
+      expect(attached()).toBe(false)
+      finishLoading(spare)
+      expect(attached()).toBe(true)
+      expect(spare.setVisible).toHaveBeenLastCalledWith(false)
+      expect(spare.webContents.focus).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('attaches a spare handed out before its page loaded, once', () => {
+    vi.useFakeTimers()
+    try {
+      manager.openSheetsTab()
+      vi.advanceTimersByTime(3000)
+      const spare = lastCreatedView(createSheetsView)
+      manager.openSheetsTab()
+      expect(shellWindow.contentView.addChildView).toHaveBeenCalledWith(spare)
+      finishLoading(spare)
+      const attaches = shellWindow.contentView.addChildView.mock.calls.filter(
+        ([view]) => view === spare,
+      )
+      expect(attaches).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('creates a fresh view when no spare is ready and does not nudge it', () => {
     manager.openSheetsTab('/tmp/budget.xlsx')
     expect(createSheetsView).toHaveBeenCalledTimes(1)
@@ -456,6 +499,11 @@ describe('spare sheets view', () => {
       expect(spare.webContents.close).toHaveBeenCalledTimes(1)
       manager.openSheetsTab()
       expect(createSheetsView).toHaveBeenCalledTimes(2)
+      const spare = lastCreatedView(createSheetsView)
+      finishLoading(spare)
+      manager.activateTab('home')
+      expect(shellWindow.contentView.removeChildView).toHaveBeenCalledWith(spare)
+      expect(spare.webContents.close).toHaveBeenCalledTimes(1)
     } finally {
       vi.useRealTimers()
     }
