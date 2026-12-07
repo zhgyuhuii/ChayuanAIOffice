@@ -531,12 +531,18 @@ export default function App() {
       const fmAtSave = envelopeRef.current.frontmatter
       const sourceAtSave = originalSourceRef.current
       let body: string | undefined
-      const text = serializeMarkdown(
-        envelopeRef.current,
-        current.state.doc,
-        () => (body = bodyMarkdown(current)),
-        sourceAtSave,
-      )
+      // raw-source save: sourceFileText already restores the disk envelope
+      // (BOM/EOL/trailing newline) — routing it through serializeMarkdown too
+      // would apply the envelope a second time (a double-BOM .txt regression)
+      const text =
+        sourceTextRef.current !== null
+          ? sourceFileText()
+          : serializeMarkdown(
+              envelopeRef.current,
+              current.state.doc,
+              () => (body = bodyMarkdown(current)),
+              sourceAtSave,
+            )
       const imageSources = imageSourcesFromEditor(current)
       // A never-saved document is offered a name derived from its own content
       // (first heading, else first words); a name the AI proposed outright wins
