@@ -11,7 +11,7 @@ const MAX = 200
 export interface RecentEntry {
   fileId: string
   name: string
-  kind: 'docs' | 'sheets' | 'slides' | 'pdf' | 'markdown'
+  kind: 'docs' | 'sheets' | 'slides' | 'pdf' | 'markdown' | 'chamind'
   starred: boolean
   lastOpened: number // epoch ms
 }

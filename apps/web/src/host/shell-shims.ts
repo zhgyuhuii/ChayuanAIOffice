@@ -429,6 +429,10 @@ export function installShellShims(): void {
     // html has no dedicated web editor bundle — author it as text in the
     // markdown editor (same surface OPEN of an .html file lands on below)
     newHtml: async () => tabManager.openEditor('html', { newBlank: true }),
+    // chaMind（.xmind 导图）：web/dsh 形态与五类文档同款——开 chamind 编辑器
+    // 空白页（2026-12-06 修复：dsh 形态 Home「新建导图」此前因 shim 缺
+    // newChamind 而静默失败，报 TypeError: newChamind is not a function）
+    newChamind: async () => tabManager.openEditor('chamind', { newBlank: true }),
 
     // ── home folder tree (upstream 7036122): no local filesystem here — the
     // tree renders empty and the mutating actions degrade. folderRoots MUST

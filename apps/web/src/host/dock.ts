@@ -7,7 +7,7 @@
 
 import { tabManager, editorUrl } from './tab-manager.js'
 
-export type DockKind = 'docs' | 'sheets' | 'slides' | 'pdf' | 'markdown' | 'html'
+export type DockKind = 'docs' | 'sheets' | 'slides' | 'pdf' | 'markdown' | 'html' | 'chamind'
 
 export interface DockTabSummary {
   id: string

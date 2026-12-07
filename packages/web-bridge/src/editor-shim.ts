@@ -13,6 +13,7 @@ import { installDocsShim } from './editors/docs-shim.js'
 import { installPdfShim } from './editors/pdf-shim.js'
 import { installHtmlShim } from './editors/html-shim.js'
 import { installSheetsShim, installSlidesShim } from './editors/generic-shim.js'
+import { installChamindShim } from './editors/chamind-shim.js'
 
 const client = new BridgeClient()
 
@@ -150,8 +151,9 @@ export function installEditorShims(): void {
   else if (/\/editors\/docs\//.test(path)) installDocsShim(client)
   else if (/\/editors\/pdf\//.test(path)) installPdfShim(client)
   else if (/\/editors\/html\//.test(path)) installHtmlShim(client)
-  // LOCAL(2026-12-03, main@3ac661d35): chamind web 形态走通用 shim（consume* 握手位同 html）
-  else if (/\/editors\/chamind\//.test(path)) installHtmlShim(client)
+  // LOCAL(2026-12-06): chamind 专属 shim（此前误挂 html 通用 shim——chamindApi
+  // 缺席，编辑器首行 getLanguage() 即崩；newChamind 创建随之不可用）
+  else if (/\/editors\/chamind\//.test(path)) installChamindShim(client)
   else if (/\/editors\/sheets\//.test(path)) installSheetsShim(client)
   else if (/\/editors\/slides\//.test(path)) installSlidesShim(client)
 }

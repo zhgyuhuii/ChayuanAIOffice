@@ -12,7 +12,7 @@ import {
 } from '../../../shell/src/renderer/src/home-layout'
 import bootLogoUrl from '../assets/boot-logo.png'
 
-export type TabKind = 'home' | 'docs' | 'sheets' | 'slides' | 'pdf' | 'markdown' | 'html'
+export type TabKind = 'home' | 'docs' | 'sheets' | 'slides' | 'pdf' | 'markdown' | 'html' | 'chamind'
 
 export interface TabSummary {
   id: string
@@ -31,7 +31,7 @@ export interface EditorOpenOptions {
 
 type ChangedHandler = (tabs: TabSummary[]) => void
 
-const EDITOR_KEYS: TabKind[] = ['docs', 'sheets', 'slides', 'pdf', 'markdown', 'html']
+const EDITOR_KEYS: TabKind[] = ['docs', 'sheets', 'slides', 'pdf', 'markdown', 'html', 'chamind']
 
 export function editorUrl(key: TabKind): string {
   const map = (window as unknown as { CHAOFFICE_EDITORS?: Record<string, string> })
