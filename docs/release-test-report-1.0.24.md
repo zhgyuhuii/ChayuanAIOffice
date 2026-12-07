@@ -106,6 +106,8 @@
 
 **发布日「已损坏」事件与治本（34d822e72）**：用户反馈 dmg 装出的 app「已损坏」。实证定位——签名状态各轮一致（主二进制 linker-signed、bundle 无 _CodeSignature/CodeResources），差异在**安装路径**：dmg 挂载卷里的 app 无隔离标记（历史装法=拖拽，Gatekeeper 从不评估→一直能开）；zip 解压会把 Chrome 打的隔离标记传播到 app，首次评估即「已损坏」死路。治本=afterPack 补 mac 深签名钩子（`codesign --force --deep --sign -`）：重打后 dmg/zip 双件 STRICT_VERIFY_OK、flags=0x2(adhoc) 完整封签、spctl 判定降级为「无法验证开发者」（右键可放行）；重打件无隔离启动+版本桥 1.0.24.0.14.96 复验过；aidooo 槽位/DB/manifest/feed 与 GH 两资产已换货（FINAL 9 + MAC_SIZE_MATCH true）。治本仍为 Developer ID 签名+公证（凭证到位时 build/notarize-dmg.js 自动公证）。
 
+**发布日勘误三（同日：用户复装换货件后首启弹「Apple 无法验证」）**：换货件 64018dbf（ad-hoc 完整封签）拖拽安装后首启即弹上文「无法验证开发者」级弹窗。上文「拖拽装法从不评估→一直能开」判例在 macOS 27.0.1 被证伪——实证链：①浏览器下载的 DMG 带隔离标记（0081，Chrome）；②挂载卷内 app 确无隔离标记（xattr 仅 provenance）；③但拷出挂载卷装进 /Applications 的副本实测带隔离标记（01c1，同一 Chrome 事件 UUID）——系统按 provenance 谱系在拷出时补打标记，首次 Gatekeeper 评估照跑；④封签完整 → 判定「无法验证开发者」（非死路，原始件 bb5745d0 无封签 + 带标记才是「已损坏」死路）。绕行入口在 macOS 26+ 有变：右键「打开」已移除，改为 **系统设置→隐私与安全性→「仍要打开」**，或终端 `xattr -dr com.apple.quarantine "/Applications/ChaAI Office.app"`（实测清除后正常启动）。影响面：macOS 26+/27 全部浏览器下载 DMG 的用户首启均撞此弹窗；ad-hoc 无法通过任何隔离评估（硬墙），治本唯一=Developer ID 签名+公证。
+
 **冒烟方法论坑（新增）**：① 渲染断言路径必须在真实保存目录（~/Documents/ChayuanAIOffice），/tmp 触发 #2758 isRevealablePath 守卫静默拒开；② WebContentsView 后景/休眠 target 的 Runtime.evaluate 与 captureScreenshot 超时——先经 home DOM 激活 tab 再连；③ 多个同 URL target（prewarm+新建）按 id 差分定位；④ pkill 模式要匹配二进制路径（rel-smoke-app），productName 不在命令行。
 
 ## 阶段 5 · aidooo.com 发布 — PASS
