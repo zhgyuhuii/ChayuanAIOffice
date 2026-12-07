@@ -364,7 +364,7 @@ const upstreamStrings = {
       '助手自己拉起 chaoffice mcp，不需要在这里开任何开关，察元AIOffice 也不用开着。功能与 CLI 完全相同。',
     intgMcpHttpTitle: '本地 HTTP 服务',
     intgMcpHttpDesc:
-      '在 察元AIOffice 内运行，助手通过网址连接，可以看着它在 Word 编辑器里逐步生成。需要 察元AIOffice 保持打开；目前只支持 Word。',
+      '在 察元AIOffice 内运行，助手通过网址连接，可以看着它在 Word、PowerPoint 或 Excel 编辑器里逐步生成。需要 察元AIOffice 保持打开。',
     intgMcpHttpAdvanced: '高级：其他地址与日志',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: '在终端运行一次：',
@@ -941,7 +941,7 @@ const upstreamStrings = {
       'The assistant launches chaoffice mcp itself: nothing to switch on here, and ChaAI Office does not need to be open. Same features as the CLI.',
     intgMcpHttpTitle: 'Local HTTP server',
     intgMcpHttpDesc:
-      'Runs inside ChaAI Office; the assistant connects to a URL and you can watch it build the document step by step in the Word editor. ChaAI Office must stay open; Word documents only for now.',
+      'Runs inside ChaAI Office; the assistant connects to a URL and you can watch it build the document step by step in the Word, PowerPoint or Excel editor. ChaAI Office must stay open.',
     intgMcpHttpAdvanced: 'Advanced: other endpoints and log',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'Run this once in a terminal:',
@@ -1528,7 +1528,7 @@ const upstreamStrings = {
       'Trợ lý sẽ tự khởi chạy chaoffice mcp: không cần bật gì ở đây và ChaAI Office không cần phải mở. Có đầy đủ tính năng tương tự CLI.',
     intgMcpHttpTitle: 'Máy chủ HTTP cục bộ',
     intgMcpHttpDesc:
-      'Chạy bên trong ChaAI Office; trợ lý kết nối với một URL và bạn có thể theo dõi nó tạo tài liệu từng bước trong trình chỉnh sửa Word. ChaAI Office phải luôn mở; hiện tại chỉ hỗ trợ tài liệu Word.',
+      'Chạy bên trong ChaAI Office; trợ lý kết nối với một URL và bạn có thể theo dõi nó tạo tài liệu từng bước trong trình chỉnh sửa Word, PowerPoint hoặc Excel. ChaAI Office phải luôn mở.',
     intgMcpHttpAdvanced: 'Nâng cao: các điểm cuối khác và nhật ký',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'Chạy lệnh này một lần trong terminal:',
@@ -2119,7 +2119,7 @@ const upstreamStrings = {
       'Asistan chaoffice mcp’yi kendisi başlatır: burada açılacak bir şey yoktur ve ChaAI Office’in açık olması gerekmez. CLI ile aynı özellikler.',
     intgMcpHttpTitle: 'Yerel HTTP sunucusu',
     intgMcpHttpDesc:
-      'ChaAI Office içinde çalışır; asistan bir URL’ye bağlanır ve belgeyi Word düzenleyicisinde adım adım oluşturmasını izleyebilirsiniz. ChaAI Office açık kalmalıdır; şimdilik yalnızca Word belgeleri.',
+      'ChaAI Office içinde çalışır; asistan bir URL’ye bağlanır ve belgeyi Word, PowerPoint veya Excel düzenleyicisinde adım adım oluşturmasını izleyebilirsiniz. ChaAI Office açık kalmalıdır.',
     intgMcpHttpAdvanced: 'Gelişmiş: diğer uç noktalar ve günlük',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'Bunu bir terminalde bir kez çalıştırın:',
@@ -2721,7 +2721,7 @@ const upstreamStrings = {
       'Az asszisztens maga indítja a chaoffice mcp parancsot: itt nincs semmi bekapcsolnivaló, és nem kell, hogy a ChaAI Office nyitva legyen. Ugyanazok a funkciók, mint a CLI-nél.',
     intgMcpHttpTitle: 'Helyi HTTP-kiszolgáló',
     intgMcpHttpDesc:
-      'A ChaAI Office-on belül fut; az asszisztens egy URL-hez csatlakozik, te pedig lépésről lépésre nézheted, ahogy elkészíti a dokumentumot a Word-szerkesztőben. A ChaAI Office-nak nyitva kell maradnia; egyelőre csak Word-dokumentumokhoz működik.',
+      'A ChaAI Office-on belül fut; az asszisztens egy URL-hez csatlakozik, te pedig lépésről lépésre nézheted, ahogy elkészíti a dokumentumot a Word-, PowerPoint- vagy Excel-szerkesztőben. A ChaAI Office-nak nyitva kell maradnia.',
     intgMcpHttpAdvanced: 'Speciális: egyéb végpontok és a napló',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'Futtasd egyszer egy terminálban:',
@@ -3323,7 +3323,7 @@ const upstreamStrings = {
       'アシスタントが chaoffice mcp を自分で起動します。ここで何かをオンにする必要はなく、ChaAI Office を開いておく必要もありません。機能は CLI と同じです。',
     intgMcpHttpTitle: 'ローカル HTTP サーバー',
     intgMcpHttpDesc:
-      'ChaAI Office 内で動作し、アシスタントは URL で接続します。Word エディター上で文書が段階的に生成される様子を見られます。ChaAI Office を開いたままにする必要があり、現時点では Word のみ対応です。',
+      'ChaAI Office 内で動作し、アシスタントは URL で接続します。Word、PowerPoint、Excel のエディター上で文書が段階的に生成される様子を見られます。ChaAI Office を開いたままにする必要があります。',
     intgMcpHttpAdvanced: '詳細：その他のエンドポイントとログ',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'ターミナルで一度だけ実行します：',
@@ -3907,7 +3907,7 @@ const upstreamStrings = {
       '어시스턴트가 chaoffice mcp를 직접 실행합니다. 여기서 켤 것이 없고 ChaAI Office가 열려 있을 필요도 없습니다. 기능은 CLI와 같습니다.',
     intgMcpHttpTitle: '로컬 HTTP 서버',
     intgMcpHttpDesc:
-      'ChaAI Office 안에서 실행되며 어시스턴트가 URL로 연결합니다. Word 편집기에서 문서가 단계별로 만들어지는 과정을 볼 수 있습니다. ChaAI Office를 열어 두어야 하며 현재는 Word만 지원합니다.',
+      'ChaAI Office 안에서 실행되며 어시스턴트가 URL로 연결합니다. Word, PowerPoint, Excel 편집기에서 문서가 단계별로 만들어지는 과정을 볼 수 있습니다. ChaAI Office를 열어 두어야 합니다.',
     intgMcpHttpAdvanced: '고급: 기타 주소와 로그',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: '터미널에서 한 번만 실행하세요:',
@@ -4503,7 +4503,7 @@ const upstreamStrings = {
       'L’assistant lance lui-même chaoffice mcp : rien à activer ici, et ChaAI Office n’a pas besoin d’être ouvert. Mêmes fonctions que la CLI.',
     intgMcpHttpTitle: 'Serveur HTTP local',
     intgMcpHttpDesc:
-      'Tourne dans ChaAI Office ; l’assistant se connecte à une URL et vous voyez le document se construire pas à pas dans l’éditeur Word. ChaAI Office doit rester ouvert ; documents Word uniquement pour l’instant.',
+      'Tourne dans ChaAI Office ; l’assistant se connecte à une URL et vous voyez le document se construire pas à pas dans l’éditeur Word, PowerPoint ou Excel. ChaAI Office doit rester ouvert.',
     intgMcpHttpAdvanced: 'Avancé : autres adresses et journal',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'Exécutez ceci une fois dans un terminal :',
@@ -5109,7 +5109,7 @@ const upstreamStrings = {
       'Der Assistent startet chaoffice mcp selbst: hier ist nichts einzuschalten, und ChaAI Office muss nicht geöffnet sein. Gleicher Funktionsumfang wie die CLI.',
     intgMcpHttpTitle: 'Lokaler HTTP-Server',
     intgMcpHttpDesc:
-      'Läuft in ChaAI Office; der Assistent verbindet sich über eine URL, und Sie sehen im Word-Editor zu, wie das Dokument Schritt für Schritt entsteht. ChaAI Office muss geöffnet bleiben; derzeit nur Word-Dokumente.',
+      'Läuft in ChaAI Office; der Assistent verbindet sich über eine URL, und Sie sehen im Word-, PowerPoint- oder Excel-Editor zu, wie das Dokument Schritt für Schritt entsteht. ChaAI Office muss geöffnet bleiben.',
     intgMcpHttpAdvanced: 'Erweitert: weitere Adressen und Protokoll',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'Einmal im Terminal ausführen:',
@@ -5708,7 +5708,7 @@ const upstreamStrings = {
       'El asistente lanza chaoffice mcp por sí mismo: nada que activar aquí, y ChaAI Office no necesita estar abierto. Mismas funciones que la CLI.',
     intgMcpHttpTitle: 'Servidor HTTP local',
     intgMcpHttpDesc:
-      'Se ejecuta dentro de ChaAI Office; el asistente se conecta a una URL y puedes ver cómo construye el documento paso a paso en el editor de Word. ChaAI Office debe permanecer abierto; por ahora solo documentos Word.',
+      'Se ejecuta dentro de ChaAI Office; el asistente se conecta a una URL y puedes ver cómo construye el documento paso a paso en el editor de Word, PowerPoint o Excel. ChaAI Office debe permanecer abierto.',
     intgMcpHttpAdvanced: 'Avanzado: otras direcciones y registro',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'Ejecuta esto una vez en una terminal:',
@@ -6292,7 +6292,7 @@ const upstreamStrings = {
       'ผู้ช่วยจะเรียก chaoffice mcp ขึ้นมาเอง ไม่ต้องเปิดสวิตช์ใดที่นี่ และไม่ต้องเปิด ChaAI Office ไว้ ความสามารถเหมือน CLI ทุกประการ',
     intgMcpHttpTitle: 'เซิร์ฟเวอร์ HTTP ในเครื่อง',
     intgMcpHttpDesc:
-      'ทำงานอยู่ใน ChaAI Office ผู้ช่วยเชื่อมต่อผ่าน URL และคุณจะเห็นเอกสารค่อย ๆ ถูกสร้างขึ้นในตัวแก้ไข Word ต้องเปิด ChaAI Office ไว้ตลอด ปัจจุบันรองรับเฉพาะ Word',
+      'ทำงานอยู่ใน ChaAI Office ผู้ช่วยเชื่อมต่อผ่าน URL และคุณจะเห็นเอกสารค่อย ๆ ถูกสร้างขึ้นในตัวแก้ไข Word, PowerPoint หรือ Excel ต้องเปิด ChaAI Office ไว้ตลอด',
     intgMcpHttpAdvanced: 'ขั้นสูง: ที่อยู่อื่นและบันทึก',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'รันคำสั่งนี้ครั้งเดียวในเทอร์มินัล:',
@@ -6879,7 +6879,7 @@ const upstreamStrings = {
       'Asisten menjalankan chaoffice mcp sendiri: tidak ada yang perlu dinyalakan di sini, dan ChaAI Office tidak perlu terbuka. Fitur sama dengan CLI.',
     intgMcpHttpTitle: 'Server HTTP lokal',
     intgMcpHttpDesc:
-      'Berjalan di dalam ChaAI Office; asisten terhubung lewat URL dan Anda bisa melihat dokumen dibangun langkah demi langkah di editor Word. ChaAI Office harus tetap terbuka; untuk saat ini hanya dokumen Word.',
+      'Berjalan di dalam ChaAI Office; asisten terhubung lewat URL dan Anda bisa melihat dokumen dibangun langkah demi langkah di editor Word, PowerPoint, atau Excel. ChaAI Office harus tetap terbuka.',
     intgMcpHttpAdvanced: 'Lanjutan: alamat lain dan log',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'Jalankan ini sekali di terminal:',
@@ -7468,7 +7468,7 @@ const upstreamStrings = {
       'Ассистент сам запускает chaoffice mcp: здесь ничего включать не нужно, и ChaAI Office не обязан быть открыт. Те же возможности, что у CLI.',
     intgMcpHttpTitle: 'Локальный HTTP-сервер',
     intgMcpHttpDesc:
-      'Работает внутри ChaAI Office; ассистент подключается по URL, и вы видите, как документ шаг за шагом собирается в редакторе Word. ChaAI Office должен оставаться открытым; пока только документы Word.',
+      'Работает внутри ChaAI Office; ассистент подключается по URL, и вы видите, как документ шаг за шагом собирается в редакторе Word, PowerPoint или Excel. ChaAI Office должен оставаться открытым.',
     intgMcpHttpAdvanced: 'Дополнительно: другие адреса и журнал',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'Выполните один раз в терминале:',
@@ -8057,7 +8057,7 @@ const upstreamStrings = {
       'يشغّل المساعد chaoffice mcp بنفسه: لا شيء لتفعيله هنا، ولا يلزم أن يكون ChaAI Office مفتوحًا. نفس إمكانات CLI.',
     intgMcpHttpTitle: 'خادم HTTP محلي',
     intgMcpHttpDesc:
-      'يعمل داخل ChaAI Office؛ يتصل المساعد عبر عنوان URL ويمكنك مشاهدة المستند يُبنى خطوة بخطوة في محرر Word. يجب أن يبقى ChaAI Office مفتوحًا؛ مستندات Word فقط حاليًا.',
+      'يعمل داخل ChaAI Office؛ يتصل المساعد عبر عنوان URL ويمكنك مشاهدة المستند يُبنى خطوة بخطوة في محرر Word أو PowerPoint أو Excel. يجب أن يبقى ChaAI Office مفتوحًا.',
     intgMcpHttpAdvanced: 'متقدم: عناوين أخرى والسجل',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'شغّل هذا مرة واحدة في الطرفية:',
@@ -8647,7 +8647,7 @@ const upstreamStrings = {
       'O assistente inicia o chaoffice mcp sozinho: nada para ligar aqui, e o ChaAI Office não precisa estar aberto. Mesmos recursos da CLI.',
     intgMcpHttpTitle: 'Servidor HTTP local',
     intgMcpHttpDesc:
-      'Roda dentro do ChaAI Office; o assistente conecta por URL e você acompanha o documento sendo montado passo a passo no editor Word. O ChaAI Office precisa ficar aberto; por enquanto só documentos Word.',
+      'Roda dentro do ChaAI Office; o assistente conecta por URL e você acompanha o documento sendo montado passo a passo no editor Word, PowerPoint ou Excel. O ChaAI Office precisa ficar aberto.',
     intgMcpHttpAdvanced: 'Avançado: outros endereços e log',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'Execute isto uma vez no terminal:',
@@ -9245,7 +9245,7 @@ const upstreamStrings = {
       'L’assistente avvia chaoffice mcp da sé: niente da attivare qui, e ChaAI Office non deve essere aperto. Stesse funzioni della CLI.',
     intgMcpHttpTitle: 'Server HTTP locale',
     intgMcpHttpDesc:
-      'Gira dentro ChaAI Office; l’assistente si collega a un URL e puoi vedere il documento prendere forma passo dopo passo nell’editor Word. ChaAI Office deve restare aperto; per ora solo documenti Word.',
+      'Gira dentro ChaAI Office; l’assistente si collega a un URL e puoi vedere il documento prendere forma passo dopo passo nell’editor Word, PowerPoint o Excel. ChaAI Office deve restare aperto.',
     intgMcpHttpAdvanced: 'Avanzato: altri indirizzi e registro',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'Esegui questo una volta nel terminale:',
@@ -9839,7 +9839,7 @@ const upstreamStrings = {
       'Asystent sam uruchamia chaoffice mcp: nic tu nie trzeba włączać, a ChaAI Office nie musi być otwarty. Te same funkcje co CLI.',
     intgMcpHttpTitle: 'Lokalny serwer HTTP',
     intgMcpHttpDesc:
-      'Działa wewnątrz ChaAI Office; asystent łączy się przez URL, a Ty widzisz, jak dokument powstaje krok po kroku w edytorze Word. ChaAI Office musi pozostać otwarty; na razie tylko dokumenty Word.',
+      'Działa wewnątrz ChaAI Office; asystent łączy się przez URL, a Ty widzisz, jak dokument powstaje krok po kroku w edytorze Word, PowerPoint lub Excel. ChaAI Office musi pozostać otwarty.',
     intgMcpHttpAdvanced: 'Zaawansowane: inne adresy i dziennik',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'Uruchom to raz w terminalu:',
@@ -10367,7 +10367,7 @@ const upstreamStrings = {
       'Asistent spustí chaoffice mcp sám: tady není co zapínat a ChaAI Office nemusí být otevřený. Stejné funkce jako CLI.',
     intgMcpHttpTitle: 'Místní HTTP server',
     intgMcpHttpDesc:
-      'Běží uvnitř ChaAI Office; asistent se připojí přes URL a v editoru Word sledujete, jak dokument krok za krokem vzniká. ChaAI Office musí zůstat otevřený; zatím jen dokumenty Word.',
+      'Běží uvnitř ChaAI Office; asistent se připojí přes URL a v editoru Word, PowerPoint nebo Excel sledujete, jak dokument krok za krokem vzniká. ChaAI Office musí zůstat otevřený.',
     intgMcpHttpAdvanced: 'Pokročilé: další adresy a protokol',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'Spusťte jednou v terminálu:',
@@ -11021,7 +11021,7 @@ const upstreamStrings = {
       'De assistent start chaoffice mcp zelf: hier hoeft niets aan, en ChaAI Office hoeft niet open te staan. Dezelfde functies als de CLI.',
     intgMcpHttpTitle: 'Lokale HTTP-server',
     intgMcpHttpDesc:
-      'Draait in ChaAI Office; de assistent verbindt via een URL en je ziet het document stap voor stap ontstaan in de Word-editor. ChaAI Office moet open blijven; voorlopig alleen Word-documenten.',
+      'Draait in ChaAI Office; de assistent verbindt via een URL en je ziet het document stap voor stap ontstaan in de Word-, PowerPoint- of Excel-editor. ChaAI Office moet open blijven.',
     intgMcpHttpAdvanced: 'Geavanceerd: andere adressen en logboek',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'Voer dit één keer uit in een terminal:',
@@ -11615,7 +11615,7 @@ const upstreamStrings = {
       'Pembantu melancarkan chaoffice mcp sendiri: tiada apa yang perlu dihidupkan di sini, dan ChaAI Office tidak perlu dibuka. Ciri sama seperti CLI.',
     intgMcpHttpTitle: 'Pelayan HTTP tempatan',
     intgMcpHttpDesc:
-      'Berjalan di dalam ChaAI Office; pembantu menyambung melalui URL dan anda boleh melihat dokumen dibina langkah demi langkah dalam editor Word. ChaAI Office mesti kekal dibuka; buat masa ini dokumen Word sahaja.',
+      'Berjalan di dalam ChaAI Office; pembantu menyambung melalui URL dan anda boleh melihat dokumen dibina langkah demi langkah dalam editor Word, PowerPoint atau Excel. ChaAI Office mesti kekal dibuka.',
     intgMcpHttpAdvanced: 'Lanjutan: alamat lain dan log',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'Jalankan ini sekali dalam terminal:',
@@ -12199,7 +12199,7 @@ const upstreamStrings = {
       'העוזר מפעיל את chaoffice mcp בעצמו: אין מה להפעיל כאן, ו‑ChaAI Office לא חייב להיות פתוח. אותן יכולות כמו ב‑CLI.',
     intgMcpHttpTitle: 'שרת HTTP מקומי',
     intgMcpHttpDesc:
-      'פועל בתוך ChaAI Office; העוזר מתחבר דרך כתובת URL ואפשר לראות את המסמך נבנה צעד אחר צעד בעורך Word. ChaAI Office חייב להישאר פתוח; בשלב זה מסמכי Word בלבד.',
+      'פועל בתוך ChaAI Office; העוזר מתחבר דרך כתובת URL ואפשר לראות את המסמך נבנה צעד אחר צעד בעורך Word, PowerPoint או Excel. ChaAI Office חייב להישאר פתוח.',
     intgMcpHttpAdvanced: 'מתקדם: כתובות נוספות ויומן',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'הריצו זאת פעם אחת בטרמינל:',
@@ -12782,7 +12782,7 @@ const upstreamStrings = {
       'सहायक खुद chaoffice mcp चलाता है: यहाँ कुछ चालू करने की ज़रूरत नहीं, और ChaAI Office खुला होना भी ज़रूरी नहीं। सुविधाएँ CLI जैसी ही।',
     intgMcpHttpTitle: 'स्थानीय HTTP सर्वर',
     intgMcpHttpDesc:
-      'ChaAI Office के अंदर चलता है; सहायक URL से जुड़ता है और आप Word संपादक में दस्तावेज़ को चरण-दर-चरण बनते देख सकते हैं। ChaAI Office खुला रहना चाहिए; अभी केवल Word दस्तावेज़।',
+      'ChaAI Office के अंदर चलता है; सहायक URL से जुड़ता है और आप Word, PowerPoint या Excel संपादक में दस्तावेज़ को चरण-दर-चरण बनते देख सकते हैं। ChaAI Office खुला रहना चाहिए।',
     intgMcpHttpAdvanced: 'उन्नत: अन्य पते और लॉग',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: 'टर्मिनल में इसे एक बार चलाएँ:',
@@ -13354,7 +13354,7 @@ const upstreamStrings = {
       '助理自己啟動 chaoffice mcp，不需要在這裡開任何開關，察元AIOffice 也不用開著。功能與 CLI 完全相同。',
     intgMcpHttpTitle: '本機 HTTP 服務',
     intgMcpHttpDesc:
-      '在 察元AIOffice 內執行，助理透過網址連線，可以看著它在 Word 編輯器裡逐步產生。需要 察元AIOffice 保持開啟；目前只支援 Word。',
+      '在 察元AIOffice 內執行，助理透過網址連線，可以看著它在 Word、PowerPoint 或 Excel 編輯器裡逐步產生。需要 察元AIOffice 保持開啟。',
     intgMcpHttpAdvanced: '進階：其他位址與記錄',
     intgMcpClaudeTitle: 'Claude Code',
     intgMcpClaudeDesc: '在終端機執行一次：',
