@@ -243,6 +243,7 @@ import {
   aiPanelInitiallyOpen,
   rememberAiPanelOpen,
   useAiSidebarEnabled,
+  ImageViewer,
 } from '@chaoffice/ui'
 import type { ChartPresetDef, IconDef, SmartArtDef } from './insert-presets'
 import { InsertImageDialog } from '@chaoffice/ui/InsertImageDialog'
@@ -3571,7 +3572,18 @@ export function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [mediaPlay])
-  useEscOverlay(!!mediaPlay || !!drawKind || viewMode === 'reading')
+  // Picture viewer overlay: the picture's right-click menu, closed on page switch/Escape
+  const [viewImage, setViewImage] = useState<{ sourceId: string; dataUrl: string } | null>(null)
+  useEffect(() => setViewImage(null), [current])
+  useEffect(() => {
+    if (!viewImage) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setViewImage(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [viewImage])
+  useEscOverlay(!!mediaPlay || !!viewImage || !!drawKind || viewMode === 'reading')
   const overlayOpen = useEscOverlayOpen()
   const notesAutocorrectRef = useFieldAutocorrect()
   const thesaurusPane = thesaurus && (
@@ -4590,6 +4602,7 @@ export function App() {
     newComment: () => openComments(true),
     openChangeShape: (targetId, x, y) => setShapeGalleryAt({ targetId, x, y }),
     openAltText: (sourceId) => void openAltText(sourceId),
+    openPictureViewer: (sourceId, dataUrl) => setViewImage({ sourceId, dataUrl }),
     openSmartArtText,
   }
 
@@ -7076,6 +7089,22 @@ export function App() {
           dataUrl={cutoutTarget.dataUrl}
           onApply={(png) => void applyCutout(png)}
           onCancel={() => setCutoutTarget(null)}
+        />
+      )}
+
+      {viewImage && (
+        <ImageViewer
+          src={viewImage.dataUrl}
+          lang={lang}
+          labels={{
+            zoomIn: t('appImageZoomIn'),
+            zoomOut: t('appImageZoomOut'),
+            actualSize: t('appImageActualSize'),
+            fitToWindow: t('appImageFitWindow'),
+            save: '',
+            close: t('appImageCloseEsc'),
+          }}
+          onClose={() => setViewImage(null)}
         />
       )}
 
