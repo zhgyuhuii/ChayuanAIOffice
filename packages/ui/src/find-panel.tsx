@@ -141,6 +141,20 @@ export function FindPanel({ target, strings, onClose, focusRequest }: FindPanelP
     onClose()
   }, [target, onClose])
 
+  // Esc closes the panel wherever the focus went: navigation hands focus back
+  // to the editor (activate → view.focus), and a panel whose Esc only worked
+  // while its own field was focused is a trap
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        close()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [close])
+
   const step = useCallback(
     (dir: 1 | -1) => {
       const fresh = flushPending(query)
@@ -196,8 +210,15 @@ export function FindPanel({ target, strings, onClose, focusRequest }: FindPanelP
             scheduleRefresh(e.target.value)
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') step(e.shiftKey ? -1 : 1)
-            if (e.key === 'Escape') close()
+            // preventDefault: the handlers below can move focus into the
+            // editor (activate → view.focus), and an un-prevented Enter would
+            // then land its default action there — inserting a newline right
+            // through the current match. Escape is handled by the window
+            // capture below so it works wherever the focus went.
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              step(e.shiftKey ? -1 : 1)
+            }
           }}
         />
         <button
@@ -269,8 +290,12 @@ export function FindPanel({ target, strings, onClose, focusRequest }: FindPanelP
             value={replacement}
             onChange={(e) => setReplacement(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') replaceOne()
-              if (e.key === 'Escape') close()
+              // preventDefault for the same focus-handoff reason; Escape goes
+              // through the window capture below
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                replaceOne()
+              }
             }}
           />
           <button type="button" className="find-action" onClick={replaceOne} disabled={count === 0}>

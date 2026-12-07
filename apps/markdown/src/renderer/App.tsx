@@ -17,7 +17,7 @@ import {
   runHeadlessRendererExport,
 } from '@chaoffice/electron-utils/headless-export'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { type FindFocusRequest, type FindPanelStrings } from '@chaoffice/ui'
+import { FindPanel, type FindFocusRequest, type FindPanelStrings, type FindTarget } from '@chaoffice/ui'
 import type { Editor } from '@tiptap/core'
 import { countWords } from '../../../docs/src/renderer/word-count'
 import { TextSelection } from '@tiptap/pm/state'
@@ -185,8 +185,9 @@ export default function App() {
   editQueueRef.current = editQueue
   const queueSeqRef = useRef(0)
   const [autoSave, setAutoSave] = useAutoSavePref('mdapp.autoSave', window.markdownApi)
-  const [, setShowFind] = useState(false)
-  const [, setFindFocus] = useState<FindFocusRequest>({ field: 'find', nonce: 0 })
+  const [showFind, setShowFind] = useState(false)
+  const [findTarget, setFindTarget] = useState<FindTarget | null>(null)
+  const [findFocus, setFindFocus] = useState<FindFocusRequest>({ field: 'find', nonce: 0 })
   const [backlinksOpen, setBacklinksOpen] = useState(false)
   const [tagsOpen, setTagsOpen] = useState(false)
   const [graphOpen, setGraphOpen] = useState(false)
@@ -395,7 +396,7 @@ export default function App() {
   })
   editorRef.current = editor
   filePathRef.current = filePath
-  const _findTarget = useMemo(() => (editor ? tiptapFindTarget(editor) : null), [editor])
+  const docFindTarget = useMemo(() => (editor ? tiptapFindTarget(editor) : null), [editor])
 
   useEffect(() => {
     setImageBaseDir(filePath ? dirOf(filePath) : null)
@@ -821,11 +822,34 @@ export default function App() {
     }
   }, [runExport, printDoc])
 
-  const openFind = useCallback((replace: boolean) => {
-    if (statusRef.current !== 'ready') return
-    setShowFind(true)
-    setFindFocus((f) => ({ field: replace ? 'replace' : 'find', nonce: f.nonce + 1 }))
+  const openFind = useCallback(
+    (replace: boolean) => {
+      if (statusRef.current !== 'ready') return
+      // raw source drives the CodeMirror adapter; document mode drives tiptap's
+      const target =
+        sourceTextRef.current !== null
+          ? plainSourceRef.current?.findTarget() ?? null
+          : docFindTarget
+      if (!target) return
+      setFindTarget(target)
+      setShowFind(true)
+      setFindFocus((f) => ({ field: replace ? 'replace' : 'find', nonce: f.nonce + 1 }))
+    },
+    [docFindTarget],
+  )
+  const closeFind = useCallback(() => {
+    setShowFind(false)
+    setFindTarget(null)
   }, [])
+  // switching surfaces swaps the driving editor — a panel left open would keep
+  // painting the hidden one, so close it on the transition. Keyed on the MODE,
+  // not the text value: every source-pane edit lands in sourceText and would
+  // otherwise tear the panel down mid-replace.
+  const isSourceMode = sourceText !== null
+  useEffect(() => {
+    setShowFind(false)
+    setFindTarget(null)
+  }, [isSourceMode])
 
   /** another program wrote the file: swap the text in, keep caret and scroll, leave undo history alone */
   const reloadFromDisk = useCallback(
@@ -1203,7 +1227,7 @@ export default function App() {
             ? t('savedOk')
             : ''
 
-  const _findStrings: FindPanelStrings = {
+  const findStrings: FindPanelStrings = {
     findPlaceholder: t('findPlaceholder'),
     replacePlaceholder: t('replacePlaceholder'),
     matchCase: t('matchCase'),
@@ -1339,6 +1363,9 @@ export default function App() {
                     {t(diskNotice === 'changed' ? 'diskKeepMine' : 'diskOverwrite')}
                   </button>
                 </div>
+              )}
+              {showFind && findTarget && (
+                <FindPanel target={findTarget} strings={findStrings} onClose={closeFind} focusRequest={findFocus} />
               )}
               <div className="editor-scroll" ref={scrollRef}>
                 {sourceText !== null ? (

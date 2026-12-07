@@ -139,6 +139,74 @@ test.describe('source text files', () => {
     }
   })
 
+  test('Ctrl+F finds and highlights, replace edits, Esc clears in the source editor', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'chaoffice-txt-find-'))
+    const txtPath = join(dir, 'notes.txt')
+    await writeFile(txtPath, 'alpha bravo charlie\nbravo delta\nbravo echo\n')
+
+    const launched = await launchShell({
+      onboardingSeen: true,
+      videoDir: 'txt-find-replace',
+      openFile: txtPath,
+    })
+    const { app } = launched
+    try {
+      const editorPage = await waitForPageWithUrl(app, '://markdown/')
+      const content = editorPage.locator('.source-editor .cm-content')
+      await expect(content).toContainText('alpha bravo')
+
+      // Ctrl+F opens the shared find panel over the source surface
+      await editorPage.keyboard.press('ControlOrMeta+f')
+      const panel = editorPage.locator('.find-panel')
+      await expect(panel).toBeVisible()
+      await editorPage.keyboard.type('bravo')
+
+      // hits paint as decorations (scan is debounced ~150ms) — wait on the
+      // counter, which retries through the debounce, then snapshot the DOM
+      await expect(panel.locator('.find-count')).toContainText('3', { timeout: 5000 })
+      const panelInfo = await editorPage.evaluate(() => {
+        const hits = [...document.querySelectorAll('.source-editor .search-hit')]
+        const active = document.querySelectorAll('.source-editor .search-hit-active').length
+        return { hitCount: hits.length, active, counter: document.querySelector('.find-count')?.textContent ?? '' }
+      })
+      expect(panelInfo.hitCount).toBe(3)
+      expect(panelInfo.active).toBeGreaterThan(0)
+      expect(panelInfo.counter).toContain('3')
+
+      // Enter walks to the next match
+      await editorPage.keyboard.press('Enter')
+      const counterAfterEnter = await editorPage.locator('.find-count').textContent()
+      expect(counterAfterEnter).toContain('2/3')
+
+      // replace the current match — click the replace row directly: ⌘H belongs
+      // to the macOS Hide role (app menu), so the click path is the
+      // platform-neutral entry
+      await panel.locator('.find-input').nth(1).click()
+      await editorPage.keyboard.type('BRAVO')
+      await panel.locator('.find-action').first().click()
+      await expect(content).not.toContainText('bravo delta')
+
+      // replace all remaining
+      await panel.locator('.find-action').nth(1).click()
+      await expect(content).not.toContainText('bravo')
+      await expect(content).toContainText('BRAVO delta')
+
+      // save and verify the edits reached disk
+      await content.click()
+      await editorPage.keyboard.press('ControlOrMeta+s')
+      await expect(editorPage.locator('.status-save')).toHaveText(/Saved/)
+      const saved = await readFile(txtPath, 'utf8')
+      expect(saved).toBe('alpha BRAVO charlie\nBRAVO delta\nBRAVO echo\n')
+
+      // Esc closes and unpaints the highlights
+      await editorPage.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+      expect(await editorPage.evaluate(() => document.querySelectorAll('.source-editor .search-hit').length)).toBe(0)
+    } finally {
+      await closeAndSaveVideo(launched, 'txt-find-replace')
+    }
+  })
+
   test('a binary file from the open-file event keeps the unsupported notice', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'chaoffice-bin-'))
     const binPath = join(dir, 'image.png')
