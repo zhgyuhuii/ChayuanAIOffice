@@ -55,9 +55,15 @@ const theme = EditorView.theme({
   },
   '.cm-content': { caretColor: 'var(--text)' },
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--text)' },
+  // --hx-text-selection (the app's text-selection tint), not --accent-soft:
+  // that hover tint sits ~1.2:1 against the surface in light mode — a
+  // selection painted with it is physically invisible
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
-    { backgroundColor: 'var(--accent-soft)' },
-  '.cm-activeLine': { backgroundColor: 'var(--hover)' },
+    { backgroundColor: 'var(--hx-text-selection)' },
+  // transparent: the selection layer sits at z-index -2 under the lines, and an
+  // opaque band on the caret's line hides the selection painted there (the
+  // active-line gutter flag carries the indicator, VSCode-style)
+  '.cm-activeLine': { backgroundColor: 'transparent' },
   '.cm-gutters': {
     backgroundColor: 'var(--surface)',
     color: 'var(--text-muted)',

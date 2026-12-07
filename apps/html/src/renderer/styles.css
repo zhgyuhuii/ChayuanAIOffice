@@ -27,6 +27,9 @@
   --hx-code-bg: #f6f8fa;
   --hx-code-inline-bg: rgb(129 139 152 / 14%);
   --hx-link: #0a69da;
+  /* text selection tint, same recipe as markdown's --md-text-selection
+     (this app's --accent is neutral, so the link blue is spelled out) */
+  --hx-text-selection: color-mix(in srgb, #0a69da 32%, transparent);
   --cm-tag: #0550ae;
   --cm-attr: #953800;
   --cm-string: #0a3069;
@@ -60,6 +63,7 @@
   --hx-code-bg: #23272e;
   --hx-code-inline-bg: rgb(129 139 152 / 22%);
   --hx-link: #4a9eff;
+  --hx-text-selection: color-mix(in srgb, #4a9eff 40%, transparent);
   --accent: #e4e4e4;
   --accent-dark: #ffffff;
   --accent-soft: rgba(228, 228, 228, 0.16);
@@ -97,6 +101,7 @@
     --hx-code-bg: #23272e;
     --hx-code-inline-bg: rgb(129 139 152 / 22%);
     --hx-link: #4a9eff;
+    --hx-text-selection: color-mix(in srgb, #4a9eff 40%, transparent);
     --accent: #e4e4e4;
     --accent-dark: #ffffff;
     --accent-soft: rgba(228, 228, 228, 0.16);
