@@ -102,3 +102,15 @@ must preserve all local work:
 - **`docs/upstream-sync.md` is the single ledger**: read it before syncing,
   write the new endpoint sha back after. Gates before merge: full test +
   typecheck + lint + brand grep must all be green.
+
+## Release delivery iron rule (mandatory — aidooo 送达收口)
+
+发版送达 aidooo 的完成标准是**下载验证退出码 0**，不是文件搬上服务器。每次发版
+（含换包/缺陷重发）必须走 chayuan-release 技能阶段 5 的收口三连：
+
+1. DB 入库 `/data/website/deploy/docker/data/releases-admin.json`（备份先行、sha/size 真算、删槽位文件已不存在的旧版本键）；
+2. 容器内补跑 `publishManifest()`（直改 DB 不触发，官网按钮/安装须知弹层读的是它重建的 `downloads/releases.json`）；
+3. `ssh aidooo.com 'bash /data/website/deploy/verify-downloads.sh office <v>'` 退出码 0。
+
+三步缺一 = 官网/升级 API 继续下发已删旧版链接（2026-12-07 察元AI OS 同型事故：只换
+槽位文件 → 用户下载到 404 页存成 exe，安装报「无法提取到这个文件」）。只搬文件 ≠ 发版完成。
