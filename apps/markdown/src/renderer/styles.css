@@ -3746,3 +3746,13 @@ div.tiptap-mathematics-render {
 }
 
 
+
+/* status-bar format button (JSON source surface): same chrome as zoom-btn but
+   sized to its label */
+.status-format {
+  width: auto;
+  height: 20px;
+  padding: 0 8px;
+  font-size: 12px;
+  border-radius: 3px;
+}

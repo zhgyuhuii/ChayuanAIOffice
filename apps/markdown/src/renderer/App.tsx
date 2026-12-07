@@ -243,6 +243,9 @@ export default function App() {
    *  the text is exactly the file's, null while a markdown file is open */
   const sourceTextRef = useRef<string | null>(null)
   const [sourceText, setSourceText] = useState<string | null>(null)
+  // the format affordance only exists where a formatting semantics exists:
+  // the JSON grammar behind a .json buffer in the source surface
+  const isJsonSource = sourceText !== null && filePath !== null && /\.json$/i.test(filePath)
   /** the source pane is a CodeMirror editor (virtualized, so multi-MB files
    *  stay editable); external buffer swaps go through this handle */
   const plainSourceRef = useRef<PlainTextEditorHandle | null>(null)
@@ -822,6 +825,15 @@ export default function App() {
     }
   }, [runExport, printDoc])
 
+  /** pretty-print the JSON buffer (source mode, .json files only). A parse
+   *  failure surfaces as a toast with the parser's own position message. */
+  const formatSource = useCallback(() => {
+    if (sourceTextRef.current === null) return
+    const result = plainSourceRef.current?.format()
+    if (!result || result.ok) return
+    showToast(t('formatJsonFailed', { message: result.error ?? '' }), 'error')
+  }, [t])
+
   const openFind = useCallback(
     (replace: boolean) => {
       if (statusRef.current !== 'ready') return
@@ -1043,6 +1055,13 @@ export default function App() {
     })
     const offRenamed = window.markdownApi.onFileRenamed((newPath) => setFilePath(newPath))
     const onKeyDown = (event: KeyboardEvent) => {
+      // Alt+Shift+F (the format-document convention) works without the meta/ctrl
+      // prefix, so it is checked before the modifier gate below
+      if (event.altKey && event.shiftKey && event.key.toLowerCase() === 'f') {
+        event.preventDefault()
+        formatSource()
+        return
+      }
       if (!(event.metaKey || event.ctrlKey) || event.altKey) return
       const key = event.key.toLowerCase()
       if (key === 's') {
@@ -1078,7 +1097,7 @@ export default function App() {
       offRenamed()
       window.removeEventListener('keydown', onKeyDown, true)
     }
-  }, [doSave, printDoc, zoomIn, zoomOut, openFind])
+  }, [doSave, printDoc, zoomIn, zoomOut, openFind, formatSource])
 
   // Chromium reports trackpad pinch as ctrl+wheel. Also support Cmd/Ctrl+scroll
   // while the pointer is over the document canvas.
@@ -1409,6 +1428,17 @@ export default function App() {
                 <div className="status-right">
                   {statusText && (
                     <span className={`status-save status-${saveState}`}>{statusText}</span>
+                  )}
+                  {isJsonSource && (
+                    <button
+                      type="button"
+                      className="zoom-btn status-format"
+                      aria-label={t('formatJson')}
+                      data-tip={`${t('formatJson')} (Alt+Shift+F)`}
+                      onClick={formatSource}
+                    >
+                      {t('formatJson')}
+                    </button>
                   )}
                   <button
                     type="button"

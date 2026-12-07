@@ -207,6 +207,62 @@ test.describe('source text files', () => {
     }
   })
 
+  test('Alt+Shift+F formats a minified .json and the save keeps the formatting', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'chaoffice-json-fmt-'))
+    const jsonPath = join(dir, 'data.json')
+    await writeFile(jsonPath, '{"a":1,"b":[2,3],"c":{"d":true}}')
+
+    const launched = await launchShell({
+      onboardingSeen: true,
+      videoDir: 'json-format',
+      openFile: jsonPath,
+    })
+    const { app } = launched
+    try {
+      const editorPage = await waitForPageWithUrl(app, '://markdown/')
+      const content = editorPage.locator('.source-editor .cm-content')
+      await expect(content).toContainText('"a":1')
+
+      // the status bar exposes the format affordance for .json buffers
+      const sbProbe = await editorPage.evaluate(() => {
+        return {
+          bar: document.querySelector('.status-bar')?.innerHTML?.slice(0, 600) ?? 'NO STATUS BAR',
+          path: window.location.href,
+        }
+      })
+      console.log('FMT-PROBE status bar=' + JSON.stringify(sbProbe))
+      const formatBtn = editorPage.locator('.status-format')
+      await expect(formatBtn).toBeVisible()
+
+      await editorPage.keyboard.press('Alt+Shift+KeyF')
+      await expect(content).toContainText('"a": 1')
+      await expect(content).toContainText('"d": true')
+
+      // undoable like a typed edit
+      await editorPage.keyboard.press('ControlOrMeta+z')
+      await expect(content).toContainText('"a":1')
+      await editorPage.keyboard.press('ControlOrMeta+Shift+z')
+      await expect(content).toContainText('"a": 1')
+
+      // save keeps the formatting byte-for-byte
+      await content.click()
+      await editorPage.keyboard.press('ControlOrMeta+s')
+      await expect(editorPage.locator('.status-save')).toHaveText(/Saved/)
+      const saved = await readFile(jsonPath, 'utf8')
+      expect(saved).toBe('{\n  "a": 1,\n  "b": [\n    2,\n    3\n  ],\n  "c": {\n    "d": true\n  }\n}')
+
+      // invalid JSON surfaces a toast instead of corrupting the buffer
+      await content.click()
+      await editorPage.keyboard.press('ControlOrMeta+a')
+      await editorPage.keyboard.type('{"broken":')
+      await editorPage.keyboard.press('Alt+Shift+KeyF')
+      await expect(editorPage.locator('.app-toast.error')).toBeVisible()
+      await expect(content).toContainText('"broken":')
+    } finally {
+      await closeAndSaveVideo(launched, 'json-format')
+    }
+  })
+
   test('a binary file from the open-file event keeps the unsupported notice', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'chaoffice-bin-'))
     const binPath = join(dir, 'image.png')
