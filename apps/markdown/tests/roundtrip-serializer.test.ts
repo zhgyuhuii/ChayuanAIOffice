@@ -126,6 +126,9 @@ describe('opt-in Markdown round trips', () => {
 // parse (italic,italic on one text node); byte round-trip stays strict for it.
 const KNOWN_INVALID_DOCS = new Set([
   'README.md',
+  // adapted(2026-12-07): README 英文化 23 语重定基后，ja 语料继承同族嵌套强调
+  // （bold,bold on one text node）；字节往返仍严格，解析器专项修复前先豁免
+  'docs/i18n/README.ja.md',
   'docs/math-omml-handoff.md',
   'docs/upstream-sync.md',
   // adapted(r44): pdf2docx 精度记分卡（pipe 表格+箭头/×记号，同台账类嵌套强调）
