@@ -2,8 +2,16 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 // adapted(2026-12-03, main@3ac661d35): chaMind 第七编辑器注册矩阵——.xmind 路由、
 // 改名留在 chamind、web editors 注册表与 build-web EDITORS 同步三守卫
+// 2026-12-07: 源码文本族——未知扩展名/无后缀文件兜底进源码编辑器，二进制嗅探拦截
 
-import { TEXT_RE, appForPath, renameStaysInApp } from '../src/main/app-routing'
+import {
+  ASSOCIATED_TEXT_EXTENSIONS,
+  SOURCE_TEXT_EXTENSIONS,
+  TEXT_RE,
+  appForPath,
+  isBinarySnippet,
+  renameStaysInApp,
+} from '../src/main/app-routing'
 
 describe('appForPath', () => {
   it('routes the markdown app at every extension it opens', () => {
@@ -31,9 +39,38 @@ describe('appForPath', () => {
     expect(appForPath('/x/MAP.XMIND')).toBe('chamind')
   })
 
-  it('has no app for an extension nothing opens', () => {
-    expect(appForPath('/x/a.xyz')).toBeUndefined()
-    expect(appForPath('/x/noextension')).toBeUndefined()
+  it('falls back to the source editor for code, config and extension-less files', () => {
+    // 2026-12-07 用户报告：Open With / 双击 .java、无后缀文件全落「不支持」。
+    // 兜底语义：专用编辑器没接的都按纯文本面打开，二进制由路由的嗅探拦截。
+    expect(appForPath('/x/Main.java')).toBe('markdown')
+    expect(appForPath('/x/script.py')).toBe('markdown')
+    expect(appForPath('/x/deploy.yaml')).toBe('markdown')
+    expect(appForPath('/x/server.log')).toBe('markdown')
+    expect(appForPath('/x/noextension')).toBe('markdown')
+    expect(appForPath('/x/a.xyz')).toBe('markdown')
+  })
+
+  it('keeps the execution-risky scripts out of the associated subset', () => {
+    const associated = new Set(ASSOCIATED_TEXT_EXTENSIONS)
+    for (const ext of ['sh', 'bat', 'ps1']) {
+      expect(SOURCE_TEXT_EXTENSIONS).toContain(ext)
+      expect(associated.has(ext), `.${ext} must not be OS-associated`).toBe(false)
+    }
+  })
+
+  it('isBinarySnippet flags a NUL byte within the first 8 KiB only', () => {
+    expect(isBinarySnippet(new Uint8Array([1, 2, 3]))).toBe(false)
+    expect(isBinarySnippet(new TextEncoder().encode('{\\rtf1 plain text with nul later'))).toBe(false)
+    const nulAt8000 = new Uint8Array(9000).fill(0x41)
+    nulAt8000[8000] = 0
+    expect(isBinarySnippet(nulAt8000)).toBe(true)
+    // past the sniff window a lone NUL is just late text data
+    const nulAt8500 = new Uint8Array(9000).fill(0x41)
+    nulAt8500[8500] = 0
+    expect(isBinarySnippet(nulAt8500)).toBe(false)
+    const earlyNul = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x00])
+    expect(isBinarySnippet(earlyNul)).toBe(true)
+    expect(isBinarySnippet(new Uint8Array(0))).toBe(false)
   })
 
   it('keeps a chamind document in chamind across rename', () => {
@@ -74,7 +111,7 @@ describe("the open route's text-app pattern", () => {
     }
   })
 
-  it('claims nothing else, so an unknown file still gets the unsupported notice', () => {
+  it('claims nothing else — unknown text lands in the route fallback, binaries keep the notice', () => {
     for (const ext of ['docx', 'xlsx', 'pptx', 'pdf', 'html', 'xyz']) {
       expect(TEXT_RE.test(`/x/notes.${ext}`)).toBe(false)
     }
@@ -83,11 +120,15 @@ describe("the open route's text-app pattern", () => {
 })
 
 describe('renameStaysInApp', () => {
-  it('refuses a legal name in an extension no app routes to', () => {
-    // the character rules accept this: it is the extension that turns an
-    // openable file into an unopenable one
+  it('allows a rename inside the source-text family, refuses a route switch', () => {
     expect(renameStaysInApp('/x/notes.md', 'notes.md')).toBe(true)
-    expect(renameStaysInApp('/x/notes.md', 'notes.xyz')).toBe(false)
+    // 2026-12-07: with the source fallback every text name still opens, so a
+    // rename md→xyz is no longer an unopenable dead end and goes through
+    expect(renameStaysInApp('/x/notes.md', 'notes.xyz')).toBe(true)
+    expect(renameStaysInApp('/x/Main.java', 'main.py')).toBe(true)
+    // crossing into a dedicated editor's family stays blocked
+    expect(renameStaysInApp('/x/notes.md', 'notes.pdf')).toBe(false)
+    expect(renameStaysInApp('/x/notes.md', 'notes.docx')).toBe(false)
   })
 
   it('allows a rename that stays inside the text app', () => {
@@ -108,7 +149,7 @@ describe('renameStaysInApp', () => {
   })
 
   it('stays put when the file was never openable to begin with', () => {
-    // no app to stay in, so this gate is not what blocks it
+    // unrouted names are all source-text now, so the rename stays in-app
     expect(renameStaysInApp('/x/a.xyz', 'a.anything')).toBe(true)
   })
 })

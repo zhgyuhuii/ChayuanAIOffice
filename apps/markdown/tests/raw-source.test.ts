@@ -6,13 +6,18 @@ import {
   rawSourceFileText,
 } from '../src/renderer/markdown/docText'
 
-describe('raw source mode (.txt/.json)', () => {
-  it('routes exactly txt/json', () => {
+describe('raw source mode (every non-markdown path)', () => {
+  it('routes every non-.md path to the raw pane, .md stays a document', () => {
     expect(isRawSourcePath('/a/data.json')).toBe(true)
     expect(isRawSourcePath('/a/notes.txt')).toBe(true)
     expect(isRawSourcePath('/a/notes.TXT')).toBe(true)
+    // 2026-12-07: the source-text fallback — code, config, extension-less
+    expect(isRawSourcePath('/a/Main.java')).toBe(true)
+    expect(isRawSourcePath('/a/deploy.yaml')).toBe(true)
+    expect(isRawSourcePath('/a/Dockerfile')).toBe(true)
     expect(isRawSourcePath('/a/readme.md')).toBe(false)
-    expect(isRawSourcePath('/a/data.json.bak')).toBe(false)
+    expect(isRawSourcePath('/a/README.MARKDOWN')).toBe(false)
+    expect(isRawSourcePath('')).toBe(false)
   })
 
   it('round-trips a JSON file byte-for-byte (BOM, CRLF, no trailing newline)', () => {

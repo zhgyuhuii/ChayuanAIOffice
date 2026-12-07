@@ -117,11 +117,15 @@ export function serializeDocText(envelope: DocEnvelope, body: string): string {
   return envelope.bom ? `\uFEFF${text}` : text
 }
 
-/** .txt/.json open as raw bytes in the source pane: no markdown parse, no
- *  wiki/graph surface (a multi-MB data file measured minutes inside the
- *  markdown parser; the pane is exactly the file). */
+/** Only .md/.markdown are documents here; every other path the shell hands
+ *  over — .txt/.json, the source-text family (code/config/logs), files with no
+ *  extension at all — opens as raw bytes in the source pane: no markdown
+ *  parse, no wiki/graph surface (a multi-MB data file measured minutes inside
+ *  the markdown parser; the pane is exactly the file). A .java parsed as
+ *  markdown would also mangle the file on save, so the raw pane is the safe
+ *  default for anything that is not this app's own document format. */
 export function isRawSourcePath(path: string): boolean {
-  return /\.(txt|json)$/i.test(path)
+  return path !== '' && !/\.(md|markdown)$/i.test(path)
 }
 
 /** envelope + normalized pane text for a raw-source file: frontmatter is

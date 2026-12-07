@@ -641,6 +641,67 @@ const FILE_ASSOCIATIONS = [
     icon: 'html',
     mimeType: 'text/html',
   },
+  // 2026-12-07: the source-text family — code, config, logs — opens in the
+  // source editor and rides the same Open With contract as the office types.
+  // Source of truth is ASSOCIATED_TEXT_EXTENSIONS in
+  // apps/shell/src/main/app-routing.ts (the execution-risky scripts sh/bat/
+  // ps1 are deliberately absent: their double-click must stay "run");
+  // tests/file-associations.test.ts enforces the sync with LAUNCHABLE_EXTS.
+  // This config is plain CJS and cannot import the TS module, so the list is
+  // duplicated here by design and pinned by that test.
+  ...[
+    'java',
+    'js',
+    'mjs',
+    'cjs',
+    'ts',
+    'py',
+    'rb',
+    'php',
+    'c',
+    'h',
+    'cpp',
+    'hpp',
+    'cs',
+    'go',
+    'rs',
+    'swift',
+    'kt',
+    'scala',
+    'm',
+    'mm',
+    'vue',
+    'svelte',
+    'sql',
+    'xml',
+    'css',
+    'scss',
+    'less',
+    'yaml',
+    'yml',
+    'toml',
+    'ini',
+    'cfg',
+    'conf',
+    'log',
+  ].map((ext) => ({
+    ext,
+    name: `${ext.toUpperCase()} Source`,
+    description: `Source file (.${ext})`,
+    role: 'Editor',
+    icon: 'txt',
+    mimeType: 'text/plain',
+  })),
+  {
+    // chaMind (routed since 2026-12-03; the association was missing, so
+    // double-click/Open With never offered the app for mind maps)
+    ext: 'xmind',
+    name: 'Mind Map',
+    description: 'Mind Map (.xmind)',
+    role: 'Editor',
+    icon: 'mind',
+    mimeType: 'application/x-xmind',
+  },
 ]
 
 const config = {

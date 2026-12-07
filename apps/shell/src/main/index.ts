@@ -3,10 +3,13 @@ import { execSync } from 'node:child_process'
 import { startSiteSync } from './site-sync'
 import { randomUUID } from 'node:crypto'
 import {
+  closeSync,
   cpSync,
   existsSync,
   mkdirSync,
+  openSync,
   readFileSync,
+  readSync,
   readdirSync,
   renameSync,
   rmSync,
@@ -421,13 +424,16 @@ import {
 } from './recent-files'
 import { isSameFile, pdfSaveAsTarget, isValidRawRenameName } from './rename-validation'
 import {
+  BINARY_SNIFF_BYTES,
   DOCX_RE,
   HTML_RE,
   MIND_RE,
   PDF_RE,
   PPTX_RE,
+  SOURCE_TEXT_EXTENSIONS,
   TEXT_RE,
   XLSX_RE,
+  isBinarySnippet,
   renameStaysInApp,
 } from './app-routing'
 import { isMoveSource, isUserVisibleFile, type FileTargetSources } from './file-targets'
@@ -5655,11 +5661,56 @@ const OPEN_DIALOG_EXTENSIONS = [
   'markdown',
   'html',
   'htm',
+  // 2026-12-07: the source-text family — code, config, logs — opens in the
+  // source editor, so the dialog offers it beside the office families
+  ...SOURCE_TEXT_EXTENSIONS,
 ]
 
 function notifyUnsupportedFile(filePath: string): void {
   const ext = extname(filePath).slice(1).toLowerCase() || basename(filePath)
   showAppWarning(tm('errUnsupportedExt', { ext }))
+}
+
+/**
+ * The route's last resort opens everything unmatched as plain text (code,
+ * config, no-extension files — see appForPath). A binary payload would only
+ * render mojibake there, so a NUL byte in the first 8 KiB sends the file to
+ * the unsupported notice instead. Unreadable counts as binary: the editor
+ * could not open it either.
+ */
+function looksLikeBinaryFile(filePath: string): boolean {
+  try {
+    const fd = openSync(filePath, 'r')
+    try {
+      const buf = Buffer.alloc(BINARY_SNIFF_BYTES)
+      const read = readSync(fd, buf, 0, BINARY_SNIFF_BYTES, 0)
+      return isBinarySnippet(buf.subarray(0, read))
+    } finally {
+      closeSync(fd)
+    }
+  } catch {
+    return true
+  }
+}
+
+/** Shared tail of both route branches (docked and windowed): everything the
+ *  suite has no dedicated editor for lands in the source editor. */
+function openSourceFallback(filePath: string, dock: boolean): boolean {
+  if (looksLikeBinaryFile(filePath)) {
+    notifyUnsupportedFile(filePath)
+    return false
+  }
+  recordRecentFile(filePath)
+  const existing = tabManager?.findMarkdownTabByPath(filePath)
+  if (existing) {
+    if (dock) tabManager?.activateDocumentTab(existing)
+    else tabManager?.activateTab(existing)
+  } else if (dock) {
+    tabManager?.dockEditorTab('markdown', { file: filePath })
+  } else {
+    tabManager?.openMarkdownTab(filePath)
+  }
+  return true
 }
 
 /** shell-hosted warning box; focused when a shell window exists, standalone otherwise */
@@ -5826,8 +5877,7 @@ function routeDocumentPath(
       }
       return true
     }
-    notifyUnsupportedFile(filePath)
-    return false
+    return openSourceFallback(filePath, true)
   }
   if (DOCX_RE.test(filePath)) {
     recordRecentFile(filePath)
@@ -5894,8 +5944,7 @@ function routeDocumentPath(
     }
     return true
   }
-  notifyUnsupportedFile(filePath)
-  return false
+  return openSourceFallback(filePath, false)
 }
 
 // ── Pending-unsaved registry (Home startup restore banner) ──

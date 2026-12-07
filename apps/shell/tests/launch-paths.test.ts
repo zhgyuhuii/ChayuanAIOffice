@@ -59,6 +59,26 @@ describe('collectLaunchPaths', () => {
     ).toEqual(['/notes.txt'])
   })
 
+  it('accepts the source-text family a Windows Open With hands over as argv', () => {
+    // 2026-12-07 用户报告：Open With 本应用后文件没打开——argv 白名单把
+    // .java 之类先丢掉，根本到不了打开路由
+    expect(collectLaunchPaths(['ChaAI Office.exe', '/src/Main.java'], undefined, () => true)).toEqual([
+      '/src/Main.java',
+    ])
+    expect(collectLaunchPaths(['ChaAI Office.exe', '/x/script.py'], undefined, () => true)).toEqual([
+      '/x/script.py',
+    ])
+    expect(collectLaunchPaths(['ChaAI Office.exe', '/x/deploy.yml'], undefined, () => true)).toEqual([
+      '/x/deploy.yml',
+    ])
+  })
+
+  it('accepts .xmind from argv (routed to chaMind, association was missing)', () => {
+    expect(
+      collectLaunchPaths(['ChaAI Office.app', '/maps/复盘.xmind'], undefined, () => true),
+    ).toEqual(['/maps/复盘.xmind'])
+  })
+
   it('still drops a path nothing opens', () => {
     // a file that exists but is not a document the shell can route
     expect(collectLaunchPaths(['ChaAI Office.app', '/photo.png'], undefined, () => true)).toEqual([])

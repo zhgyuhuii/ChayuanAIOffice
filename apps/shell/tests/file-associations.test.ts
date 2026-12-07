@@ -3,6 +3,7 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
+import { ASSOCIATED_TEXT_EXTENSIONS } from '../src/main/app-routing'
 import { LAUNCHABLE_EXTS } from '../src/main/launch-paths'
 
 const require = createRequire(import.meta.url)
@@ -69,6 +70,43 @@ describe('packaged file associations', () => {
     }
     for (const ext of ['docx', 'xlsx', 'pptx', 'pdf', 'md', 'html']) {
       expect(winExts, `.${ext} missing from the Windows associations`).toContain(ext)
+    }
+  })
+
+  it('claims the source-text family but never the execution-risky scripts', () => {
+    // 2026-12-07: the source-text family rides the same Open With contract —
+    // Windows has no default handler for .java/.ts/.kt, so claiming them is
+    // helpful rather than a hijack. The scripts stay unclaimed: their
+    // double-click must keep meaning "run".
+    const macExts = config.fileAssociations.map((entry: { ext: string }) => entry.ext)
+    const winExts = config.win.fileAssociations.map((entry: { ext: string }) => entry.ext)
+    for (const ext of ['java', 'py', 'ts', 'go', 'rs', 'sql', 'yaml', 'log']) {
+      expect(macExts, `.${ext} missing from the macOS associations`).toContain(ext)
+      expect(winExts, `.${ext} missing from the Windows associations`).toContain(ext)
+    }
+    for (const ext of ['sh', 'bat', 'ps1']) {
+      expect(macExts, `.${ext} must not be OS-associated (double-click = run)`).not.toContain(ext)
+      expect(winExts, `.${ext} must not be OS-associated (double-click = run)`).not.toContain(ext)
+    }
+  })
+
+  it('keeps the duplicated source-text list in builder.cjs in sync with app-routing', () => {
+    // electron-builder.cjs is plain CJS and cannot import the TS module, so it
+    // carries a copy of ASSOCIATED_TEXT_EXTENSIONS. This guard is the sync.
+    const builderSource = readFileSync(resolve(import.meta.dirname, '../electron-builder.cjs'), 'utf8')
+    expect(builderSource).toContain('ASSOCIATED_TEXT_EXTENSIONS in')
+    for (const ext of ASSOCIATED_TEXT_EXTENSIONS) {
+      expect(
+        builderSource.includes(`'${ext}'`),
+        `builder.cjs source-text list is missing '${ext}'`,
+      ).toBe(true)
+    }
+    const family = builderSource.match(/\.\.\.\[([\s\S]*?)\]\.map/)?.[1] ?? ''
+    for (const ext of ['sh', 'bat', 'ps1']) {
+      expect(
+        family.includes(`'${ext}'`),
+        `builder.cjs source-text list must not claim '${ext}'`,
+      ).toBe(false)
     }
   })
 })

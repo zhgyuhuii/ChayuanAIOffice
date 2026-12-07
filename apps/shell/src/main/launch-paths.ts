@@ -1,9 +1,14 @@
 import { existsSync } from 'node:fs'
 
+import { ASSOCIATED_TEXT_EXTENSIONS } from './app-routing'
+
 /** Every extension the suite opens; also the contract the packaged file
  *  associations must advertise (tests/file-associations.test.ts), so a file
- *  the app accepts is one the OS can send it. */
-export const LAUNCHABLE_EXTS = [
+ *  the app accepts is one the OS can send it. The source-text family rides
+ *  along (minus the execution-risky scripts): before it was added, a .java
+ *  handed over by Windows "Open With" was filtered out of argv here and the
+ *  file never reached the open route at all. */
+export const LAUNCHABLE_EXTS: readonly string[] = [
   'docx',
   'doc',
   'dot',
@@ -29,7 +34,10 @@ export const LAUNCHABLE_EXTS = [
   'json',
   'html',
   'htm',
-] as const
+  // LOCAL(2026-12-03, main@3ac661d35): chaMind 第七编辑器（路由已有、关联此前漏声明）
+  'xmind',
+  ...ASSOCIATED_TEXT_EXTENSIONS,
+]
 
 const SUPPORTED_LAUNCH_RE = new RegExp(`\\.(${LAUNCHABLE_EXTS.join('|')})$`, 'i')
 const UNSUPPORTED_LAUNCH_RE = /\.(rtf|pps|xlsb|pages|key|numbers)$/i
