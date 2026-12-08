@@ -1,4 +1,4 @@
-import type { RunOpenType } from '@genoffice/docx-engine'
+import type { RunOpenType } from '@chaoffice/docx-engine'
 import { wordKerns } from '../../line-metrics'
 
 /**

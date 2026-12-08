@@ -5,7 +5,6 @@
  */
 import type { Dispatch, MouseEvent as ReactMouseEvent, ReactNode, SetStateAction } from 'react'
 import type {
-  AnimDirection,
   AnimEffectKind,
   AnimTrigger,
   AnimationItem,
@@ -43,6 +42,9 @@ import type { DiagramNode, SmartArtPick } from '../smartart-design'
 import type { CommandId } from '../../shared/commands'
 import type { ArrangeState } from '../commands/arrange-menu'
 import type { AnimSequence } from '../animation-actions'
+import type { AnimSelectionText } from '../anim-gallery'
+import type { AnimOptionPatch } from '../anim-effect-options'
+import type { PathDrawKind } from '../motion-path-edit'
 import type { CropCommand } from '../picture-format-actions'
 import type { PictureEffectHost } from './RibbonPictureMenus'
 import { useI18n } from '../i18n/locale'
@@ -68,6 +70,7 @@ export type InsertDropKey =
   | 'copy'
   | 'columns'
   | 'saAddShape'
+  | 'saBranch'
   | 'saLayouts'
   | 'saColors'
   | 'saStyles'
@@ -85,6 +88,7 @@ export type InsertDropKey =
   | 'picColor'
   | 'picArtistic'
   | 'picChange'
+  | 'picQuality'
   | 'picCrop'
   | 'picReset'
   | 'picStyles'
@@ -575,12 +579,18 @@ export interface Props {
   // ── Animations tab ─────────────────────────────────────────────────────
   /** Selected shape's current animation effect (gallery highlight; null when no selection/no animation) */
   selectedAnimEffect: AnimEffectKind | null
+  /** Effects are selected in the Animation Pane: a gallery pick replaces them, with or without a shape selected */
+  animRowsSelected?: boolean
   /** Selection is a single video/audio shape (enables the Media effects, PowerPoint shows them only then) */
   selectionIsMedia: boolean
+  /** The selection's text as the effect galleries see it: text-only effects are listed by it */
+  selectionAnimText: AnimSelectionText
   /** Animation bound to the timing controls (animation pane selection first, else the selected shape's last one) */
   timingAnim: AnimationItem | null
+  /** Several pane rows are selected and differ in these: the control is shown empty */
+  timingMixed?: { trigger: boolean; durationMs: boolean; delayMs: boolean; triggerId?: boolean }
   /** Apply an animation to the selected shape (replacing its existing ones); 'none' removes all its animations */
-  onApplyAnimation: (effect: AnimEffectKind | 'none') => void
+  onApplyAnimation: (effect: AnimEffectKind) => void
   /** 动画 tab 效果选项: rewrite the timing-bound animation's variant */
   onAnimVariant: (variant: string) => void
   /** Hover preview: play the effect on the selection without applying it; null path = plain effect */
@@ -593,18 +603,25 @@ export interface Props {
   /** Effect Options: timingAnim, a path effect, takes another path */
   onAnimMotionPath: (path: string) => void
   onAnimReversePath: () => void
+  /** Effect Options > Origin: timingAnim's path stays on the slide (Locked) or goes with its object */
+  onAnimPathLocked: (locked: boolean) => void
+  /** Path Animation > Custom: draw a path on the slide for the one selected object */
+  onDrawMotionPath?: (kind: PathDrawKind) => void
+  /** the custom path being drawn */
+  pathDrawing: PathDrawKind | null
   /** Effect Options > Path > Edit Points: timingAnim's path shows its points on the slide */
   animPathEditing: boolean
   onAnimEditPath: () => void
   /** Told which tab is showing, each time it changes */
   onActiveTab?: (tab: string) => void
-  /** Change timingAnim's trigger/duration/delay */
-  onAnimTiming: (patch: {
-    trigger?: AnimTrigger
-    durationMs?: number
-    delayMs?: number
-    direction?: AnimDirection
-  }) => void
+  /** Change timingAnim's trigger/duration/delay, or one of its Effect Options */
+  onAnimTiming: (
+    patch: {
+      trigger?: AnimTrigger
+      durationMs?: number
+      delayMs?: number
+    } & AnimOptionPatch,
+  ) => void
   /** Trigger > On Click of: the object whose click plays timingAnim; null puts it back in the slide's order */
   onAnimTrigger: (triggerId: string | null) => void
   /** The slide's objects by their Selection Pane names */
@@ -775,6 +792,10 @@ export interface Props {
   onPictureTransparentColor?: () => void
   /** the Format pane on the picture's colour, transparency and artistic effect */
   onPictureOptions?: () => void
+  /** Picture Quality ▾ > Compress Pictures…: the dialog */
+  onPictureCompress?: () => void
+  /** a selected shape is filled with a picture: Picture Format is offered beside Shape Format */
+  pictureFillSelected?: boolean
   /** Color Saturation, Color Tone and Artistic Effects on the selected pictures */
   pictureEffectHost?: PictureEffectHost
   /** Crop mode is live — the Crop button shows its selected state */
@@ -787,7 +808,6 @@ export interface Props {
   /** 更改图片: pick a local file and swap the selected picture's bytes */
   onPictureChange?: () => void
   /** 压缩图片 (upstream): opens the Compress Pictures dialog; the preset ppi flow lives in the dialog */
-  onPictureCompress?: () => void
   /* ── upstream Picture/Shape/Text effects additions (Sync snapshot 2026-12-02) ── */
   /** Corrections, Color, Picture Styles, Reset Picture */
   onPictureFormat?: (patch: PictureFormatPatch) => void
@@ -825,7 +845,7 @@ export interface Props {
   onEditPoints?: () => void
   /** Reroute Connectors; absent when no selected connector is joined to a shape */
   onRerouteConnectors?: () => void
-  /** Merge Shapes; absent unless two or more shapes with an outline are selected */
+  /** Merge Shapes; absent unless two or more shapes or pictures with an outline are selected */
   onMergeShapes?: (mode: MergeShapesMode) => void
   /** Text Effects on the text of the selected shapes */
   onTextEffects?: (effects: TextEffectsPatch) => void

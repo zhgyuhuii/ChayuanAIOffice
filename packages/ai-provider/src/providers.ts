@@ -85,6 +85,28 @@ export const AI_PROVIDERS: AiProviderMeta[] = [
   {
     id: 'openai',
     label: 'OpenAI',
+    // Tier names: astra/sol = flagship, terra = balanced cost/intelligence,
+    // luna = high-volume. GPT-5.4+ and GPT-6 run on the Responses API (see
+    // modelUsesResponsesApi), which is the only route where they call tools
+    // with reasoning on (live-verified 2026-10-27). 6.1 Terra (2026-10-26,
+    // $1/$5) is the default: cheaper than 5.6 Terra, and the 5.6 tiers have
+    // left OpenAI's models page.
+    models: [
+      'gpt-6.1-terra',
+      'gpt-6.2-sol',
+      'gpt-6.2-astra',
+      'gpt-6.1-sol',
+      'gpt-6-astra',
+      'gpt-6-sol',
+      'gpt-6-luna',
+      'gpt-5.6-sol',
+      'gpt-5.6-terra',
+      'gpt-5.6-luna',
+      'gpt-5.5',
+      'gpt-5.4',
+      'gpt-5.4-mini',
+    ],
+    defaultModel: 'gpt-6.1-terra',
     keyPlaceholder: 'sk-...',
   },
   {

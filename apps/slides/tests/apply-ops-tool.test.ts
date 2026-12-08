@@ -50,7 +50,7 @@ const textNode = (id: string, text: string, x = 60, w = 400, y = 60) =>
     },
   }) as unknown as ShapeRenderNode
 
-/** A deck with real content: the anti-scratch-build guard stays out of the way */
+/** A deck with real content */
 const richSlide = {
   widthPx: 1280,
   heightPx: 720,

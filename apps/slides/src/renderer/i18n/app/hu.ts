@@ -183,7 +183,6 @@ export const hu = {
     'A képernyőfelvétel nem érhető el (nincs engedély, vagy a kijelölés megszakadt)',
   appStatusTransitionAll: 'Áttűnés alkalmazva az összes dián',
   appStatusTransitionSet: 'Áttűnés beállítva (a PowerPoint diavetítései során érvényesül)',
-  appStatusAnimRemoved: 'Az animációk eltávolítva a kijelölt alakzatokról',
   appStatusAnimSet:
     'Animáció beállítva (lépésenként játszódik le a diavetítés során; a PowerPointban is működik)',
   appStatusAnimAdded: 'Animáció hozzáadva',
@@ -372,6 +371,14 @@ export const hu = {
   appCtxViewPicture: 'Kép megtekintése',
   appCtxChangeShape: 'Alakzat módosítása…',
   appCtxEditPoints: 'Csúcsok szerkesztése',
+  appCtxPathAddPoint: 'Csúcs hozzáadása',
+  appCtxPathDeletePoint: 'Csúcs törlése',
+  appCtxPathOpen: 'Görbe megnyitása',
+  appCtxPathClose: 'Görbe bezárása',
+  appCtxPathSmoothPoint: 'Simított csúcs',
+  appCtxPathStraightPoint: 'Egyenes csúcs',
+  appCtxPathCornerPoint: 'Sarokpont',
+  appCtxPathExitEditPoint: 'Kilépés a csúcsok szerkesztéséből',
   appCtxGroup: 'Csoportosítás',
   appCtxSaveAsPicture: 'Mentés képként…',
   appStatusPictureSaved: 'Kép elmentve ide: {path}',
@@ -467,4 +474,5 @@ export const hu = {
   appStatusAnimBrushApplied: 'The selected object has no animations to copy',
   appCountdownPrompt: 'Enter countdown minutes',
   appStatusRehearseCleared: 'Rehearse timings cleared on all slides',
+  appStatusAnimRemoved: 'Az animációk eltávolítva a kijelölt alakzatokról',
 } satisfies Record<keyof typeof zh, string>

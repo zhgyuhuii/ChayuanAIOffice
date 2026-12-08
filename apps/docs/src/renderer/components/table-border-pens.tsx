@@ -1,6 +1,6 @@
 /// Table Design ▸ Borders: the pens Word offers — line styles, weights, its
 /// theme borders — and the line sample its pickers draw them with.
-import type { CellBorder, ThemeColors } from '@genoffice/docx-engine'
+import type { CellBorder, ThemeColors } from '@chaoffice/docx-engine'
 import type { StringKey } from '../i18n/locale'
 
 /** a line sample for the pen pickers */

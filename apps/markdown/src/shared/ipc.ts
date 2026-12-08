@@ -336,7 +336,7 @@ export interface ExportPdfRequest {
   suggestedName: string
   /** headless export mode only: write here instead of opening the save dialog */
   outPath?: string
-  /** Sheet in inches picked in the reader (#2950); absent = the stock A4 */
+  /** Sheet in inches picked in the reader (genoffice#2950); absent = the stock A4 */
   pageSize?: { width: number; height: number }
 }
 
@@ -367,8 +367,11 @@ export interface MarkdownApi {
   consumePending(): Promise<string | null>
   /** Take AI-authored content queued for this untitled view (create_document); null = none */
   consumeAiContent(): Promise<MarkdownAiContent | null>
-  /** open any shell-routed document path (an AI answer's filenav citation) */
-  openSourcePath(path: string): Promise<void>
+  /**
+   * open any shell-routed document path (an AI answer's filenav citation);
+   * answers why when nothing opened: no such file, or one this view may not open
+   */
+  openSourcePath(path: string): Promise<'missing' | 'refused' | undefined>
   /**
    * Resolve every `[[target]]` in this document to a file. One walk for the
    * whole batch: a fifty-link document would otherwise pay fifty root

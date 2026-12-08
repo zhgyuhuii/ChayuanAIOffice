@@ -22,6 +22,17 @@
       "@chaoffice/pipelines/slides/layout-audit": [
         "../../packages/pipelines/src/slides/layout-audit.ts"
       ],
+      "@chaoffice/pipelines/slides/design-parts": [
+        "../../packages/pipelines/src/slides/design-parts.ts"
+      ],
+      "@chaoffice/pipelines/slides/prompts": ["../../packages/pipelines/src/slides/prompts.ts"],
+      "@chaoffice/pipelines/slides/page-patch": [
+        "../../packages/pipelines/src/slides/page-patch.ts"
+      ],
+      "@chaoffice/pipelines/slides/deck-style": [
+        "../../packages/pipelines/src/slides/deck-style.ts"
+      ],
+      "@chaoffice/pipelines/slides/outline": ["../../packages/pipelines/src/slides/outline.ts"],
       "@chaoffice/docx-engine/metafile": ["../../packages/docx-engine/src/metafile.ts"],
       "@chaoffice/docx-engine/math": ["../../packages/docx-engine/src/math.ts"],
       "@chaoffice/electron-utils": ["../../packages/electron-utils/src/index.ts"]

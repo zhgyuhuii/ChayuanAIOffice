@@ -187,7 +187,6 @@ export const nl = {
     'Schermopname niet beschikbaar (toestemming geweigerd of selectie geannuleerd)',
   appStatusTransitionAll: "Overgang toegepast op alle dia's",
   appStatusTransitionSet: 'Overgang ingesteld (werkt in PowerPoint-diavoorstellingen)',
-  appStatusAnimRemoved: 'Animaties verwijderd van de geselecteerde vormen',
   appStatusAnimSet:
     'Animatie ingesteld (wordt stap voor stap afgespeeld tijdens de voorstelling; werkt ook in PowerPoint)',
   appStatusAnimAdded: 'Animatie toegevoegd',
@@ -379,6 +378,14 @@ export const nl = {
   appCtxViewPicture: 'Afbeelding weergeven',
   appCtxChangeShape: 'Vorm wijzigen…',
   appCtxEditPoints: 'Punten bewerken',
+  appCtxPathAddPoint: 'Punt toevoegen',
+  appCtxPathDeletePoint: 'Punt verwijderen',
+  appCtxPathOpen: 'Pad openen',
+  appCtxPathClose: 'Pad sluiten',
+  appCtxPathSmoothPoint: 'Vloeiend punt',
+  appCtxPathStraightPoint: 'Recht punt',
+  appCtxPathCornerPoint: 'Hoekpunt',
+  appCtxPathExitEditPoint: 'Punten bewerken afsluiten',
   appCtxGroup: 'Groeperen',
   appCtxSaveAsPicture: 'Opslaan als afbeelding…',
   appStatusPictureSaved: 'Afbeelding opgeslagen in {path}',
@@ -475,4 +482,5 @@ export const nl = {
   appStatusAnimBrushApplied: 'Geen animaties om te kopiëren',
   appCountdownPrompt: 'Voer de minuten van de aftelling in',
   appStatusRehearseCleared: 'Repetitietijden gewist op alle dia’s',
+  appStatusAnimRemoved: 'Animaties verwijderd van de geselecteerde vormen',
 } satisfies Record<keyof typeof zh, string>

@@ -7,9 +7,10 @@
  * - a click on the media itself toggles play/pause ("When Clicked On").
  * Everything stops when the page turns (the layer remounts per slide).
  */
-import React, { useEffect, useRef, useState } from 'react'
-import type { PictureRenderNode, RenderSlide } from '@chaoffice/pptx-render'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import type { RenderSlide } from '@chaoffice/pptx-render'
 import type { MediaCommand } from '../animation-play'
+import { mediaOnSlide } from '../group-members'
 
 export function ShowMediaLayer({
   slide,
@@ -21,6 +22,7 @@ export function ShowMediaLayer({
   muted = false,
   interactive = true,
   hiddenIds,
+  calledIds,
 }: {
   slide: RenderSlide
   slideIndex: number
@@ -36,11 +38,15 @@ export function ShowMediaLayer({
   interactive?: boolean
   /** Media that play without anything on screen (a recorded narration) */
   hiddenIds?: ReadonlySet<string>
+  /**
+   * Media the slide's timing has a Play, Pause or Stop for. Inside a group only these take
+   * a click, as in PowerPoint, where grouping a video takes its effects away.
+   */
+  calledIds?: ReadonlySet<string>
 }) {
   const k = width / slide.widthPx
-  const nodes = slide.nodes.filter(
-    (n): n is PictureRenderNode => n.type === 'picture' && !!(n as PictureRenderNode).media,
-  )
+  const nodes = useMemo(() => mediaOnSlide(slide.nodes), [slide.nodes])
+  const topLevel = useMemo(() => new Set(slide.nodes.map((n) => n.sourceId)), [slide.nodes])
   const [urls, setUrls] = useState<Record<string, { kind: 'video' | 'audio'; url: string }>>({})
   const [playing, setPlaying] = useState<Record<string, boolean>>({})
   const els = useRef(new Map<string, HTMLMediaElement>())
@@ -87,10 +93,10 @@ export function ShowMediaLayer({
   }, [commands, epoch, mediaBase, urls, nodes])
 
   if (!nodes.length) return null
-  const toggle = (el: HTMLMediaElement | null) => {
+  const toggle = (el: HTMLMediaElement | null, grouped: boolean) => {
     if (!el) return
     if (el.paused) void el.play()
-    else el.pause()
+    else if (!grouped) el.pause()
   }
   const ref = (id: string) => (el: HTMLMediaElement | null) => {
     if (el) els.current.set(id, el)
@@ -101,14 +107,24 @@ export function ShowMediaLayer({
       {nodes.map((n) => {
         const media = urls[n.sourceId]
         if (!media) return null
+        // LOCAL(2026-12-08, R49 #3132): 翻转修复随上游 —— 嵌入媒体不显示翻转（海报帧在
+        // 画布上翻转而 DOM 播放器不知道），播放器自身补 turn+flip 变换
+        const turn = n.box.rotationDeg ? `rotate(${n.box.rotationDeg}deg)` : ''
+        const flip =
+          n.box.flipH || n.box.flipV
+            ? `scale(${n.box.flipH ? -1 : 1}, ${n.box.flipV ? -1 : 1})`
+            : ''
+        const grouped = !topLevel.has(n.sourceId)
+        const clickable = interactive && (!grouped || !!calledIds?.has(n.sourceId))
         const style: React.CSSProperties = {
           position: 'absolute',
           left: n.box.x * k,
           top: n.box.y * k,
           width: n.box.w * k,
           height: n.box.h * k,
-          cursor: interactive ? 'pointer' : undefined,
-          pointerEvents: interactive ? undefined : 'none',
+          transform: `${turn} ${flip}`.trim() || undefined,
+          cursor: clickable ? 'pointer' : undefined,
+          pointerEvents: clickable ? undefined : 'none',
         }
         const isPlaying = !!playing[n.sourceId]
         const onPlay = () => setPlaying((p) => ({ ...p, [n.sourceId]: true }))
@@ -124,7 +140,7 @@ export function ShowMediaLayer({
               muted={muted}
               onClick={(e) => {
                 e.stopPropagation()
-                toggle(e.currentTarget)
+                toggle(e.currentTarget, grouped)
               }}
               onPlay={onPlay}
               onPause={onPause}
@@ -150,7 +166,7 @@ export function ShowMediaLayer({
             style={{ ...style, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             onClick={(e) => {
               e.stopPropagation()
-              toggle(els.current.get(n.sourceId) ?? null)
+              toggle(els.current.get(n.sourceId) ?? null, grouped)
             }}
           >
             <audio
@@ -160,15 +176,18 @@ export function ShowMediaLayer({
               onPlay={onPlay}
               onPause={onPause}
             />
-            <span
-              style={{
-                fontSize: Math.min(n.box.w, n.box.h) * k * 0.4,
-                lineHeight: 1,
-                opacity: 0.85,
-              }}
-            >
-              {isPlaying ? '\u23F8' : '\u25B6'}
-            </span>
+            {/* PowerPoint shows no playback control on media inside a group */}
+            {!grouped && (
+              <span
+                style={{
+                  fontSize: Math.min(n.box.w, n.box.h) * k * 0.4,
+                  lineHeight: 1,
+                  opacity: 0.85,
+                }}
+              >
+                {isPlaying ? '\u23F8' : '\u25B6'}
+              </span>
+            )}
           </div>
         )
       })}

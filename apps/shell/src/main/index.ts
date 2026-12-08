@@ -5757,8 +5757,9 @@ function registerDroppedFilesIpc(): void {
 }
 
 /** the single router: extension decides which module owns the file; false = nothing opened */
-function openDocumentPath(filePath: string, placement?: DocsDropPlacement): boolean {
-  const opened = routeDocumentPath(filePath, placement)
+// adapted: dock=本地 P1 停靠契约透传（home openPath → dock 面板）
+function openDocumentPath(filePath: string, placement?: DocsDropPlacement, dock = false): boolean {
+  const opened = routeDocumentPath(filePath, placement, dock)
   if (opened) {
     recordStarPromptDocOpen()
     // extension only — never the file name or path
@@ -6622,9 +6623,10 @@ function registerHomeIpc(): void {
   })
 
   // LOCAL(2026-09-22, f5247d3..476e5023): 上游 #560 openPath 长度/空串守卫并入本地
-  // remote 物化+dock 结构(本地 routeDocumentPath 语义保留)
+  // remote 物化+dock 结构(本地 routeDocumentPath 语义保留)；R49 并入上游开启状态回执
+  // （'refused'/'missing'，供渲染端区分打不开的原因），dock 形参经 openDocumentPath 透传
   ipcMain.handle(HOME_CHANNELS.openPath, (event, path: unknown, options?: { dock?: boolean }) => {
-    if (typeof path !== 'string' || !path || path.length > 4096) return
+    if (typeof path !== 'string' || !path || path.length > 4096) return 'refused'
     const dock = options?.dock === true
     if (isRemoteUri(path)) {
       // materialize the object into the local cache, then open that copy; its
@@ -6641,21 +6643,31 @@ function registerHomeIpc(): void {
         })
       return
     }
-    // Renderer-facing open channel (#2758): the path must be one the home UI
-    // can legitimately show (folder tree, recents, starred, save folder), one
-    // beside a document this view has open, or one this view's user handed
-    // over (OS drop / clipboard file — the grant ledger records those);
-    // e2e drives it with fixture paths and skips the check
+    // Renderer-facing open channel: the path must be one the home UI can
+    // legitimately show (folder tree, recents, starred, save folder), one
+    // beside a document the view has open (wiki links resolve there), or
+    // one this view's user physically handed over (OS drop / clipboard
+    // file — the drop bridge records those in the shared grant ledger).
+    // Without the check the channel is an open-any-file primitive for a
+    // compromised renderer; e2e drives it with fixture paths and skips
+    // the check.
     if (
       process.env.GENOFFICE_E2E !== '1' &&
       !isRevealablePath(path) &&
       !isBesideOpenDocument(path) &&
       !sharedPathGrants().has(event.sender.id, path)
     )
-      return
-    routeDocumentPath(path, undefined, dock)
+      return 'refused'
+    // no grant here: opening is its own authority, and a grant to the calling
+    // view would let any view read anything beside a folder root or a recent
+    // through files:read without ever opening it
+    // adapted: dock=本地 P1 停靠契约透传
+    const opened = openDocumentPath(path, undefined, dock)
     // 上游 #757: 文档开关后刷新全文索引
     fileIndexer?.refresh()
+    if (opened) return undefined
+    // only a path the view may open is told apart as missing
+    return existsSync(path) ? 'refused' : 'missing'
   })
 
   ipcMain.handle(HOME_CHANNELS.browse, async (event) => {

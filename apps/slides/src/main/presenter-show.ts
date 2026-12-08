@@ -25,6 +25,9 @@ interface PresenterShow {
 const presenterShows = new Map<number, PresenterShow>()
 /** Audience wc.id -> presenter wc.id (routing for navigation actions sent back) */
 const audiencePresenter = new Map<number, number>()
+/** The presenter an audience window mirrors, by webContents id */
+export const audiencePresenterId = (audienceWcId: number): number | undefined =>
+  audiencePresenter.get(audienceWcId)
 
 /** Host window of the presenter renderer (in tab mode, the shell's single window) */
 function presenterHostWindow(wc: WebContents): BrowserWindow | null {
@@ -76,7 +79,9 @@ export function registerPresenterIpc(): void {
     const chosen =
       displayId != null
         ? (all.find((d) => d.id === displayId) ?? all.find((d) => d.id !== hostDisplay.id))
-        : all.find((d) => d.id !== hostDisplay.id)
+        : all.find((d) => d.id !== hostDisplay.id) ??
+          // the e2e host has one display: the audience window shares it
+          (process.env.GENOFFICE_E2E_AUDIENCE === '1' ? hostDisplay : undefined)
     const external = chosen
     if (!external || !session) return { audience: false }
 

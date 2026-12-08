@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import JSZip from 'jszip'
-import { ensurePageMaster, openPptx, savePptx, setSlideNotes } from '@genoffice/pptx-engine'
+import { ensurePageMaster, openPptx, savePptx, setSlideNotes } from '@chaoffice/pptx-engine'
 import type { SlidesApi } from '../apps/slides/src/shared/ipc'
 import { holdEvaluations } from './helpers'
 
@@ -547,6 +547,11 @@ test('Handout Master: Slides Per Page and Handout Orientation reach the file, th
     // the placeholders keep their corners on the turned page
     await expect(view.locator('.master-placeholder input:checked')).toHaveCount(4)
     await expect(view.locator('.master-ph-mark')).toHaveCount(4)
+    // Compress Pictures is offered here as in Slide Master view
+    await view.locator('.master-tool[aria-label="Compress Pictures…"]').click()
+    await expect(page.locator('.rb-pic-compress')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.rb-pic-compress')).toHaveCount(0)
     await page.screenshot({ path: 'e2e/artifacts/screenshots/slides-handout-master-setup.png' })
     // at the narrowest window the bar still shows every control and Close Master
     await resize(app, { width: 720, height: 800 })

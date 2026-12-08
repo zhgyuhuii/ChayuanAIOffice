@@ -30,7 +30,7 @@
   },
   "dependencies": {
     "@chaoffice/zip-gate": "*",
-    "fast-xml-parser": "^5.12.0",
+    "fast-xml-parser": "^5.12.1",
     "jszip": "^3.10.1",
     "@chaoffice/agent-core": "*"
   },

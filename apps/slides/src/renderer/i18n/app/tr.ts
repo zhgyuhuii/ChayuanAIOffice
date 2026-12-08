@@ -177,7 +177,6 @@ export const tr = {
     'Ekran kaydı kullanılamıyor (izin reddedildi veya seçim iptal edildi)',
   appStatusTransitionAll: 'Geçiş tüm slaytlara uygulandı',
   appStatusTransitionSet: 'Geçiş ayarlandı (PowerPoint slayt gösterilerinde etkili olur)',
-  appStatusAnimRemoved: 'Seçili şekillerden animasyonlar kaldırıldı',
   appStatusAnimSet:
     'Animasyon ayarlandı (slayt gösterilerinde adım adım oynatılır; PowerPoint’te de çalışır)',
   appStatusAnimAdded: 'Animasyon eklendi',
@@ -365,6 +364,14 @@ export const tr = {
   appCtxViewPicture: 'Resmi Görüntüle',
   appCtxChangeShape: 'Şekli Değiştir…',
   appCtxEditPoints: 'Noktaları Düzenle',
+  appCtxPathAddPoint: 'Nokta Ekle',
+  appCtxPathDeletePoint: 'Noktayı Sil',
+  appCtxPathOpen: 'Yolu Aç',
+  appCtxPathClose: 'Yolu Kapat',
+  appCtxPathSmoothPoint: 'Düzgün Nokta',
+  appCtxPathStraightPoint: 'Düz Nokta',
+  appCtxPathCornerPoint: 'Köşe Noktası',
+  appCtxPathExitEditPoint: 'Nokta Düzenlemeden Çık',
   appCtxGroup: 'Grupla',
   appCtxSaveAsPicture: 'Resim Olarak Kaydet…',
   appStatusPictureSaved: 'Resim {path} konumuna kaydedildi',
@@ -458,4 +465,5 @@ export const tr = {
   appStatusAnimBrushApplied: '所选对象没有动画可复制',
   appCountdownPrompt: '输入倒计时分钟数',
   appStatusRehearseCleared: '已清除全部页面的排练计时',
+  appStatusAnimRemoved: 'Seçili şekillerden animasyonlar kaldırıldı',
 } satisfies Record<keyof typeof zh, string>

@@ -2747,6 +2747,10 @@ textarea:focus {
   font-size: 11px;
 }
 
+.chart-editor input.chart-editor-range.picking {
+  border-color: var(--accent);
+}
+
 .chart-editor-error {
   color: var(--danger);
   font-size: 10px;

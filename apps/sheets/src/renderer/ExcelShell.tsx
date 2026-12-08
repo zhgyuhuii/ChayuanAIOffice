@@ -1476,11 +1476,6 @@ export function ExcelShell({
                 pageLayoutView={pageLayoutView}
                 showRuler={showRuler}
                 zoomPercent={zoomPercent}
-                pageLayoutResult={pageLayoutResult}
-                pageLayoutActiveCell={pageLayoutActiveCell}
-                onGetGridCanvas={onGetGridCanvas}
-                onPageLayoutSelectCell={onPageLayoutSelectCell}
-                onPageLayoutOpenCell={onPageLayoutOpenCell}
                 copilotOpen={isCopilotOpen}
                 onToggleCopilot={() => setIsCopilotOpen((open) => !open)}
                 selectionFormat={selectionFormat}
@@ -8397,76 +8392,6 @@ function NumberFormatSelect({
 /// the user is not typing in it.
 const ZOOM_PRESETS = [400, 200, 150, 125, 100, 75, 50, 25] as const
 
-function ZoomBox({
-  percent,
-  label,
-  onCommit,
-}: {
-  readonly percent: number
-  readonly label: string
-  readonly onCommit: (percent: number) => void
-}): React.JSX.Element {
-  // what the user is typing; null shows the sheet's zoom. Kept in a ref as
-  // well: Enter and Escape blur the box, and the blur must see their outcome
-  // rather than the render's stale copy
-  const [draft, setDraftState] = useState<string | null>(null)
-  const draftRef = useRef<string | null>(null)
-  const setDraft = (value: string | null): void => {
-    draftRef.current = value
-    setDraftState(value)
-  }
-  const commit = (): void => {
-    const text = draftRef.current
-    setDraft(null)
-    if (text === null) return
-    const value = Number(text.replace(/[%\s]/g, '').replace(',', '.'))
-    if (Number.isFinite(value) && value > 0) onCommit(clampZoomPercent(Math.round(value)))
-  }
-  return (
-    <label className="zoom-box">
-      <span>{label}</span>
-      <input
-        type="text"
-        inputMode="numeric"
-        list="sheets-zoom-presets"
-        aria-label={label}
-        value={draft ?? `${percent}%`}
-        onFocus={(event) => {
-          setDraft(String(percent))
-          event.currentTarget.select()
-        }}
-        onChange={(event) => {
-          setDraft(event.target.value)
-          // picking a preset from the list commits at once, as Excel's box does;
-          // typing the same text key by key waits for Enter
-          const inputType = (event.nativeEvent as InputEvent).inputType
-          if (
-            /^\d+%$/.test(event.target.value) &&
-            (inputType === undefined || inputType === 'insertReplacementText')
-          ) {
-            commit()
-          }
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            commit()
-            event.currentTarget.blur()
-          } else if (event.key === 'Escape') {
-            setDraft(null)
-            event.currentTarget.blur()
-          }
-        }}
-        onBlur={commit}
-      />
-      <datalist id="sheets-zoom-presets">
-        {ZOOM_PRESETS.map((preset) => (
-          <option key={preset} value={`${preset}%`} />
-        ))}
-      </datalist>
-    </label>
-  )
-}
 
 function RibbonGroup({
   label,

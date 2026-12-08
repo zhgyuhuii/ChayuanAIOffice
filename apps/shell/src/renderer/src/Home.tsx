@@ -54,6 +54,7 @@ import {
   relayStopCommand,
   resolveRelayConfirm,
 } from './home-chat/relay-client'
+import { PersonIcon } from './PersonIcon'
 
 import type { IntegrationsApi } from '../../shared/integrations-api'
 import type { McpClientApi } from '../../shared/mcp-client-api'
@@ -599,6 +600,7 @@ function AccountEntry({
           loginWaiting={waiting}
           loginUrl={authUrl}
           urlCopied={urlCopied}
+          loginErrorText={errorText}
           onOpenLoginUrl={openLoginUrl}
           onCopyLoginUrl={copyLoginUrl}
           onClose={() => onSettingsOpenChange(false)}
@@ -708,8 +710,10 @@ function AccountEntry({
             </svg>
           ) : wx.loggedIn && wx.avatarDataUrl ? (
             <img className="account-avatar-img" src={wx.avatarDataUrl} alt="" />
-          ) : (
+          ) : loggedIn ? (
             initial
+          ) : (
+            <PersonIcon className="account-avatar-person" />
           )}
             {skillUpdate && (
               <span className="account-badge" role="img" aria-label={t('intgUpdateDue')} />

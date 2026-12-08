@@ -6,8 +6,8 @@ import type { PrinterOption } from '@chaoffice/electron-utils/printer-options'
 import type { PrintLayout } from './print-layout'
 export type { PrintDuplex, PrintJobOptions, PrinterInfo }
 export type { PrinterOption }
-export type { PaperSize } from '@genoffice/electron-utils/paper-sizes'
-import type { PaperSize } from '@genoffice/electron-utils/paper-sizes'
+export type { PaperSize } from '@chaoffice/electron-utils/paper-sizes'
+import type { PaperSize } from '@chaoffice/electron-utils/paper-sizes'
 
 /** largest slice readFileChunk hands over IPC; the renderer loops over them */
 export const PDF_READ_CHUNK_BYTES = 8 * 1024 * 1024

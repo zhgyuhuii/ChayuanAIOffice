@@ -274,6 +274,10 @@ export interface CodexModelCatalog {
 }
 
 export interface AiProviderMeta {
+  /** LOCAL: 该厂商标识的已知模型 id 清单（上游快照携带；本地 V2 目录为准） */
+  models?: string[]
+  /** LOCAL: 上游快照携带的默认模型 id（本地 V2 选择为准） */
+  defaultModel?: string
   id: AiProviderId
   label: string
   keyPlaceholder: string

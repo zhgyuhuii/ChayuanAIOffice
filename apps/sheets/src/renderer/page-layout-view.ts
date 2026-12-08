@@ -4,7 +4,7 @@
 /// plain arithmetic the view needs on top: where each page sits and what the
 /// rulers along it read.
 
-import type { MeasurementUnit } from '@genoffice/ui/measurement'
+import type { MeasurementUnit } from '@chaoffice/ui/measurement'
 
 import type { PrintPage } from './print-paginate'
 
