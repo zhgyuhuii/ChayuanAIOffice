@@ -306,6 +306,7 @@ import type { SeqRenumber } from './field-results'
 import { TableFormulaExtension } from './table-formula'
 import { MergePreviewExtension } from './merge-preview'
 import { FormattingMarksExtension } from './formatting-marks'
+import { TableBorderPainterExtension } from './table-border-painter'
 import { AiQueueAnchorsExtension } from './ai-queue-anchors'
 import { CheckboxToggleExtension } from './checkbox-toggle'
 import { DoubleClickWordExtension } from './dblclick-word'
@@ -9016,6 +9017,7 @@ const declaredExtensions = [
   AiQueueAnchorsExtension,
   CheckboxToggleExtension,
   DoubleClickWordExtension,
+  TableBorderPainterExtension,
   SpellIgnoreOnceExtension,
   SpellMarksExtension,
   OutlineViewExtension,
