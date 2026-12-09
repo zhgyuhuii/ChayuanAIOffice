@@ -12,6 +12,7 @@ import type {
   EditTableStyleOp,
   GetLayoutsResult,
   GradientFillSpec,
+  SchemeFillSpec,
   InsertKind,
   SetTransitionOp,
   TransitionInfo,
@@ -28,7 +29,7 @@ import type {
 import type { InkTool } from '../ink'
 import type { EraserKind } from '../ink-erase'
 import type { InkPreset } from '../ink-presets'
-import type { WordArtPreset } from '@chaoffice/ui'
+import type { ThemeColorPick, WordArtPreset } from '@chaoffice/ui'
 import type { EffectPaneSection } from '../effect-presets'
 import type { ChartPresetDef, IconDef, SmartArtDef } from '../insert-presets'
 import type { ZoomMode } from '../zoom-actions'
@@ -472,7 +473,7 @@ export interface Props {
   /** Format painter button double click (enters continuous mode) */
   onFormatBrushDoubleClick: () => void
   /** Editing: selection font color (execCommand) */
-  onTextColor: (hex: string) => void
+  onTextColor: (hex: string, theme?: ThemeColorPick) => void
   /** Font group display: font/size of the current selection (editing) or aggregated from selected elements' text (null with no document) */
   curFontFamily: string | null
   curFontSizePt: number | null
@@ -496,7 +497,7 @@ export interface Props {
   /** B/I/U element-level toggle (when selected but not editing) */
   onTextToggle: (kind: 'bold' | 'italic' | 'underline') => void
   /** Element-level font color (selected but not editing; editing goes through onTextColor) */
-  onElementTextColor: (hex: string) => void
+  onElementTextColor: (hex: string, theme?: ThemeColorPick) => void
   /** Open the find/replace panel (⌘F) */
   onFindReplace: () => void
   /** Animation "by paragraph" toggle (entrance effects split into one per paragraph) */
@@ -878,7 +879,7 @@ export interface Props {
   /** Shape style preset: fill + outline applied together (dash absent = solid) */
   onShapeStyle?: (style: ShapeStylePreset) => void
   /** Shape fill: color ('none' clears the fill) or gradient */
-  onShapeFill?: (fill: string | GradientFillSpec) => void
+  onShapeFill?: (fill: string | GradientFillSpec | SchemeFillSpec) => void
   /** Shape picture/texture fill: stretch or tile onto the selection; source = bundled
       texture preset bytes (base64), absent = system picker */
   onShapeFillImage?: (mode: 'stretch' | 'tile', source?: { base64: string; ext: string }) => void

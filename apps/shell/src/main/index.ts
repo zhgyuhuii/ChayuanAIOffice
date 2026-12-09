@@ -161,6 +161,8 @@ import type { Analytics, AnalyticsKeys } from './analytics'
 // LOCAL(purchase): offline purchase / license scheduler + IPC (B-zone module)
 import { openPurchasePage, purchaseSnapshot, registerPurchaseIpc, startPurchaseScheduler } from './purchase'
 import type { PurchaseSnapshot } from '../shared/purchase-api'
+import { resolveGskAppId } from './gsk-app-id'
+import { setGskAppId } from '@chaoffice/ai-provider'
 import {
   LAST_RUN_VERSION_KEY,
   STAR_PROMPT_KEY,
@@ -9867,6 +9869,13 @@ app.whenReady().then(async () => {
   // off the startup path: a symlink / registry write nobody is waiting for
   setTimeout(() => installCliLinkBestEffort(APP_SETTINGS_PATH()), 3000)
   initAnalytics()
+  setGskAppId(
+    resolveGskAppId(
+      app.isPackaged,
+      () => JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')),
+      process.env,
+    ),
+  )
   analytics.track('app_launch')
   // LOCAL(purchase): stamp firstRunAt, register activation IPC, and run the
   // free-period scheduler (once-per-day page + 30-min gentle toast). Events

@@ -4,7 +4,7 @@
  * The handler reads the latest App state through ActionCtx, so App attaches it
  * once with an empty dependency list.
  */
-import { isCommandKey } from '@genoffice/ui/command-key'
+import { isCommandKey } from '@chaoffice/ui/command-key'
 import { nextTabStop, tabStops } from './tab-walk'
 import { cellAt, stepRange, type RangeStep } from './table-range'
 import { deleteSelectedVertex } from './edit-points-actions'

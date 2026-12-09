@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { SearchQuery } from '@codemirror/search'
 import { EditorState, Text } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
-import type { FindOptions } from '@genoffice/ui'
+import type { FindOptions } from '@chaoffice/ui'
 import { collectMatches, findHighlight, type FindRange } from '../src/renderer/source/cm-find'
 import { cmFindTarget } from '../src/renderer/source/find-target'
 

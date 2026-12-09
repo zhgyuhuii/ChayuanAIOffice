@@ -1,4 +1,4 @@
-import { builtInTableStyleInfos, type StyleInfo, type ThemeColors } from '@genoffice/docx-engine'
+import { builtInTableStyleInfos, type StyleInfo, type ThemeColors } from '@chaoffice/docx-engine'
 
 /** Word's built-in table styles read once per theme (the gallery previews and the apply command share it) */
 let cached: { theme: ThemeColors | null; infos: Promise<Map<string, StyleInfo>> } | null = null

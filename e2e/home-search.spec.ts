@@ -101,6 +101,18 @@ test.describe('home file search', () => {
       await expect(page.locator('.search-results')).toHaveCount(0)
       await expect(page.locator('.file-tree-pane .folder-panel')).toBeVisible()
 
+      // Escape clears; ⌘F / Ctrl+F focuses
+      await box.press('Escape')
+      await expect(box).toHaveValue('')
+      await expect(page.locator('.search-results')).toHaveCount(0)
+      // the result count leaves with the search
+      await expect(page.locator('.recents-heading')).toHaveCount(0)
+      // blur directly: a click at the page centre can land on a filter pill
+      await box.evaluate((el) => (el as HTMLElement).blur())
+      await expect(box).not.toBeFocused()
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+f' : 'Control+f')
+      await expect(box).toBeFocused()
+
       // opening a result switches to an editor tab
       await box.fill('meeting')
       await expect(rows).toHaveCount(1)
