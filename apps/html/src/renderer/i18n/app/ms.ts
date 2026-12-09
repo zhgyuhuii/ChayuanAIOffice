@@ -175,5 +175,7 @@ export const ms = {
   presentInTab: 'Dalam tab ini',
   presentFullscreen: 'Skrin penuh',
   presentNewTab: 'Tab baharu',
-  ribbonPin: '固定功能区'
+  ribbonPin: '固定功能区',
+  base64Badge: '[data Base64 · {size}]',
+  base64Tooltip: 'Data Base64 (~{size})',
 }

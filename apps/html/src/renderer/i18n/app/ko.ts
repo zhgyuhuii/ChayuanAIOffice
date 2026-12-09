@@ -175,5 +175,7 @@ export const ko = {
   presentInTab: '현재 탭에서',
   presentFullscreen: '전체 화면',
   presentNewTab: '새 탭',
-  ribbonPin: '固定功能区'
+  ribbonPin: '固定功能区',
+  base64Badge: '[Base64 데이터 · {size}]',
+  base64Tooltip: 'Base64 데이터 (약 {size})',
 }

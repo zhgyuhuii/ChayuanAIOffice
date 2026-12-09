@@ -178,4 +178,6 @@ export const hu = {
   presentFullscreen: 'Teljes képernyő',
   presentNewTab: 'Új lap',
   ribbonPin: '固定功能区',
+  base64Badge: '[Base64 adat · {size}]',
+  base64Tooltip: 'Base64 adat (kb. {size})',
 } satisfies Record<keyof typeof zh, string>

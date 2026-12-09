@@ -178,5 +178,7 @@ export const pt = {
   presentInTab: 'Nesta guia',
   presentFullscreen: 'Tela cheia',
   presentNewTab: 'Nova guia',
-  ribbonPin: '固定功能区'
+  ribbonPin: '固定功能区',
+  base64Badge: '[dados Base64 · {size}]',
+  base64Tooltip: 'Dados Base64 (aprox. {size})',
 }

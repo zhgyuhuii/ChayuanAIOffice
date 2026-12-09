@@ -179,5 +179,7 @@ export const de = {
   presentInTab: 'In diesem Tab',
   presentFullscreen: 'Vollbild',
   presentNewTab: 'Neuer Tab',
-  ribbonPin: '固定功能区'
+  ribbonPin: '固定功能区',
+  base64Badge: '[Base64-Daten · {size}]',
+  base64Tooltip: 'Base64-Daten (ca. {size})',
 }

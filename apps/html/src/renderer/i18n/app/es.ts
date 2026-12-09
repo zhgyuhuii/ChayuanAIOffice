@@ -178,5 +178,7 @@ export const es = {
   presentInTab: 'En esta pestaña',
   presentFullscreen: 'Pantalla completa',
   presentNewTab: 'Nueva pestaña',
-  ribbonPin: '固定功能区'
+  ribbonPin: '固定功能区',
+  base64Badge: '[datos Base64 · {size}]',
+  base64Tooltip: 'Datos Base64 (aprox. {size})',
 }

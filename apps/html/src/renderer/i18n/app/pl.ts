@@ -175,5 +175,7 @@ export const pl = {
   presentInTab: 'W tej karcie',
   presentFullscreen: 'Pełny ekran',
   presentNewTab: 'Nowa karta',
-  ribbonPin: '固定功能区'
+  ribbonPin: '固定功能区',
+  base64Badge: '[dane Base64 · {size}]',
+  base64Tooltip: 'Dane Base64 (ok. {size})',
 }

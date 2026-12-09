@@ -178,4 +178,6 @@ export const vi = {
   presentFullscreen: 'Toàn màn hình',
   presentNewTab: 'Thẻ mới',
   ribbonPin: '固定功能区',
+  base64Badge: '[dữ liệu Base64 · {size}]',
+  base64Tooltip: 'Dữ liệu Base64 (khoảng {size})',
 }

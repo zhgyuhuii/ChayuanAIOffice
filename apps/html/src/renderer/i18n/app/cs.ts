@@ -175,5 +175,7 @@ export const cs = {
   replace: 'Nahradit',
   replaceAll: 'Nahradit vše',
   findTip: 'Najít a nahradit (⌘F)',
-  ribbonPin: '固定功能区'
+  ribbonPin: '固定功能区',
+  base64Badge: '[Base64 data · {size}]',
+  base64Tooltip: 'Data Base64 (cca {size})',
 }

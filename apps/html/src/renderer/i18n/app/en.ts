@@ -176,5 +176,7 @@ export const en = {
   presentInTab: 'In this tab',
   presentFullscreen: 'Fullscreen',
   presentNewTab: 'New tab',
-  ribbonPin: '固定功能区'
+  ribbonPin: '固定功能区',
+  base64Badge: '[base64 · {size}]',
+  base64Tooltip: 'Base64 payload (~{size})',
 }

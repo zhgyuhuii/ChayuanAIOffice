@@ -173,5 +173,7 @@ export const zhTW = {
   presentInTab: '在目前分頁',
   presentFullscreen: '全螢幕',
   presentNewTab: '新分頁',
-  ribbonPin: '固定功能区'
+  ribbonPin: '固定功能区',
+  base64Badge: '[Base64 資料 · {size}]',
+  base64Tooltip: 'Base64 資料（約 {size}）',
 }
