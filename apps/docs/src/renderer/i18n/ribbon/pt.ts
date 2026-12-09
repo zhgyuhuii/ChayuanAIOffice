@@ -1856,6 +1856,7 @@ export const pt = {
   ribbonAsianSelect: 'Selecione primeiro o texto (dentro de um parágrafo)',
   ribbonPgBase: 'Texto base',
   ribbonPgRuby: 'Texto fonético',
+  ribbonPgAutoReading: 'Leitura padrão',
   ribbonPgDistance: 'Distância do texto fonético',
   ribbonEqOptTitle: 'Opções de equação',
   ribbonEqOptFont: 'Fonte padrão para áreas matemáticas:',
