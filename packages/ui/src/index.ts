@@ -270,3 +270,4 @@ export {
   useEditorSidePane,
 } from './editor-side-pane/EditorFilesPane'
 export { FileTypeIcon } from './zcode-icons'
+export { IS_MAC_PLATFORM, isCommandKey } from './command-key'

@@ -29,7 +29,7 @@ import type {
   ProjectSummaryEntry,
   RecentEntry,
 } from '../../shared/home-api'
-import { useDismissablePopover, USER_LOGIN_READY } from '@chaoffice/ui'
+import { useDismissablePopover, USER_LOGIN_READY, isCommandKey } from '@chaoffice/ui'
 import { fileCountKey,  chatCountKey } from './counts'
 import { MonoFileIcon } from './file-icons'
 import { t, useI18n } from './locale'

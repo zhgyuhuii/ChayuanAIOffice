@@ -218,6 +218,7 @@ import {
   isMacStandaloneWindow,
   useRibbonCollapse,
   useAiSidebarEnabled,
+  isCommandKey,
 } from '@chaoffice/ui'
 import '@chaoffice/ui/dock.css'
 import { useI18n } from './i18n/locale'
@@ -7502,8 +7503,9 @@ export default function App() {
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT' ||
           target.isContentEditable)
-      if (!shouldHandleDocumentUndo(e.target, e.key, e.metaKey || e.ctrlKey)) return
-      if (e.metaKey || e.ctrlKey) {
+      // ⌘ on the Mac, Ctrl elsewhere: ⌃F in a form field stays the Mac's forward-character key
+      if (!shouldHandleDocumentUndo(e.target, e.key, isCommandKey(e))) return
+      if (isCommandKey(e)) {
         const k = e.key.toLowerCase()
         if (ribbonTab === 'formDesign' && !formDesignPreview && !inEditable) {
           if (k === 'c' && selectedFormFieldIds.length > 0) {

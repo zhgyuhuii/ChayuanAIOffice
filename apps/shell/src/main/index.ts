@@ -5156,26 +5156,6 @@ function installTabKeys(): void {
   })
 }
 
-function installUiScale(): void {
-  currentUiScale = readUiScale(APP_SETTINGS_PATH())
-  app.on('web-contents-created', (_event, contents) => {
-    contents.on('did-finish-load', () => applyUiScaleTo(contents, currentUiScale))
-  })
-  applyUiScaleToAll(currentUiScale)
-  // A scale change moves the tab strip, so the editor views below it have to
-  // move too — and the Windows/Linux caption band is sized from it.
-  onUiScaleChanged((scale) => {
-    currentUiScale = scale
-    tabManager?.layout()
-    refreshTitleBarOverlay()
-  })
-}
-
-function refreshTitleBarOverlay(): void {
-  if (process.platform === 'darwin' || !shellWindow || shellWindow.isDestroyed()) return
-  shellWindow.setTitleBarOverlay(tabStripOverlay(nativeTheme.shouldUseDarkColors, currentUiScale))
-}
-
 function createShellWindow(): void {
   // Last session's geometry, when a display can still show it (issue #2049).
   // A saved position on an unplugged monitor falls back to the default

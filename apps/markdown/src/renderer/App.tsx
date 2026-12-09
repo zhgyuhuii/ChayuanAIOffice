@@ -11,6 +11,8 @@ import {
   aiPanelInitiallyOpen,
   useAutoSavePref,
   useAiSidebarEnabled,
+  IS_MAC_PLATFORM,
+  isCommandKey,
 } from '@chaoffice/ui'
 import {
   pollUntilReady,
@@ -1089,8 +1091,11 @@ export default function App() {
         formatSource()
         return
       }
-      if (!(event.metaKey || event.ctrlKey) || event.altKey) return
       const key = event.key.toLowerCase()
+      // ⌘ on the Mac, Ctrl elsewhere; on the Mac, Word's ⌃H Replace is the one
+      // Control chord (⌘H is the system Hide role)
+      const macReplace = IS_MAC_PLATFORM && event.ctrlKey && !event.metaKey && key === 'h'
+      if (event.altKey || !(isCommandKey(event) || macReplace)) return
       if (key === 's') {
         event.preventDefault()
         void doSave(event.shiftKey ? 'saveAs' : 'save')
