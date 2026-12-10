@@ -501,11 +501,12 @@ describe('animation 效果选项 variants', () => {
       },
     ])
     expect(blinds).toContain('filter="blinds(vertical)"')
+    // R49 adapted: 变体名随上游 OPTION_SPECS 词汇（leftUp；filter 实参仍是 upLeft）
     const strips = buildTimingXml([
       {
         spid: 4,
         effect: 'strips',
-        variant: 'upLeft',
+        variant: 'leftUp',
         trigger: 'onClick',
         durationMs: 500,
         delayMs: 0,

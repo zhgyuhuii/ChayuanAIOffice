@@ -1052,10 +1052,11 @@ function effectParXml(gen: IdGen, p: Placed): string {
   const def = animPresetOf(p.a.effect, p.a.variant)
   if (def) return presetParXml(gen, p, def)
   const preset = PRESET[p.a.effect as HandEffectKind]
-  // 效果选项变体覆盖默认 presetSubtype (animation-pane label metadata)
-  const sub = p.a.direction
-    ? presetSubtypeOf(p.a)
-    : animVariantSubtype(p.a.effect, p.a.variant) || preset.sub
+  // R49 适配：variant 的 presetSubtype 编码随上游 #3132 的 variant 表走
+  // （animVariantSubtype 的本地 sub 表与上游读取端 variantOfPar 不再一致，
+  // 读回会被误判为外来字节走 verbatim）；direction 语义上游已含在
+  // presetSubtypeOf 内。
+  const sub = presetSubtypeOf(p.a)
   // 播完快退 (WPS 动画属性·播完动画后快退): after the effect, hide the shape
   // again (cond delay = duration; PowerPoint encodes 播完后快退 the same way)
   const rewindXml = p.a.rewind
@@ -1074,15 +1075,15 @@ function effectParXml(gen: IdGen, p: Placed): string {
 
 /** The effect node of a PowerPoint preset, attribute for attribute as PowerPoint writes it. */
 function presetParXml(gen: IdGen, p: Placed, def: AnimPresetDef): string {
-  // 效果选项变体覆盖默认 presetSubtype (animation-pane label metadata)
-  const sub = p.a.direction
-    ? presetSubtypeOf(p.a)
-    : animVariantSubtype(p.a.effect, p.a.variant) || def.sub
+  // R49 适配：上游 #3132 起变体 subtype 编码在 variant def 本体（animVariantOf 的
+  // OPTION_SPECS 派生），写入端用 animVariantSubtype 的本地 sub 表会让读取端
+  // variantOfPar/presetKindOfPar 认不出 → 误判外来字节走 verbatim。本地独有变体
+  // （不在上游 OPTION_SPECS）经 tablePreset 落 base sub，读回由 filter echo 恢复。
   const attrs = [
     `id="${gen.next()}"`,
     `presetID="${def.id}"`,
     `presetClass="${def.cls}"`,
-    `presetSubtype="${sub}"`,
+    `presetSubtype="${def.sub}"`,
     def.head,
     def.iter && !unbuilt(p.a) ? `grpId="${p.grpId}"` : '',
     `nodeType="${NODE_TYPE[p.a.trigger]}"`,
@@ -1804,11 +1805,19 @@ function readEffectsIn(timing: string, seq: { start: number; end: number }): Sli
       effect !== 'motionPath' &&
       parStart >= 0 &&
       parClose >= 0 &&
-      !/\bgrpId="/.test(attrs)
+      !/\bgrpId="/.test(attrs) &&
+      // R49 适配：上游 #3132 起 unbuilt 效果写出自带无 grpId 的 par，单看 grpId
+      // 会把本引擎写的普通预设误判为外来字节。回写比对（writtenHere）才是
+      // 「本引擎写出的」的真判据；真正的外来同名 par 比对必然不等，仍走 verbatim。
+      !writtenHere(timing.slice(parStart, parClose + '</p:par>'.length), {
+        spid,
+        effect,
+        durationMs,
+        paragraph,
+      })
     ) {
-      // 本地建模的 hand effect 在本地写入时总是带 grpId;文件里没有 grpId 的
-      // 同名 par 不是本引擎写出的(如 PowerPoint/WPS 省略了构建组的变体)——
-      // 与上游 preset kind 同一语义:按名字认领,原字节 verbatim 保留。
+      // 本地建模的 hand effect 在本地写入时总是带 grpId;文件里既无 grpId 又比不
+      // 出是本引擎字节的同名 par 不是本引擎写出的——按名字认领,原字节 verbatim 保留。
       modeled = false
     }
 
