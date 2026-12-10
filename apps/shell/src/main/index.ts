@@ -6088,6 +6088,14 @@ function routeDocumentPath(
     }
     return true
   }
+  // 上游 #3104: AI WHITEBOARD
+  if (WHITEBOARD_RE.test(filePath)) {
+    recordRecentFile(filePath)
+    const existing = tabManager.findWhiteboardTabByPath(filePath)
+    if (existing) tabManager.activateTab(existing)
+    else tabManager.openWhiteboardTab(filePath)
+    return true
+  }
   return openSourceFallback(filePath, false)
 }
 

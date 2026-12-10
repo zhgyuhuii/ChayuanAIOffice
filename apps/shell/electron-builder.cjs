@@ -707,6 +707,7 @@ const FILE_ASSOCIATIONS = [
     role: 'Editor',
     icon: 'mind',
     mimeType: 'application/x-xmind',
+  },
   {
     ext: 'whiteboard',
     name: 'AI WHITEBOARD Document',

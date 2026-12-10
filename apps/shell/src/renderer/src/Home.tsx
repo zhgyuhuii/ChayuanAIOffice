@@ -29,7 +29,7 @@ import type {
   ProjectSummaryEntry,
   RecentEntry,
 } from '../../shared/home-api'
-import { useDismissablePopover, USER_LOGIN_READY, isCommandKey } from '@chaoffice/ui'
+import { useDismissablePopover, USER_LOGIN_READY } from '@chaoffice/ui'
 import { fileCountKey,  chatCountKey } from './counts'
 import { MonoFileIcon } from './file-icons'
 import { t, useI18n } from './locale'
@@ -1947,6 +1947,13 @@ export function Home() {
 
   const NEW_ITEMS = [
     { ext: 'docx', title: t('newDoc'), sub: '.docx', action: handleNewDoc },
+    { ext: 'xlsx', title: t('newSheet'), sub: '.xlsx', action: handleNewSheet },
+    { ext: 'pptx', title: t('newSlide'), sub: '.pptx', action: handleNewSlide },
+    { ext: 'md', title: t('newMarkdown'), sub: '.md', action: handleNewMarkdown },
+    { ext: 'html', title: t('newHtml'), sub: '.html', action: handleNewHtml },
+    // LOCAL(2026-12-03, main@3ac661d35): 导图行（chaMind，.xmind）
+    { ext: 'xmind', title: t('newChamind'), sub: '.xmind', action: handleNewChamind },
+    { ext: 'pdf', title: t('newPdf'), sub: '.pdf', action: handleNewPdf },
   ]
 
   // ── Sidebar quick actions: 「新建」collapsible group — 6 new-file rows +
