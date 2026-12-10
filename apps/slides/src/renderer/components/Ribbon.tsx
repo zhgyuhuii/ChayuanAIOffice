@@ -206,8 +206,6 @@ import {
   TRANSITION_KINDS,
   TRANSITION_LABEL,
   TRANSITION_VARIANT_LABEL,
-  animDirectionOf,
-  animDirectionsOf,
   galleryKindOf,
   transitionDurationMs,
   transitionVariantsOf,

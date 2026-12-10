@@ -10,7 +10,6 @@ import type {
   PictureRenderNode,
   TableRenderNode,
 } from '@chaoffice/pptx-render'
-import { animGalleryKind } from './animation-play'
 import type {
   AiSettingsV2,
   AnimEffectKind,
@@ -352,7 +351,6 @@ import { notesMathOf } from './notes-math'
 import { NotesText } from './components/NotesText'
 import type { NotesMath } from '../shared/notes-math'
 import { buildCtxItems } from './context-menu-items'
-import { viewablePicture } from './dblclick-action'
 import { isMac, nextSelection } from './platform-modifiers'
 import * as placeholderNav from './placeholder-nav'
 
@@ -5242,6 +5240,7 @@ export function App() {
                 setPath(p)
                 setDirty(false)
               }}
+              onPageDraft={setPageDraft}
               onSetSpeakerNotes={(i, text) =>
                 flushNotes()
                   .then(() => window.slidesApi.setNotes({ slideIndex: i, text }))
@@ -5424,9 +5423,11 @@ export function App() {
               selectedNode?.type === 'picture' && !!(selectedNode as PictureRenderNode).media
             }
             timingAnim={timingIdx >= 0 ? animations[timingIdx]! : null}
+            timingMixed={timingMixed}
             selectionAnimText={selectionAnimText}
             onAnimPathLocked={setAnimPathLocked}
             pathDrawing={pathDraw?.kind ?? null}
+            onDrawMotionPath={canDrawPath ? startPathDraw : undefined}
             onApplyAnimation={applyAnimation}
             onAnimVariant={applyAnimVariant}
             onAnimHoverPreview={hoverPreviewAnimation}
@@ -5590,8 +5591,8 @@ export function App() {
             }}
             contextPictureStroke={contextPictureStroke}
             onPictureStroke={afterActiveEdit(getActionCtx, (stroke) => {
-              // applies to every selected shape/picture; a selected group pierces one level
-              // down so its shape/picture members get the outline (PowerPoint semantics)
+              // applies to every selected shape/picture; a selected group passes it on to its
+              // shape/picture members, through the groups inside it (PowerPoint semantics)
               const jobs: Promise<unknown>[] = []
               for (const id of selectedIds) {
                 const n = findNodeCtx(id)?.node
@@ -5600,7 +5601,7 @@ export function App() {
                 if (n.type === 'picture' || isShapeNode(n) || isDiagramNode(n)) {
                   jobs.push(onStroke(id, stroke))
                 } else if (n.type === 'group') {
-                  for (const c of (n as GroupRenderNode).children) {
+                  for (const c of leafMembers(n)) {
                     if (c.type === 'picture' || isShapeNode(c))
                       jobs.push(
                         window.slidesApi
@@ -5608,7 +5609,7 @@ export function App() {
                             slideIndex: current,
                             sourceId: c.sourceId,
                             stroke,
-                            groupId: n.sourceId,
+                            groupId: groupIdOf(id) ?? id,
                           })
                           .then((r) => r && applySlide(current, r)),
                       )
@@ -6213,6 +6214,8 @@ export function App() {
                                 onAdjust={onAdjust}
                                 editPoints={editPointsTarget}
                                 onEditPoints={commitEditPoints}
+                                pathDraw={pathDraw}
+                                onPathDraw={endPathDraw}
                                 motionPath={canvasMotionPath}
                                 onMotionPath={reshapeAnimMotionPath}
                                 onEditPointsVertex={(vertex) =>
@@ -6408,6 +6411,22 @@ export function App() {
                                   height={slide.heightPx}
                                   onDone={() => setTransPreview(null)}
                                 />
+                              )}
+                              {transPreview?.morph && (
+                                <div className="ss-transition">
+                                  <MorphStage
+                                    key={transPreview.nonce}
+                                    from={transPreview.morph.from}
+                                    to={transPreview.morph.to}
+                                    fromKeys={transPreview.morph.fromKeys}
+                                    toKeys={transPreview.morph.toKeys}
+                                    images={images}
+                                    width={slide.widthPx}
+                                    durationMs={transPreview.morph.durationMs}
+                                    option={morphOption(transPreview.play.variant)}
+                                    onDone={() => setTransPreview(null)}
+                                  />
+                                </div>
                               )}
                               {animPreview > 0 && (
                                 <AnimPreviewOverlay
@@ -6865,6 +6884,7 @@ export function App() {
           onRecordDone={onRecordDone}
           setup={slideShow.setup}
           onExit={exitSlideShow}
+          onUsePresenterView={switchShowToPresenter}
         />
       )}
 

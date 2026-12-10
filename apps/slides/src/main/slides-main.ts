@@ -290,7 +290,7 @@ import {
   pictureNaturalSize,
   thumbSourceFits,
 } from './picture-frame'
-import { compressOps, compressPlan, compressTargets } from './picture-compress'
+import { compressOps } from './picture-compress'
 import { actionFilePath, opensAsProgram } from './action-file'
 import { refineComplexWidths, shapedMetricsReady } from './shaped-metrics'
 import { cfbKind, isCfbHeader } from './cfb-sniff'
@@ -6014,20 +6014,7 @@ export function registerSlidesIpc(): void {
   // <video>/<audio> fetch it directly); external links keep flowing through this
   // channel as-is, since our protocol cannot serve them.
   // Double-click playback: read the media bytes of an audio/video element (embedded converts to dataUrl, external links return as-is)
-  const AV_MIME: Record<string, string> = {
-    mp4: 'video/mp4',
-    m4v: 'video/mp4',
-    // Chromium refuses to even load video/quicktime, but demuxes QuickTime bytes
-    // fine through the ISO-BMFF path when served as video/mp4
-    mov: 'video/mp4',
-    webm: 'video/webm',
-    avi: 'video/x-msvideo',
-    mp3: 'audio/mpeg',
-    wav: 'audio/wav',
-    m4a: 'audio/mp4',
-    aac: 'audio/aac',
-    ogg: 'audio/ogg',
-  }
+
   const elementAtAnyDepth = (els: SlideElement[], id: string): SlideElement | undefined => {
     for (const el of els) {
       if (el.id === id) return el

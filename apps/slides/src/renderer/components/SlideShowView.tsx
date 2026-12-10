@@ -445,17 +445,6 @@ export function SlideShowView({
     exitRef.current()
   }
 
-  /** Use Presenter View picked in the linked presentation: both go on in Presenter View */
-  const linkedToPresenter = (
-    lastIndex: number,
-    _ink?: ShowInk,
-    _linked?: LinkedShow,
-    played?: ShowSeqState,
-  ) => {
-    // a presentation linked from a linked one closes: Presenter View takes over one level
-    if (!nested) resumeRef.current = linkedShow.handOver(lastIndex, played)
-    usePresenterRef.current()
-  }
 
   // System full screen: requested on entering the show; exiting/user leaving full screen ends the show.
   // Entry is detected from the fullscreenchange event, not the requestFullscreen promise: inside the
@@ -1163,6 +1152,7 @@ export function SlideShowView({
                     key={order[pos]!}
                     slide={recordMode || setup?.showNarration === false ? shownSlide! : slide}
                     hiddenIds={narrationIds}
+                    calledIds={mediaCallIds}
                     slideIndex={order[pos]!}
                     width={fitW}
                     commands={player.mediaCmds}
@@ -1237,6 +1227,12 @@ export function SlideShowView({
             <div className="ss-counter">
               {pos + 1} / {order.length}
             </div>
+            {/* LOCAL WPS 倒计时 */}
+            {countdownLeft != null && (
+              <div className={`ss-countdown${countdownLeft === 0 ? ' done' : ''}`} aria-live="off">
+                ⏳ {formatClock(countdownLeft)}
+              </div>
+            )}
             {blank !== 'none' && <div className={blank === 'black' ? 'ss-black' : 'ss-white'} />}
           </>
         )}

@@ -42,7 +42,6 @@ import {
   type DeckImageAsset,
   type DeckProgressEvent,
 } from './slides-skill'
-import { resolveSpecAssets } from './spec-asset-resolve'
 import {
   imagePickRequest,
   outlineRequest,
@@ -138,7 +137,6 @@ import {
   type AiProtocol,
 } from '@chaoffice/ai-provider/browser'
 import { slidesModelBridge } from './model-bridge'
-import { hydrateSpecSvg } from './spec-svg-hydrate'
 // LOCAL(2026-11-19, r43): 附件卡图标改用共享单字形瓦片（@chaoffice/ui
 // file-tiles 家族），九枚旧横幅 PNG 退役
 import { AttachmentCardIcon as SharedAttachmentCardIcon, fileImageIcon } from '@chaoffice/ui'
