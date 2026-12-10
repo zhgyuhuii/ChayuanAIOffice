@@ -7,6 +7,7 @@ const DOCX_RE = /\.(docx|doc|dot|odt|ott|hwpx|hwp)$/i
 const XLSX_RE = /\.(xlsx|xlsm|xls|csv|tsv|ods|ots)$/i
 const PPTX_RE = /\.(pptx|ppt|odp|otp)$/i
 const PDF_RE = /\.pdf$/i
+export const WHITEBOARD_RE = /\.whiteboard$/i
 const HTML_RE = /\.html?$/i
 // LOCAL(2026-12-03, main@3ac661d35): chaMind 第七编辑器 路由 .xmind
 const MIND_RE = /\.xmind$/i
@@ -92,6 +93,8 @@ export function appForPath(path: string): DocumentTabKind {
   if (PDF_RE.test(path)) return 'pdf'
   if (TEXT_RE.test(path)) return 'markdown'
   if (HTML_RE.test(path)) return 'html'
+  // 上游 #3104: AI WHITEBOARD
+  if (WHITEBOARD_RE.test(path)) return 'whiteboard'
   // LOCAL(2026-12-03, main@3ac661d35): chaMind 第七编辑器
   if (MIND_RE.test(path)) return 'chamind'
   // everything else — .java, .py, .log, files with no extension at all — is a

@@ -192,6 +192,16 @@ vi.mock('../../chamind/src/main/chamind-main', () => ({
   chamindIsDirty: (...args: unknown[]) => chamindIsDirty(...(args as [])),
 }))
 
+const createWhiteboardView = vi.fn(() => makeFakeView())
+const whiteboardIsDirty = vi.fn(() => false)
+const requestWhiteboardClose = vi.fn(() => Promise.resolve(true))
+
+vi.mock('../../whiteboard/src/main/whiteboard-main', () => ({
+  createWhiteboardView: (...args: unknown[]) => createWhiteboardView(...(args as [])),
+  whiteboardIsDirty: (...args: unknown[]) => whiteboardIsDirty(...(args as [])),
+  requestWhiteboardClose: (...args: unknown[]) => requestWhiteboardClose(...(args as [])),
+}))
+
 import { TabManager } from '../src/main/tab-manager'
 import type { TabKind } from '../src/shared/tabs-api'
 
@@ -1035,6 +1045,15 @@ describe('file path bookkeeping', () => {
       open: () => {
         manager.openChamindTab('/tmp/one.xmind')
         return lastCreatedView(createChamindView)
+      },
+    },
+    {
+      kind: 'whiteboard',
+      file: '/tmp/one.whiteboard',
+      renamed: '/tmp/two.whiteboard',
+      open: () => {
+        manager.openWhiteboardTab('/tmp/one.whiteboard')
+        return lastCreatedView(createWhiteboardView)
       },
     },
   ]

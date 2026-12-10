@@ -1,4 +1,6 @@
 import './dev-identity'
+// 上游 #3104: AI WHITEBOARD
+import { WHITEBOARD_NAME } from '../../../whiteboard/src/shared/name'
 import { execSync } from 'node:child_process'
 import { startSiteSync } from './site-sync'
 import { randomUUID } from 'node:crypto'
@@ -62,6 +64,12 @@ import menuPdfIcon1x from './assets/menu-pdf.png?asset'
 import menuPdfIcon2x from './assets/menu-pdf@2x.png?asset'
 import menuMdIcon1x from './assets/menu-md.png?asset'
 import menuMdIcon2x from './assets/menu-md@2x.png?asset'
+import {
+  configureWhiteboard,
+  registerWhiteboardIpc,
+  requestWhiteboardSave,
+  whiteboardFileRenamed,
+} from '../../../whiteboard/src/main/whiteboard-main'
 import menuHtmlIcon1x from './assets/menu-html.png?asset'
 import menuHtmlIcon2x from './assets/menu-html@2x.png?asset'
 import menuHomeIcon1x from './assets/menu-home.png?asset'
@@ -430,6 +438,7 @@ import {
   DOCX_RE,
   HTML_RE,
   MIND_RE,
+  WHITEBOARD_RE,
   PDF_RE,
   PPTX_RE,
   SOURCE_TEXT_EXTENSIONS,
@@ -645,6 +654,9 @@ function bundledCliRunner(): ReturnType<typeof createCliRunner> {
 const MARKDOWN_OUT = app.isPackaged
   ? join(process.resourcesPath, 'modules', 'markdown')
   : join(APPS_ROOT, 'markdown', 'out')
+const WHITEBOARD_OUT = app.isPackaged
+  ? join(process.resourcesPath, 'modules', 'whiteboard')
+  : join(APPS_ROOT, 'whiteboard', 'out')
 const HTML_OUT = app.isPackaged
   ? join(process.resourcesPath, 'modules', 'html')
   : join(APPS_ROOT, 'html', 'out')
@@ -4853,6 +4865,7 @@ function afterFileMoved(oldPath: string, newPath: string): void {
     else if (t.kind === 'docs') docsFileRenamed(t.webContents, oldPath, newPath)
     else if (t.kind === 'sheets') sheetsFileRenamed(t.webContents, oldPath, newPath)
     else if (t.kind === 'markdown') markdownFileRenamed(t.webContents, oldPath, newPath)
+    else if (t.kind === 'whiteboard') whiteboardFileRenamed(t.webContents, newPath)
     else if (t.kind === 'html') htmlFileRenamed(t.webContents, oldPath, newPath)
     // LOCAL(2026-12-03, main@3ac661d35): chaMind 重命名跟随
     else if (t.kind === 'chamind') chamindFileRenamed(t.webContents, oldPath, newPath)
@@ -5239,19 +5252,21 @@ function createShellWindow(): void {
     // no extension: these tabs have no file on disk yet; the title becomes the
     // real filename (the localized untitled default + .docx etc.) once the first save lands
     (kind) =>
-      kind === 'help'
-        ? tm('menuUserGuide')
-        : kind === 'docs'
-          ? tm('untitledDoc')
-          : kind === 'slides'
-            ? tm('untitledDeck')
-            : kind === 'markdown'
-              ? tm('untitledMarkdown')
-              : kind === 'html'
-                ? tm('untitledHtml')
-                : kind === 'chamind'
-                  ? tm('untitledMindMap')
-                  : tm('untitledSheet'),
+      kind === 'whiteboard'
+        ? WHITEBOARD_NAME
+        : kind === 'help'
+          ? tm('menuUserGuide')
+          : kind === 'docs'
+            ? tm('untitledDoc')
+            : kind === 'slides'
+              ? tm('untitledDeck')
+              : kind === 'markdown'
+                ? tm('untitledMarkdown')
+                : kind === 'html'
+                  ? tm('untitledHtml')
+                  : kind === 'chamind'
+                    ? tm('untitledMindMap')
+                    : tm('untitledSheet'),
     // the tab strip is interface chrome, so its height follows the scale
     () => currentUiScale,
   )
@@ -5642,6 +5657,10 @@ function applyMenuFor(kind: TabKind): void {
     // LOCAL(2026-12-03, main@3ac661d35): chaMind 原生菜单
     case 'chamind':
       buildChamindMenu()
+      break
+    // 上游 #3104: whiteboard 复用 Home 菜单
+    case 'whiteboard':
+      buildHomeMenu(true)
       break
     default:
       buildHomeMenu()
@@ -6220,6 +6239,15 @@ function newMarkdownTab(): void {
   }
 }
 
+function newWhiteboardTab(opts?: NewFileOpts): void {
+  try {
+    rememberPendingDir('whiteboard', opts)
+    tabManager?.openWhiteboardTab(undefined, newFileDir('whiteboard'))
+  } catch (err) {
+    surfaceNewTabError(err)
+  }
+}
+
 function newHtmlTab(): void {
   try {
     bindPendingDir('html', tabManager?.openHtmlTab())
@@ -6717,6 +6745,7 @@ function registerHomeIpc(): void {
         { name: tm('filterPdf'), extensions: ['pdf'] },
         { name: tm('filterMarkdown'), extensions: ['md', 'markdown'] },
         { name: tm('filterHtml'), extensions: ['html', 'htm'] },
+        { name: WHITEBOARD_NAME, extensions: ['whiteboard'] },
       ],
       properties: ['openFile', 'multiSelections'],
     })
@@ -6825,6 +6854,10 @@ function registerHomeIpc(): void {
     rememberPendingDir('markdown', opts)
     newMarkdownTab()
   })
+
+  ipcMain.handle(HOME_CHANNELS.newWhiteboard, (_event, opts?: NewFileOpts) =>
+    newWhiteboardTab(opts),
+  )
 
   ipcMain.handle(HOME_CHANNELS.newHtml, (_event, opts?: NewFileOpts) => {
     rememberPendingDir('html', opts)
@@ -7684,6 +7717,7 @@ const TAB_MENU_ICON: Record<TabKind, keyof MenuIconSet> = {
   pdf: 'pdf',
   markdown: 'md',
   html: 'html',
+  whiteboard: 'home',
   help: 'home',
 }
 
@@ -8407,6 +8441,7 @@ function registerTabsIpc(): void {
         icon: menuIcons().html,
         click: () => newHtmlTab(),
       },
+      { label: WHITEBOARD_NAME, click: () => newWhiteboardTab() },
       {
         // LOCAL(2026-12-03, main@3ac661d35): 新建导图入口
         label: tm('menuNewChamind'),
@@ -8551,7 +8586,7 @@ async function refreshPurchaseMenu(): Promise<void> {
   if (lastAppliedMenuKind !== null) applyMenuFor(lastAppliedMenuKind)
 }
 
-function buildHomeMenu(): void {
+function buildHomeMenu(whiteboard = false): void {
   const labels = appMenuLabels(currentLang())
   // macOS only: the application menu is spelled out so it can carry a
   // Settings entry of our own (role:'appMenu' is a fixed template)
@@ -8577,6 +8612,7 @@ function buildHomeMenu(): void {
         { label: tm('menuNewSlide'), click: () => newSlideTab() },
         { label: tm('menuNewMarkdown'), click: () => newMarkdownTab() },
         { label: tm('menuNewHtml'), click: () => newHtmlTab() },
+        { label: WHITEBOARD_NAME, click: () => newWhiteboardTab() },
         { label: tm('menuNewChamind'), click: () => newChamindTab() },
         { label: tm('menuNewPdf'), click: () => void newPdfTab() },
         { type: 'separator' },
@@ -8586,6 +8622,30 @@ function buildHomeMenu(): void {
           click: () => void openFileViaDialog(),
         },
         { type: 'separator' },
+        ...(whiteboard
+          ? [
+              {
+                label: tm('menuSave'),
+                accelerator: 'CmdOrCtrl+S',
+                click: () => {
+                  const target = activeEditorTarget('whiteboard', () =>
+                    tabManager?.activeWhiteboardTab(),
+                  )
+                  if (target) requestWhiteboardSave(target.webContents)
+                },
+              },
+              {
+                label: tm('menuSaveAs'),
+                accelerator: 'CmdOrCtrl+Shift+S',
+                click: () => {
+                  const target = activeEditorTarget('whiteboard', () =>
+                    tabManager?.activeWhiteboardTab(),
+                  )
+                  if (target) requestWhiteboardSave(target.webContents, true)
+                },
+              },
+            ]
+          : []),
         { role: 'close', label: tm('menuClose') },
         { type: 'separator' },
         settingsMenuItem(labels),
@@ -9742,6 +9802,21 @@ if (process.env.REMOTE_DEBUG_PORT) {
 }
 
 app.whenReady().then(async () => {
+  configureWhiteboard({
+    preloadPath: join(WHITEBOARD_OUT, 'preload', 'index.js'),
+    rendererFile: join(WHITEBOARD_OUT, 'renderer', 'index.html'),
+    rendererUrl: process.env.WHITEBOARD_RENDERER_URL,
+    language: currentLang,
+    theme: currentTheme,
+    aiModelSettings: true,
+    defaultDir: defaultSaveDir,
+    saved: (wc, path) => {
+      tabManager?.setTabFileFor(wc.id, path)
+      detachedSetFileFor(wc.id, path)
+      recordRecentFile(path)
+    },
+  })
+  registerWhiteboardIpc()
   // the editors take the ceiling before anything can be opened: the headless
   // export opens documents too
   setDelimitedImportLimit(currentCsvImportLimitMb() * 1024 * 1024)

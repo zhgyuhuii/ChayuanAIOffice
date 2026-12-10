@@ -100,7 +100,7 @@ const PAGE_SIZE = 50
    sync with the main-process open-dialog filter (OPEN_DIALOG_EXTENSIONS). */
 // LOCAL(2026-12-03, main@3ac661d35): .xmind 加入打开过滤器（与主进程 OPEN_DIALOG_EXTENSIONS 同步）
 const OPEN_LOCAL_EXTENSIONS =
-  '.docx / .doc / .dot / .odt / .ott / .hwpx / .hwp / .xlsx / .xlsm / .xls / .csv / .tsv / .ods / .ots / .pptx / .ppt / .odp / .otp / .pdf / .md / .markdown / .txt / .json / .html / .xmind'
+  '.docx / .doc / .dot / .odt / .ott / .hwpx / .hwp / .xlsx / .xlsm / .xls / .csv / .tsv / .ods / .ots / .pptx / .ppt / .odp / .otp / .pdf / .md / .markdown / .txt / .json / .html / .xmind / .whiteboard'
 
 /**
  * Width of the viewport that fixed-position menus anchor to. The layout engine
@@ -1947,13 +1947,6 @@ export function Home() {
 
   const NEW_ITEMS = [
     { ext: 'docx', title: t('newDoc'), sub: '.docx', action: handleNewDoc },
-    { ext: 'xlsx', title: t('newSheet'), sub: '.xlsx', action: handleNewSheet },
-    { ext: 'pptx', title: t('newSlide'), sub: '.pptx', action: handleNewSlide },
-    { ext: 'md', title: t('newMarkdown'), sub: '.md', action: handleNewMarkdown },
-    { ext: 'html', title: t('newHtml'), sub: '.html', action: handleNewHtml },
-    // LOCAL(2026-12-03, main@3ac661d35): 导图行（chaMind，.xmind）
-    { ext: 'xmind', title: t('newChamind'), sub: '.xmind', action: handleNewChamind },
-    { ext: 'pdf', title: t('newPdf'), sub: '.pdf', action: handleNewPdf },
   ]
 
   // ── Sidebar quick actions: 「新建」collapsible group — 6 new-file rows +

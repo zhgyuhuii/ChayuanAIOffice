@@ -36,6 +36,8 @@ export const LAUNCHABLE_EXTS: readonly string[] = [
   'htm',
   // LOCAL(2026-12-03, main@3ac661d35): chaMind 第七编辑器（路由已有、关联此前漏声明）
   'xmind',
+  // R49 上游 #3104: AI WHITEBOARD 关联
+  'whiteboard',
   ...ASSOCIATED_TEXT_EXTENSIONS,
 ]
 

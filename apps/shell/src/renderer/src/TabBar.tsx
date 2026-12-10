@@ -3,6 +3,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactElement } f
 import type { TabsApi, TabSummary, WindowControlsApi } from '../../shared/tabs-api'
 import { TEAR_OFF_SLACK, insertionIndexForX, isBeyondBand } from '../../shared/tab-drag-geometry'
 import { notifyFilesChanged } from './file-events'
+import { FileBadge } from './file-badge'
 import { useI18n } from './locale'
 import { FILES_PANE_WIDTH, getHomeLayout, onHomeLayoutChange, setHomeLayout } from './home-layout'
 import tabIconDocx from '@chaoffice/ui/file-tiles/file-docx.svg'
@@ -193,6 +194,8 @@ const KIND_ICON: Record<TabSummary['kind'], ReactElement> = {
   html: <HtmlIcon />,
   // LOCAL(2026-12-03, main@3ac661d35): chaMind tab 图标
   chamind: <MindIcon />,
+  // 上游 #3104: whiteboard tab 图标（复用本地 FileBadge）
+  whiteboard: <FileBadge ext="whiteboard" size={18} />,
   help: <HelpIcon />,
 }
 

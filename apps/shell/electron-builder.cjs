@@ -363,6 +363,7 @@ function assertModuleTreesPresent() {
     '../markdown/out',
     '../html/out',
     '../chamind/out',
+    '../whiteboard/out',
     '../../packages/cli/dist/chaoffice.cjs',
     '../../packages/cli/dist/node_modules/jsdom',
   ]) {
@@ -706,6 +707,11 @@ const FILE_ASSOCIATIONS = [
     role: 'Editor',
     icon: 'mind',
     mimeType: 'application/x-xmind',
+  {
+    ext: 'whiteboard',
+    name: 'AI WHITEBOARD Document',
+    role: 'Editor',
+    mimeType: 'application/x-chaoffice-whiteboard',
   },
 ]
 
@@ -786,6 +792,7 @@ const config = {
       from: '../chamind/out',
       to: 'modules/chamind',
     },
+    { from: '../whiteboard/out', to: 'modules/whiteboard' },
     // PDF text editing engines: the bundled main resolves these under
     // Resources/wasm when node_modules is absent (apps/pdf/src/main/wasm-path.ts)
     {
