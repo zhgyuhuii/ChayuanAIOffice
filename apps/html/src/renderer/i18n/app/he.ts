@@ -174,5 +174,7 @@ export const he = {
   presentInTab: 'בכרטיסייה זו',
   presentFullscreen: 'מסך מלא',
   presentNewTab: 'כרטיסייה חדשה',
-  ribbonPin: '固定功能区'
+  ribbonPin: '固定功能区',
+  base64Badge: '[נתוני Base64 · {size}]',
+  base64Tooltip: 'נתוני Base64 (כ-{size})',
 }

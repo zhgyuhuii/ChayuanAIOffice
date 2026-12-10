@@ -23,25 +23,23 @@ import type { XMindRelationship, XMindSheet, XMindTopic } from '../types'
  */
 export const XMIND_PT_TO_PX = 1
 
-const ROLE_KEYS = [
-  'map',
-  'centralTopic',
-  'mainTopic',
-  'subTopic',
-  'floatingTopic',
-  'centralFloatingTopic',
-  'summaryTopic',
-  'calloutTopic',
-  'importantTopic',
-  'minorTopic',
-  'expiredTopic',
-  'boundary',
-  'summary',
-  'relationship',
-] as const
-
 /** 命名角色之外，官方主题还能带 `level3` … `levelN`（snowbrush 主题就有 level3）：对同层级及更深主题生效 */
-export type StandardRole = (typeof ROLE_KEYS)[number] | (string & {})
+export type StandardRole =
+  | 'map'
+  | 'centralTopic'
+  | 'mainTopic'
+  | 'subTopic'
+  | 'floatingTopic'
+  | 'centralFloatingTopic'
+  | 'summaryTopic'
+  | 'calloutTopic'
+  | 'importantTopic'
+  | 'minorTopic'
+  | 'expiredTopic'
+  | 'boundary'
+  | 'summary'
+  | 'relationship'
+  | (string & {})
 
 export interface StandardThemeSpec {
   /** map.properties['multi-line-colors']（空格分隔 hex）——一级分支彩虹色板 */
@@ -332,7 +330,6 @@ export interface StandardVisual {
 }
 
 const FALLBACK_FONT_STACK = "'PingFang SC', 'Microsoft YaHei', sans-serif"
-const FALLBACK_PALETTE = ['#F9423A', '#F6A04D', '#F3D321', '#00BC7B', '#486AFF', '#4D49BE']
 
 /**
  * 逐级视觉解算。`inline` 是主题自带的标准样式（styleId 引用的条目 + `style.properties`，官方级联里最具体的一层），

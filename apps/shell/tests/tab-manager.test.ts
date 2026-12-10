@@ -192,6 +192,16 @@ vi.mock('../../chamind/src/main/chamind-main', () => ({
   chamindIsDirty: (...args: unknown[]) => chamindIsDirty(...(args as [])),
 }))
 
+const createWhiteboardView = vi.fn(() => makeFakeView())
+const whiteboardIsDirty = vi.fn(() => false)
+const requestWhiteboardClose = vi.fn(() => Promise.resolve(true))
+
+vi.mock('../../whiteboard/src/main/whiteboard-main', () => ({
+  createWhiteboardView: (...args: unknown[]) => createWhiteboardView(...(args as [])),
+  whiteboardIsDirty: (...args: unknown[]) => whiteboardIsDirty(...(args as [])),
+  requestWhiteboardClose: (...args: unknown[]) => requestWhiteboardClose(...(args as [])),
+}))
+
 import { TabManager } from '../src/main/tab-manager'
 import type { TabKind } from '../src/shared/tabs-api'
 
@@ -242,6 +252,12 @@ let manager: TabManager
 
 function lastCreatedView(factory: ReturnType<typeof vi.fn>): FakeView {
   return factory.mock.results.at(-1)!.value as FakeView
+}
+
+/** fire the view's once('did-finish-load') handlers, as its first page finishing would */
+function finishLoading(view: FakeView): void {
+  for (const [event, handler] of view.webContents.once.mock.calls)
+    if (event === 'did-finish-load') (handler as () => void)()
 }
 
 beforeEach(() => {
@@ -411,6 +427,7 @@ describe('spare sheets view', () => {
       vi.advanceTimersByTime(1500)
       expect(createSheetsView).toHaveBeenCalledTimes(1)
       const spare = lastCreatedView(createSheetsView)
+      finishLoading(spare)
       expect(setActiveSheetsWebContents).toHaveBeenLastCalledWith(null)
       expect(shellWindow.contentView.addChildView).toHaveBeenCalledWith(spare)
       expect(spare.setVisible).toHaveBeenLastCalledWith(false)
@@ -432,6 +449,42 @@ describe('spare sheets view', () => {
       expect(createSheetsView).toHaveBeenCalledTimes(2)
       expect(lastCreatedView(createSheetsView)).not.toBe(spare)
       expect(setActiveSheetsWebContents).toHaveBeenLastCalledWith(spare.webContents)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps a loading spare off the window so it cannot take keyboard focus', () => {
+    vi.useFakeTimers()
+    try {
+      manager.openSheetsTab()
+      vi.advanceTimersByTime(3000)
+      const spare = lastCreatedView(createSheetsView)
+      const attached = () =>
+        shellWindow.contentView.addChildView.mock.calls.some(([view]) => view === spare)
+      expect(attached()).toBe(false)
+      finishLoading(spare)
+      expect(attached()).toBe(true)
+      expect(spare.setVisible).toHaveBeenLastCalledWith(false)
+      expect(spare.webContents.focus).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('attaches a spare handed out before its page loaded, once', () => {
+    vi.useFakeTimers()
+    try {
+      manager.openSheetsTab()
+      vi.advanceTimersByTime(3000)
+      const spare = lastCreatedView(createSheetsView)
+      manager.openSheetsTab()
+      expect(shellWindow.contentView.addChildView).toHaveBeenCalledWith(spare)
+      finishLoading(spare)
+      const attaches = shellWindow.contentView.addChildView.mock.calls.filter(
+        ([view]) => view === spare,
+      )
+      expect(attaches).toHaveLength(1)
     } finally {
       vi.useRealTimers()
     }
@@ -764,6 +817,59 @@ describe('closing tabs', () => {
     expect(view.webContents.close).toHaveBeenCalledTimes(1)
   })
 
+  it('closes its active, background and spare renderers when the window closes', () => {
+    vi.useFakeTimers()
+    try {
+      manager.openDocsTab('/tmp/report.docx')
+      const docsView = lastCreatedView(createDocsView)
+      manager.openSheetsTab('/tmp/budget.xlsx')
+      const sheetsView = lastCreatedView(createSheetsView)
+      vi.runOnlyPendingTimers()
+      const spare = lastCreatedView(createSheetsView)
+      expect(spare).not.toBe(sheetsView)
+      finishLoading(spare)
+
+      shellWindow.isDestroyed.mockReturnValue(true)
+      const closedListeners = shellWindow.on.mock.calls
+        .filter(([event]) => event === 'closed')
+        .map(([, handler]) => handler as () => void)
+      for (const handler of closedListeners) handler()
+
+      expect(teardownDocsRenderer).toHaveBeenCalledWith(docsView.webContents)
+      // LOCAL: docs 渲染器收尾走 teardownDocsRenderer（自身负责关闭）；close() 断言限 sheets/spare
+      for (const view of [sheetsView, spare]) {
+        expect(view.webContents.close).toHaveBeenCalledTimes(1)
+      }
+      expect(shellWindow.contentView.removeChildView).not.toHaveBeenCalled()
+      expect(manager.openFilePaths()).toEqual(['/tmp/report.docx', '/tmp/budget.xlsx'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('resolves no active docs renderer once the window closed under an active docs tab', () => {
+    manager.openDocsTab('/tmp/report.docx')
+    const docsView = lastCreatedView(createDocsView)
+    const resolve = setActiveDocsResolver.mock.calls.at(-1)![0] as () => unknown
+    expect(resolve()).toBe(docsView.webContents)
+
+    shellWindow.isDestroyed.mockReturnValue(true)
+    for (const [event, handler] of shellWindow.on.mock.calls) {
+      if (event === 'closed') (handler as () => void)()
+    }
+
+    expect(() => resolve()).not.toThrow()
+    expect(resolve()).toBeNull()
+  })
+
+  it('resolves no active docs renderer once its webContents is destroyed', () => {
+    manager.openDocsTab('/tmp/report.docx')
+    const docsView = lastCreatedView(createDocsView)
+    const resolve = setActiveDocsResolver.mock.calls.at(-1)![0] as () => unknown
+    docsView.webContents.isDestroyed.mockReturnValue(true)
+    expect(resolve()).toBeNull()
+  })
+
   it('tears down the docs bookkeeping, then destroys the docs renderer on close', async () => {
     const id = manager.openDocsTab()
     const view = lastCreatedView(createDocsView)
@@ -935,6 +1041,15 @@ describe('file path bookkeeping', () => {
       open: () => {
         manager.openChamindTab('/tmp/one.xmind')
         return lastCreatedView(createChamindView)
+      },
+    },
+    {
+      kind: 'whiteboard',
+      file: '/tmp/one.whiteboard',
+      renamed: '/tmp/two.whiteboard',
+      open: () => {
+        manager.openWhiteboardTab('/tmp/one.whiteboard')
+        return lastCreatedView(createWhiteboardView)
       },
     },
   ]

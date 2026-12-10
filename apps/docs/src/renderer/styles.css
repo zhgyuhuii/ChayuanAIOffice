@@ -1,3 +1,5 @@
+@import '@chaoffice/ui/genspark-panel.css';
+
 /* Per-app accent (word-blue family) + docs-only tokens.
  * Chrome tokens (surface/text/border/…, AI panel --color-*) come from
  * @chaoffice/ui/tokens.css; nothing here may shadow those names. */
@@ -55,9 +57,6 @@
   --docs-ruler-btn-ink: #333;
   --docs-ruler-tab-guide: #aaa;
   --docs-ruler-zone: rgb(0 0 0 / 8%);
-  --docs-tstyle-border: #b8bcc4;
-  --docs-tstyle-header: #7f8b9d;
-  --docs-tstyle-row: #eef1f5;
   --docs-gap-cut: #b6c2d2;
   --docs-pv-canvas: #525659;
   --docs-overlay: rgb(0 0 0 / 50%);
@@ -268,9 +267,6 @@
   --docs-ruler-btn-ink: #d0d0d0;
   --docs-ruler-tab-guide: #777;
   --docs-ruler-zone: rgb(255 255 255 / 10%);
-  --docs-tstyle-border: #5a5f66;
-  --docs-tstyle-header: #8a93a3;
-  --docs-tstyle-row: #333;
   --docs-gap-cut: #56606c;
   --docs-pv-canvas: #1f1f1f;
   --docs-overlay: rgb(0 0 0 / 55%);
@@ -339,9 +335,6 @@
     --docs-ruler-btn-ink: #d0d0d0;
     --docs-ruler-tab-guide: #777;
     --docs-ruler-zone: rgb(255 255 255 / 10%);
-    --docs-tstyle-border: #5a5f66;
-    --docs-tstyle-header: #8a93a3;
-    --docs-tstyle-row: #333;
     --docs-gap-cut: #56606c;
     --docs-pv-canvas: #1f1f1f;
     --docs-overlay: rgb(0 0 0 / 55%);
@@ -445,7 +438,8 @@ button {
 
 .ribbon {
   flex-shrink: 0;
-  background: var(--chrome-bg);
+  /* Office's grey chrome; the command band sits on it as a raised card */
+  background: var(--ribbon-frame-bg);
   border-bottom: 1px solid var(--border-strong);
   user-select: none;
   /* shared toolbar ink (glyphs, letterforms, labels) — same as sheets/slides */
@@ -752,6 +746,10 @@ html.chaoffice-popover-open .ribbon-tabs {
      reasoning as the sheets ribbon). */
   overflow-x: scroll;
   overflow-y: hidden;
+  margin: 2px 8px 6px;
+  border-radius: 8px;
+  background: var(--chrome-bg);
+  box-shadow: var(--ribbon-card-shadow);
 }
 
 /* Slim visible scrollbar so mouse users can reach overflowed groups
@@ -3636,6 +3634,87 @@ th[data-rev-fmt] {
   user-select: none;
 }
 
+/* a paragraph cut line by line at the seams of the next equal-width columns
+   (columnLayoutSpecs cut shape): one element painted as a multicol box whose
+   fragments are those columns. Each cut widget ends the head's last line with a
+   full-width inline-block (an ordinary wrap, so the line stays justified), then
+   breaks the column with a block whose margin lifts the tail onto the column
+   top. The box keeps its measured content height: the flow below stays where
+   the engine measured it. Display-state only: both measuring states and the
+   preview/export clones (which cut by their column windows) see the plain
+   paragraph. */
+.doc-page .doc-col-cut-brk {
+  display: none;
+}
+.editor-scroll .doc-page:not(.measuring-columns):not(.measuring-natural) .doc-col-cut {
+  box-sizing: content-box !important;
+  width: var(--cut-w) !important;
+  max-width: none !important;
+  height: var(--cut-h) !important;
+  min-height: 0 !important;
+  column-count: var(--cut-n);
+  column-gap: var(--cut-g);
+  column-fill: auto;
+}
+.editor-scroll
+  .doc-page:not(.measuring-columns):not(.measuring-natural)
+  .doc-col-cut
+  .doc-col-cut-brk {
+  display: contents;
+}
+.doc-page .doc-col-cut-fill {
+  display: inline-block;
+  width: 100%;
+  height: 0;
+  vertical-align: top;
+}
+.doc-page .doc-col-cut-col {
+  display: block;
+  height: 0;
+  break-before: column;
+  margin-top: var(--cut-lift, 0px);
+}
+
+/* a paragraph cut at a page turn, from the page's last column to the next
+   page's first (columnLayoutSpecs turn shape): one element spanning both
+   columns' x range, translated by the tail column's dx and the head column's
+   dy. A left float as tall as the head pushes the head lines over into their
+   column; a right float after the page gap keeps the tail lines in theirs. The
+   gap inside takes less pull (--gap-turn-mt), so the tail lays out low enough
+   to paint at its page top, and the bottom margin gives that back to the flow.
+   A new block formatting context keeps the floats from the blocks around it.
+   Display-state only, like the cut. */
+.doc-page .doc-col-turn-float {
+  display: none;
+}
+.editor-scroll .doc-page:not(.measuring-columns):not(.measuring-natural) .doc-col-turn {
+  display: flow-root;
+  width: calc(var(--col-w) + var(--turn-f)) !important;
+  max-width: none !important;
+  margin-bottom: var(--turn-mb) !important;
+}
+.editor-scroll
+  .doc-page:not(.measuring-columns):not(.measuring-natural)
+  .doc-col-turn
+  .doc-col-turn-float {
+  display: block;
+  width: var(--turn-f);
+  pointer-events: none;
+  user-select: none;
+}
+.doc-page .doc-col-turn-float-head {
+  float: left;
+}
+.doc-page .doc-col-turn-float-tail {
+  float: right;
+}
+.editor-scroll
+  .doc-page:not(.measuring-columns):not(.measuring-natural)
+  .doc-col-turn
+  .page-gap-turn {
+  margin-top: var(--gap-turn-mt) !important;
+}
+
 /* --page-cx: the block's page centered on a wider shared paper (differing-width
    documents); page-relative anchors below undo the column shift only */
 .editor-scroll .doc-page:not(.measuring-columns) .doc-col-block {
@@ -3740,6 +3819,18 @@ th[data-rev-fmt] {
 /* w:framePr paragraph frame: fixed box beside which body text wraps (see para-frame.ts) */
 .doc-page .doc-para-frame {
   position: relative;
+}
+
+/* frame-group.ts reads a frame's members laid out by their own text */
+.frame-measuring .doc-frame-held {
+  height: auto !important;
+  overflow: visible !important;
+}
+
+.frame-measuring .doc-frame-past {
+  position: relative !important;
+  height: auto !important;
+  overflow: visible !important;
 }
 
 /* single-flow measuring state: transforms and the column-space pull-up must not
@@ -4877,6 +4968,49 @@ th[data-rev-fmt] {
 .rev-display-simple .has-move-from,
 .rev-display-simple .doc-para-del-collapse {
   display: none;
+}
+
+/* All Markup: a deleted picture is struck through and faded as deleted text
+   is, an inserted one underlined as inserted text is, in the author's ink */
+.doc-protected[data-block-rev] .doc-img-wrap::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+.doc-protected[data-block-rev='del'] .doc-img-wrap {
+  opacity: 0.72;
+}
+
+.doc-protected[data-block-rev='del'] .doc-img-wrap::after {
+  top: 50%;
+  border-top: 2px solid var(--rev-del-ink, var(--docs-paper-rev-ink));
+}
+
+.doc-protected[data-block-rev='ins'] .doc-img-wrap::after {
+  bottom: -3px;
+  border-top: 2px solid var(--rev-ins-ink, var(--docs-paper-rev-ink));
+}
+
+/* a block deleted or inserted as a whole (a replaced figure): out of the
+   flow where the view shows the document as accepted, or as rejected */
+.rev-display-none .doc-protected[data-block-rev='del'],
+.rev-display-simple .doc-protected[data-block-rev='del'],
+.rev-display-original .doc-protected[data-block-rev='ins'] {
+  display: none;
+}
+
+/* the views that show the result plain draw a kept figure without its cue */
+.rev-display-none .doc-protected[data-block-rev] .doc-img-wrap::after,
+.rev-display-simple .doc-protected[data-block-rev] .doc-img-wrap::after,
+.rev-display-original .doc-protected[data-block-rev] .doc-img-wrap::after {
+  content: none;
+}
+
+.rev-display-original .doc-protected[data-block-rev='del'] .doc-img-wrap {
+  opacity: 1;
 }
 
 .rev-display-none .has-move-to,
@@ -7512,9 +7646,48 @@ th[data-rev-fmt] {
   display: none;
 }
 
-/* pictures drag-move from anywhere on their body (Word parity) */
+/* floating pictures drag-move from anywhere on their body (Word parity); an
+   in-line picture moves like a character, under the plain arrow */
 .doc-protected[data-doc-protected='image'] .doc-img-wrap {
   cursor: grab;
+}
+
+.doc-protected[data-doc-protected='image']:not([class*='img-wrap-']):not(.doc-img-float)
+  .doc-img-wrap {
+  cursor: default;
+}
+
+/* where a dragged in-line picture goes: an insertion bar between blocks */
+.doc-inline-move-bar {
+  position: fixed;
+  z-index: 1000;
+  height: 2px;
+  background: var(--word-blue);
+  pointer-events: none;
+}
+
+/* over a line of text: a solid insertion cursor twice the caret's width, as in Word */
+.doc-inline-move-caret {
+  width: 2px;
+}
+
+/* the dragged in-line picture's faded copy under the pointer */
+.doc-inline-move-ghost {
+  position: fixed;
+  z-index: 999;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+body.docs-inline-pic-moving,
+body.docs-inline-pic-moving * {
+  cursor: default !important;
+}
+
+/* Option-drag (Ctrl on Windows) drops a copy */
+body.docs-inline-pic-copy,
+body.docs-inline-pic-copy * {
+  cursor: copy !important;
 }
 
 body.docs-crop-active .doc-protected[data-doc-protected='image'] .doc-img-wrap {
@@ -8066,47 +8239,6 @@ body.docs-crop-active .doc-protected[data-doc-protected='image'] .doc-img-wrap {
 
 .table-tool-group .table-autofit-button {
   width: 150px;
-}
-
-.table-tool-group .table-command-button {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) 12px;
-  align-items: center;
-  width: 100%;
-  min-height: 52px;
-  padding: 5px 7px;
-  gap: 6px;
-  border-color: var(--border);
-  background: var(--surface);
-}
-
-.table-command-button:hover:not(:disabled),
-.table-command-button.active {
-  border-color: var(--border-strong);
-  background: var(--hover);
-}
-
-.table-command-copy {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  text-align: left;
-}
-
-.table-command-copy > span,
-.table-command-copy > small {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.table-command-copy > small {
-  color: var(--text-dim);
-  font-size: 10px;
 }
 
 .table-autofit-menu {
@@ -10723,17 +10855,6 @@ body.docs-crop-active
   gap: 6px;
 }
 
-.ai-chat {
-  flex: 1;
-  overflow-y: auto;
-  padding: 32px 16px;
-  display: flex;
-  flex-direction: column;
-  /* uniform 16px flex gap between blocks, messages carry no margin */
-  gap: 16px;
-  font-family: var(--gs-font-sans);
-}
-
 /* Boundary between the restored transcript and the live turn */
 .ai-history-sep {
   display: flex;
@@ -10744,68 +10865,9 @@ body.docs-crop-active
   color: var(--color-text-tertiary);
 }
 
-.ai-chat-empty {
-  margin-top: 36px;
-  padding: 0 10px;
-  text-align: center;
-}
-
-.ai-chat-empty-title {
-  font-size: var(--text-body-lg);
-  font-weight: 600;
-  color: var(--color-text-primary);
-  margin-bottom: 8px;
-}
-
-.ai-chat-empty-body {
-  color: var(--color-text-secondary);
-  font-size: var(--text-small);
-  line-height: 1.5;
-}
-
 /* clickable starter prompts in the empty state — suggestion chips:
  * 30px-radius outline pills, 13px/400 */
-.ai-starter-list {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.ai-starter {
-  padding: 8px 16px;
-  border-radius: var(--radius-30);
-  border: 1px solid var(--color-border-default);
-  background: var(--color-bg-page);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1.4;
-  color: var(--color-text-primary);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.ai-starter:hover {
-  border-color: var(--color-border-strong);
-  background: var(--color-bg-subtle);
-}
-
-.ai-starter:active {
-  filter: brightness(0.88);
-  transform: scale(0.98);
-}
-
 /* Chat messages (scaled to the 14px panel): user = gray pill, AI = plain text without a bubble, no accent colors */
-.ai-msg {
-  position: relative;
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
 /* markdown body inside assistant bubbles */
 .ai-md {
   white-space: normal;
@@ -10858,25 +10920,6 @@ body.docs-crop-active
 }
 
 /* User pill: gray, fully rounded (no tail) */
-.ai-msg-user {
-  align-self: flex-end;
-  background: var(--color-bg-subtle);
-  color: var(--color-text-primary);
-  padding: 8px 16px;
-  border-radius: 14px;
-  max-width: 80%;
-  line-height: 1.5;
-}
-
-.ai-msg-assistant {
-  align-self: stretch;
-  background: none;
-  border: none;
-  padding: 0;
-  max-width: 100%;
-  color: var(--color-text-primary);
-}
-
 /* tool activity chips inside assistant bubbles */
 /* Collapsible tool-activity group */
 .ai-work-group {
@@ -11354,113 +11397,6 @@ body.docs-crop-active
   line-height: 1.5;
 }
 
-/* streaming typing indicator */
-/* Thinking indicator (white background, no container):
- * phase one = two bouncing blue dots (alternating small/large); phase two = shimmering "Thinking…" text + streaming caret block */
-.ai-typing {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 0;
-  font-size: 15px;
-} /* Thinking indicator: shimmer label above two grow/shrink dots */
-.ai-typing {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 4px 0;
-}
-
-.ai-typing-label {
-  display: inline-block;
-  position: relative;
-  font-size: 14px;
-  line-height: 1;
-  letter-spacing: 0.01em;
-  color: var(--docs-shimmer-base);
-  -webkit-text-fill-color: transparent;
-  background: var(--docs-shimmer-base)
-    linear-gradient(
-      to left,
-      var(--docs-shimmer-base),
-      var(--docs-shimmer-hi) 50%,
-      var(--docs-shimmer-base)
-    );
-  background-clip: text;
-  -webkit-background-clip: text;
-  background-repeat: no-repeat;
-  background-size: 70% 100%;
-  animation: ai-thinking-shimmer 1.2s infinite alternate linear;
-}
-
-.ai-typing-elapsed {
-  font-variant-numeric: tabular-nums;
-}
-
-@keyframes ai-thinking-shimmer {
-  0% {
-    background-position: -100% top;
-  }
-  100% {
-    background-position: 250% top;
-  }
-}
-
-.ai-typing-dots {
-  height: 12px;
-  display: flex;
-  gap: 2px;
-}
-
-.ai-typing-dot-slot {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 12px;
-}
-
-.ai-typing-dot-grow,
-.ai-typing-dot-shrink {
-  background: var(--color-brand-secondary);
-  border-radius: 50%;
-}
-
-.ai-typing-dot-grow {
-  animation: ai-dot-grow 2s infinite;
-}
-
-.ai-typing-dot-shrink {
-  animation: ai-dot-shrink 2s infinite;
-}
-
-@keyframes ai-dot-grow {
-  0%,
-  100% {
-    width: 4px;
-    height: 4px;
-    opacity: 0.45;
-  }
-  50% {
-    width: 12px;
-    height: 12px;
-    opacity: 1;
-  }
-}
-
-@keyframes ai-dot-shrink {
-  0%,
-  100% {
-    width: 12px;
-    height: 12px;
-    opacity: 1;
-  }
-  50% {
-    width: 4px;
-    height: 4px;
-    opacity: 0.45;
-  }
-}
-
 /* streaming caret at the tail of streaming assistant text */
 .ai-msg-streaming .ai-md > :last-child::after {
   content: '';
@@ -11494,43 +11430,6 @@ body.docs-crop-active
 
 /* hover actions under assistant messages (copy / regenerate):
  * borderless 30px icon buttons, radius 8, hover = subtle gray fill */
-.ai-msg-toolbar {
-  display: flex;
-  gap: 4px;
-  margin-top: 8px;
-}
-
-.ai-msg-tool-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 30px;
-  min-width: 30px;
-  padding: 5px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: 13px;
-  cursor: pointer;
-  transition: background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ai-msg-tool-btn svg {
-  width: 20px;
-  height: 20px;
-}
-
-.ai-msg-tool-btn:hover:not(:disabled) {
-  background: var(--color-bg-subtle);
-}
-
-.ai-msg-tool-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 /* Hairline before the roll-back action; hidden unless an icon action precedes it */
 .ai-rollback-sep {
   display: none;
@@ -11571,22 +11470,8 @@ body.docs-crop-active
   cursor: default;
 }
 
-.ai-msg-tool-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--docs-focus-ring-blue);
-}
-
 /* Tooltip: dark pill under the button, 0.3s hover delay */
-.ai-msg-tool-btn {
-  position: relative;
-}
-
 /* Global press feedback */
-.ai-msg-tool-btn:active {
-  filter: brightness(0.88);
-  transform: scale(0.98);
-}
-
 .ai-continue-btn {
   margin-top: 8px;
   padding: 5px 12px;
@@ -11601,12 +11486,6 @@ body.docs-crop-active
 
 .ai-continue-btn:hover {
   filter: brightness(0.94);
-}
-
-.ai-msg-error {
-  margin-top: 6px;
-  color: var(--docs-ai-error);
-  font-size: 13px;
 }
 
 .ai-msg-actions {
@@ -11665,12 +11544,6 @@ body.docs-crop-active
 }
 
 /* Composer floats over the chat scroll area — no top border (agent-shell §4.6) */
-.ai-composer {
-  border-top: none;
-  padding: 8px 12px 12px;
-  background: var(--color-bg-page);
-}
-
 .ai-composer-top {
   display: flex;
   align-items: center;
@@ -12114,55 +11987,8 @@ body.docs-crop-active
 }
 
 /* composer card — 16px radius, default border, production float shadow */
-.ai-input-box {
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-16);
-  background: var(--color-bg-page);
-  box-shadow: var(--docs-shadow-composer);
-  transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
 /* textarea: 16px / 24px fixed line-height (chat body size), auto-grow band
  * (resting height matches the sheets panel, 25% taller than default) */
-.ai-input-box textarea {
-  display: block;
-  width: 100%;
-  resize: none;
-  border: none;
-  background: none;
-  border-radius: var(--radius-16) var(--radius-16) 0 0;
-  /* vertical gaps live on margin, not padding: textarea padding scrolls away
-   * with the content, so clipped lines would sit flush against chips/footer */
-  padding: 0 14px;
-  margin: 12px 0 4px;
-  font-size: 14px;
-  font-family: inherit;
-  line-height: 24px;
-  outline: none;
-  color: var(--color-text-primary);
-  min-height: 48px;
-  max-height: 168px;
-  overflow-y: auto;
-}
-
-.ai-input-box textarea::placeholder {
-  color: var(--color-text-tertiary);
-}
-
-.ai-input-footer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 4px 8px 8px 10px;
-}
-
-.ai-input-footer .ai-send-btn {
-  margin-left: auto;
-}
-
 /* attach — brand-supplied paperclip art, 20×20 (5/9 of the 36px enter button), same as the sheets panel */
 .ai-attach-btn {
   display: inline-flex;
@@ -13305,18 +13131,6 @@ body.docs-crop-active
 
 .rb-wrap-dd .gs-dd-btn:disabled {
   opacity: 0.55;
-}
-
-.table-border-opts .gs-dd {
-  width: 72px;
-}
-
-.table-border-opts .gs-dd-btn {
-  box-sizing: border-box;
-  height: 20px;
-  min-height: 20px;
-  padding-top: 0;
-  padding-bottom: 0;
 }
 
 /* ---- Protect Document dialog (Review > Protect, Word's Password Protect layout) ---- */
@@ -14780,6 +14594,12 @@ body.docs-crop-active
    the .story-dim ranges) */
 .view-story .story-dim {
   opacity: 0.25;
+}
+
+/* Focus lifts its dim once a press in the editor becomes a drag, so the text
+   being selected shows (story-view.ts props.attributes) */
+.view-story .story-lifted .story-dim {
+  opacity: 1;
 }
 
 /* ---- Web Layout: document fills the window width, no page chrome ---- */
@@ -16390,39 +16210,6 @@ ruby.doc-ruby[data-ruby-align='right'] > rt {
   gap: 8px;
 }
 
-/* Border Styles / Line Weight / Pen Color stacked beside Borders ▾ (Word) */
-.table-border-opts {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  align-self: center;
-}
-
-.table-tool-group .table-pen-color {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  box-sizing: border-box;
-  width: 72px;
-  height: 20px;
-  min-height: 20px;
-  padding: 0 6px;
-  border-color: var(--border);
-  background: var(--surface);
-}
-
-.table-tool-group .table-pen-color.active {
-  border-color: var(--border-strong);
-  background: var(--hover);
-}
-
-.table-pen-swatch {
-  flex: 1;
-  height: 10px;
-  border: 1px solid var(--docs-swatch-outline);
-}
-
 .table-size-inputs {
   display: flex;
   flex-direction: column;
@@ -17292,73 +17079,6 @@ tr > .page-gap-cut {
   flex-basis: 110px;
 }
 
-/* table style gallery cards */
-.table-style-gallery {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  flex-wrap: nowrap;
-  /* Word: the gallery takes the room the other groups (about 700px) leave */
-  max-width: clamp(320px, calc(100vw - 700px), 1400px);
-  overflow-x: auto;
-  padding-bottom: 2px;
-  scrollbar-width: none;
-}
-
-.table-style-gallery::-webkit-scrollbar {
-  display: none;
-}
-
-.table-style-card {
-  display: flex;
-  box-sizing: border-box;
-  flex: 0 0 76px;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  padding: 4px 5px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
-  cursor: pointer;
-  font-size: 10px;
-  color: var(--text-dim);
-}
-
-.table-style-card span:last-child {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  max-width: 68px;
-}
-
-.table-style-card:hover {
-  border-color: var(--border);
-  background: var(--hover);
-}
-
-.table-style-card.active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--text);
-}
-
-.table-style-card-grid {
-  box-sizing: border-box;
-  width: 44px;
-  height: 24px;
-  border: 1px solid var(--docs-tstyle-border);
-  border-top: 5px solid var(--docs-tstyle-header);
-  background: repeating-linear-gradient(var(--surface) 0 4px, var(--docs-tstyle-row) 4px 8px);
-  border-radius: 3px;
-  box-shadow: var(--docs-shadow-chip);
-}
-
-.table-style-card-grid.plain {
-  border-top: 1px solid var(--docs-tstyle-border);
-  background: var(--surface);
-}
-
 .table-properties-dialog {
   width: min(620px, calc(100vw - 48px));
   max-height: calc(100vh - 64px);
@@ -17648,21 +17368,6 @@ tr > .page-gap-cut {
 
 /* The AI dock is the shared DockShell (@chaoffice/ui dock.css): it owns the
    panel slot's geometry/animation, the collapsed rail and the divider. */
-
-.ai-login-btn {
-  margin-top: 8px;
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-  background: var(--accent);
-  padding: 4px 14px;
-  font-size: 13px;
-  color: var(--docs-on-accent);
-  cursor: pointer;
-}
-
-.ai-login-btn:hover {
-  opacity: 0.88;
-}
 
 /* ================= transient toast (save feedback) ================= */
 
@@ -18407,11 +18112,6 @@ tr > .page-gap-cut {
   background: var(--active-bg);
 }
 
-.table-border-style {
-  font-family: ui-monospace, Menlo, monospace;
-  letter-spacing: -0.5px;
-}
-
 .table-small-dialog {
   width: min(360px, calc(100vw - 48px));
 }
@@ -18773,6 +18473,12 @@ tr > .page-gap-cut {
   border-radius: 6px;
   font-size: 24px;
   color: var(--text);
+}
+
+/* the Default reading button sits beside the ruby input, on its baseline */
+.phonetic-guide-dialog .pg-auto {
+  align-self: flex-end;
+  white-space: nowrap;
 }
 
 .reveal-formatting-dialog .reveal-formatting-row {
@@ -21980,4 +21686,233 @@ span[data-ea-brackets='curly']::after {
 .giant-doc-editor .ProseMirror {
   outline: none;
   min-height: 120px;
+}
+
+/* ---- Table Design (Word's layout): style gallery, pen pickers, Border Painter ---- */
+.table-style-options .table-option-toggle.active {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* anchors its ▾ panel like .rb-split-wrap does (the panel is fixed, so the ribbon's scroll clip does not cut it) */
+.tbl-gallery {
+  anchor-name: --rb-drop-wrap;
+  anchor-scope: --rb-drop-wrap;
+  display: flex;
+  align-items: stretch;
+  align-self: center;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.tbl-gallery-strip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+}
+
+.tbl-thumb {
+  display: flex;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+.tbl-thumb:hover {
+  border-color: var(--border-strong);
+}
+
+.tbl-thumb.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tbl-thumb-svg {
+  display: block;
+  box-shadow: var(--docs-shadow-chip);
+}
+
+.tbl-gallery-nav {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+}
+
+.tbl-gallery-step {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.tbl-gallery-step + .tbl-gallery-step {
+  border-top: 1px solid var(--border);
+}
+
+.tbl-gallery-step:hover:not(:disabled),
+.tbl-gallery-step.active {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.tbl-gallery-step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.tbl-gallery-up {
+  display: flex;
+  transform: rotate(180deg);
+}
+
+.tbl-gallery-panel {
+  position: fixed;
+  position-anchor: --rb-drop-wrap;
+  top: calc(anchor(bottom) + 4px);
+  left: anchor(left);
+  position-try-fallbacks: flip-inline;
+  position-visibility: anchors-visible;
+  z-index: 60;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(520px, calc(100vh - 160px));
+  overflow-y: auto;
+  padding: 6px 8px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+}
+
+.tbl-gallery-heading {
+  margin: 6px 2px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.tbl-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(7, auto);
+  justify-content: start;
+  gap: 2px;
+}
+
+.tbl-gallery-sep {
+  height: 1px;
+  margin: 6px 0;
+  background: var(--border);
+}
+
+.tbl-gallery-clear {
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tbl-gallery-clear:hover {
+  background: var(--hover);
+}
+
+.tbl-pen-opts {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.tbl-pen-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 132px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tbl-pen-pick .tbl-line-sample {
+  flex: 1;
+}
+
+.tbl-pen-pick:hover,
+.tbl-pen-pick.active {
+  border-color: var(--border-strong);
+  background: var(--hover);
+}
+
+.tbl-pen-weight {
+  min-width: 34px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.tbl-pen-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tbl-pen-panel {
+  position: fixed;
+  position-anchor: --rb-drop-wrap;
+  top: calc(anchor(bottom) + 4px);
+  left: anchor(left);
+  position-try-fallbacks: flip-inline;
+  position-visibility: anchors-visible;
+  z-index: 60;
+  padding: 6px 8px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+}
+
+.tbl-pen-row {
+  display: flex;
+  gap: 2px;
+}
+
+/* a theme pen draws in its own colour, so it sits on paper as it would print:
+   a black pen on the dark menu surface would not show */
+.tbl-pen-swatch {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--docs-paper);
+  cursor: pointer;
+}
+
+.tbl-pen-swatch:hover,
+.tbl-pen-swatch:focus-visible {
+  border-color: var(--accent);
+}
+
+.table-border-painting,
+.table-border-painting td,
+.table-border-painting th {
+  cursor: crosshair;
 }

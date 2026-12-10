@@ -1,3 +1,14 @@
+export {
+  GensparkPanel,
+  GensparkChat,
+  GensparkEmptyState,
+  GensparkComposer,
+  GensparkLoginButton,
+  GensparkRetryIcon,
+  GensparkMark,
+  IconSidebarCollapse,
+  IconNewChat,
+} from './GensparkPanel'
 export { shortFileError } from './file-error'
 export { AiPanelSideButton } from './AiPanelSideButton'
 export { FilesPane, FilesEdgeTab, type FilesPaneProps } from './files-pane/FilesPane'
@@ -36,12 +47,15 @@ export {
 } from './ai-panel-prefs-store'
 export {
   ColorPicker,
+  ColorPickerThemeContext,
   THEME_COLORS,
   THEME_COLOR_SHADES,
   STANDARD_COLORS,
   type ColorPickerProps,
   type ColorPickerStrings,
   type ColorSwatch,
+  type ThemeColorPick,
+  type ThemePaletteCell,
 } from './color-picker'
 export { installScreenTips } from './screentip'
 export { COMPRESS_PRESETS, compressImageForDisplay, type CompressPresetId } from './image-compress'
@@ -69,7 +83,9 @@ export {
 } from './ai-panel-width'
 export {
   installPopoverDismiss,
+  pushEscapeLayer,
   useDismissablePopover,
+  useEscapeLayer,
   useEscapeToClose,
   type PopoverDismissOptions,
 } from './popover-dismiss'
@@ -268,3 +284,4 @@ export {
   useEditorSidePane,
 } from './editor-side-pane/EditorFilesPane'
 export { FileTypeIcon } from './zcode-icons'
+export { IS_MAC_PLATFORM, isCommandKey } from './command-key'

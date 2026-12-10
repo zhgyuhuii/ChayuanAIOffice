@@ -438,7 +438,8 @@ button {
 
 .ribbon {
   flex-shrink: 0;
-  background: var(--chrome-bg);
+  /* Office's grey chrome; the command band sits on it as a raised card */
+  background: var(--ribbon-frame-bg);
   border-bottom: 1px solid var(--border-strong);
   user-select: none;
   /* shared toolbar ink (glyphs, letterforms, labels) — same as the sheets ribbon */
@@ -671,6 +672,10 @@ button {
      padding, keeping the 80px band and the content area unchanged; Chromium
      paints a thumb only while the row actually overflows. */
   padding-bottom: 1px;
+  margin: 2px 8px 6px;
+  border-radius: 8px;
+  background: var(--chrome-bg);
+  box-shadow: var(--ribbon-card-shadow);
 }
 
 .ribbon-body::-webkit-scrollbar {
@@ -1353,7 +1358,8 @@ body.vib .slide-list {
   background: var(--slides-rail-bg);
 }
 
-.thumb {
+.thumb,
+.thumb-draft {
   background: var(--slides-paper);
   border: 2px solid var(--border-strong);
   border-radius: 4px;
@@ -1383,8 +1389,13 @@ body.vib .slide-list {
   border-style: dashed;
 }
 
-.thumb.active {
+.thumb.active,
+.thumb-draft.active {
   border-color: var(--accent);
+}
+
+.thumb-draft {
+  cursor: default;
 }
 
 .thumb-num {
@@ -6369,6 +6380,26 @@ button.selection-pane-twisty.open {
   color: var(--text-dim);
 }
 
+.anim-row-twisty {
+  flex: none;
+  width: 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 10px;
+  text-align: center;
+}
+
+button.anim-row-twisty {
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+
+button.anim-row-twisty.open {
+  transform: rotate(90deg);
+}
+
 .anim-row-no {
   width: 16px;
   text-align: right;
@@ -6447,6 +6478,15 @@ button.selection-pane-twisty.open {
 }
 .anim-preview-passive {
   pointer-events: none;
+}
+
+/* the page being written, drawn over the canvas until it lands */
+.page-draft-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  line-height: 0;
+  background: var(--slides-paper);
 }
 
 /* ================= Context menu ================= */
@@ -10325,6 +10365,11 @@ body.show-curtain::after {
   inset: 0;
   z-index: 20;
   user-select: none;
+}
+
+.crop-pan {
+  position: absolute;
+  cursor: move;
 }
 
 .crop-mask {

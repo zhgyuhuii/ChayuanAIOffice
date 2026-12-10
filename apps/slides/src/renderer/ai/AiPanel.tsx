@@ -1,4 +1,8 @@
-import { AiSkillChips, AiSkillsMenu, useImeEnterGuard } from '@chaoffice/ui'
+import {
+  AiSkillChips,
+  AiSkillsMenu,
+  useImeEnterGuard,
+} from '@chaoffice/ui'
 import React, { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react'
 import { createSlidesMediaSkill } from './media-skill'
 import {
@@ -14,9 +18,12 @@ import {
 import type { RenderSlide } from '@chaoffice/pptx-render'
 // adapted: #2997 生成图片缩略图同源化——generatedImageDisplayUrl 走 renderer-scheme
 // /generated-images/ 路径（file:// 无法被 chaoffice-app:// 页面加载）
-import { generatedImageDisplayUrl } from '@chaoffice/electron-utils/generated-image-url'
 import {
+  activeMediaConfig,
+  imageGenerationAvailable,
+  mediaAnalysisAvailable,
 } from '@chaoffice/ai-provider/browser'
+import { generatedImageDisplayUrl } from '@chaoffice/electron-utils/generated-image-url'
 import type {
   AiModelSelection,
   AiSettingsV2,
@@ -35,11 +42,21 @@ import {
   type DeckImageAsset,
   type DeckProgressEvent,
 } from './slides-skill'
-import { resolveSpecAssets } from './spec-asset-resolve'
-import { outlineRequest, pageRejectedFollowUp, styleRequest } from '@chaoffice/pipelines/slides/prompts'
+import {
+  imagePickRequest,
+  outlineRequest,
+  pageRejectedFollowUp,
+  pageRequest,
+  parseImagePick,
+  parseImagePickSearch,
+  styleRequest,
+} from '@chaoffice/pipelines/slides/prompts'
 import { parseDeckStyle } from '@chaoffice/pipelines/slides/deck-style'
+import { generatePage, pagePromptVariant } from './page-generate'
+import { createPageDraftBoard, createPageDraftFeed, type PageDraft } from './page-draft'
 import {
   buildFontMenu,
+  withNamedFamilies,
   prepareStyleFonts,
   rewriteSpecFonts,
   scriptOfText,
@@ -120,7 +137,6 @@ import {
   type AiProtocol,
 } from '@chaoffice/ai-provider/browser'
 import { slidesModelBridge } from './model-bridge'
-import { hydrateSpecSvg } from './spec-svg-hydrate'
 // LOCAL(2026-11-19, r43): 附件卡图标改用共享单字形瓦片（@chaoffice/ui
 // file-tiles 家族），九枚旧横幅 PNG 退役
 import { AttachmentCardIcon as SharedAttachmentCardIcon, fileImageIcon } from '@chaoffice/ui'
@@ -319,6 +335,8 @@ interface AiPanelProps {
   onUndo?: () => void
   /** Callback to update the path after AI generation lands on disk (title bar sync) */
   onPathChange?: (path: string) => void
+  /** The page being written, as far as it is; null when none is */
+  onPageDraft?: (draft: PageDraft | null) => void
   /** Flush pending editor state (e.g. the speaker-notes draft) right before an AI run edits the deck, so a stale draft cannot overwrite what the run writes */
   onBeforeRun?: () => Promise<void> | void
   /** Generation progress callback (for the canvas top progress bar) */
@@ -421,8 +439,15 @@ function AiTypingIndicator({ label }: { readonly label: string }) {
   )
 }
 
-function AiConversationBody({
-  conversation,
+// Resizable panel width: always opens at the default (drag-resize lasts for
+// the session only). A persisted width used to be restored here; the stale
+// key is dropped so old (possibly bug-shrunken) values never come back.
+localStorage.removeItem('slides-ai-panel-width')
+
+const IMAGE_PICK_SILENCE_MS = 30000
+const PAGE_DRAFT_INTERVAL_MS = 250
+
+function AiConversationBody({ conversation,
   slides,
   current,
   selectedIds,
@@ -436,6 +461,7 @@ function AiConversationBody({
   open = true,
   dockChrome,
   onPathChange,
+  onPageDraft,
   onBeforeRun,
   onDeckProgress,
   currentFilePath,
@@ -464,6 +490,10 @@ function AiConversationBody({
   // must honor it like the shared AiComposer does.
   const { spellcheck } = useAiPanelPrefs()
   const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (!busy) pageDraftsRef.current?.clear()
+  }, [busy])
+  useEffect(() => () => pageDraftsRef.current?.clear(), [])
   const busyRef = useRef(false)
   /** waiters resolved when a run fully settles (stop-then-close, D10 时序) */
   const idleWaitersRef = useRef<Array<() => void>>([])
@@ -584,6 +614,11 @@ function AiConversationBody({
   onBeforeRunRef.current = onBeforeRun
   const onPathChangeRef = useRef(onPathChange)
   onPathChangeRef.current = onPathChange
+  const onPageDraftRef = useRef(onPageDraft)
+  onPageDraftRef.current = onPageDraft
+  const pageDraftsRef = useRef<ReturnType<typeof createPageDraftBoard> | null>(null)
+  pageDraftsRef.current ??= createPageDraftBoard((draft) => onPageDraftRef.current?.(draft))
+  const pageDrafts = pageDraftsRef.current
 
   /** push a chat-generated picture onto the current slide: centered at 70%
    * canvas width (natural aspect preserved), via the same IPC the skill's
@@ -1025,6 +1060,9 @@ function AiConversationBody({
       cachePrefixChars?: number
       /** The model has begun to answer */
       onStarted?: () => void
+      /** The answer so far, on every piece of it that arrives */
+      onText?: (text: string) => void
+      images?: AgentImage[]
     }
     const runLlmAttempt = (
       selection: AiModelSelection,
@@ -1080,8 +1118,10 @@ function AiConversationBody({
           armTimeout() // any chunk (including pings) proves the turn is alive
           // a ping can be the proxy's headers alone, sent before the model has the request
           if (chunk.type !== 'ping') opts.onStarted?.()
-          if (chunk.type === 'delta') buf += chunk.text ?? ''
-          else if (chunk.type === 'done') {
+          if (chunk.type === 'delta') {
+            buf += chunk.text ?? ''
+            opts.onText?.(buf)
+          } else if (chunk.type === 'done') {
             const truncated = chunk.stopReason === 'max_tokens' ? { truncated: true } : {}
             finish(
               buf.trim()
@@ -1116,6 +1156,7 @@ function AiConversationBody({
                 role: 'user',
                 text: user,
                 ...(opts.cachePrefixChars ? { cachePrefixChars: opts.cachePrefixChars } : {}),
+                ...(opts.images?.length ? { images: opts.images } : {}),
               },
             ],
             ...(maxTokens ? { maxTokens } : {}),
@@ -1167,12 +1208,17 @@ function AiConversationBody({
         Promise.resolve(window.slidesApi.fontCatalog?.() ?? []).catch(() => []),
         loadSystemFontFamilies(),
       ]).then(([catalog, system]) => buildFontMenu(catalog, system)))
+    const fontMenuFor = (said: string): Promise<FontOption[]> =>
+      Promise.all([loadFontMenu(), loadSystemFontFamilies()]).then(([menu, system]) =>
+        withNamedFamilies(menu, system, said, getLang()),
+      )
     const settledStyles = new Map<string, Promise<StyleFonts & { menu: FontOption[] }>>()
     const settleStyleFonts = (style: string, deckText: string) => {
       let settled = settledStyles.get(style)
       if (!settled) {
         if (settledStyles.size > 20) settledStyles.clear()
-        settled = loadFontMenu().then(async (menu) => {
+        // The style's own text counts: a family it names that this machine has is kept
+        settled = fontMenuFor(`${deckText} ${style}`).then(async (menu) => {
           const fonts = await prepareStyleFonts(
             style,
             menu,
@@ -1251,6 +1297,8 @@ function AiConversationBody({
           }
         } catch (e) {
           return { ok: false, error: e instanceof Error ? e.message : String(e) }
+        } finally {
+          pageDrafts.dropWritten()
         }
       },
       regenerateSlide: async (slideIndex: number, marker: string) => {
@@ -1285,6 +1333,8 @@ function AiConversationBody({
           }
         } catch (e) {
           return { ok: false, error: e instanceof Error ? e.message : String(e) }
+        } finally {
+          pageDrafts.dropWritten()
         }
       },
       askClarification: (questions: ClarifyQuestion[]) => {
@@ -1316,158 +1366,82 @@ function AiConversationBody({
           args.style,
           `${args.topic ?? ''} ${args.title} ${args.brief}`,
         )
-        const W = args.canvasW
-        const H = args.canvasH
-        const assets = (args.assets ?? []).filter((a) => a.dataUri)
-        const sys =
-          'You are a professional slide visual designer. Output exactly ONE JSON object describing one slide; no explanations/markdown/code fences.\n' +
-          '\n' +
-          '## Canvas\n' +
-          `${W}x${H} px, origin top-left. All x/y/w/h are integers in px. Nothing may cross the canvas edges; negative coordinates forbidden. Elements paint in array order: background/decor shapes first, then images, text last (text must never end up underneath a shape).\n` +
-          '\n' +
-          '## Speaker notes (auto-narration): Your JSON object SHOULD also carry "notes": a 60-120 word spoken-style script for this page, in the user\'s language, with key numbers spelled out; it lands in the slide\'s speaker-notes pane.' +
-          '## Layout skeletons (optional but recommended)\n' +
-          'Instead of inventing geometry, you may pass "layout" + "layoutContent" alongside (or instead of) elements; the system draws a deterministic skeleton first and layers your elements on top. Layouts:\n' +
-          '- titleSlide: {title, subtitle}\n' +
-          '- titleContent: {title, body}\n' +
-          '- twoCol: {title, left, right}\n' +
-          '- fullImage: {title, image_url}\n' +
-          '- statement: {text}\n' +
-          '- sectionHeader: {index, title}\n' +
-          'Use them for structural pages; use free elements only for data visuals and supplementary decoration.\n' +
-          '\n' +
-          '## Format\n' +
-          '{"background":"#RRGGBB","elements":[...]}\n' +
-          'Element types:\n' +
-          '- Shape: {"type":"shape","shape":"roundRect","x":80,"y":120,"w":360,"h":200,"fill":"#RRGGBB or #RRGGBBAA (AA=alpha, 00 transparent)","stroke":{"color":"#RRGGBB","widthPt":1},"paragraphs":[...optional label text, vertically centered...]}\n' +
-          '  Allowed shape values: rect, roundRect, ellipse, triangle, rightArrow, leftArrow, upArrow, downArrow, chevron, diamond, parallelogram, trapezoid, hexagon, pentagon, pie, donut, star5, heart, cloud, line, lineArrow. line/lineArrow draw the diagonal of their box from top-left to bottom-right and need a stroke (a horizontal rule = a box with h:1).\n' +
-          '- Text: {"type":"text","x":80,"y":60,"w":800,"h":90,"valign":"top","paragraphs":[{"align":"left","lineSpacingPct":110,"spaceAfterPt":6,"bullet":false,"runs":[{"text":"...","sizePt":18,"bold":true,"italic":false,"color":"#RRGGBB","font":"Font Name"}]}]}\n' +
-          '  A paragraph may mix runs of different weight/color/size (e.g. a big number run + a small unit run in one line).\n' +
-          '- Image: {"type":"image","url":"https://...","x":660,"y":80,"w":540,"h":560} — center-cropped to fill its box (object-fit: cover).\n' +
-          '- Image (vector, drawn by you): {"type":"image","svg":"<svg viewBox=\\"0 0 200 200\\">…</svg>","x":660,"y":80,"w":200,"h":200} — an inline standalone SVG you write for the slot; the system rasterizes it as the fallback and keeps the vector source. Use ONLY for the imagery briefs.\n' +
-          '- Image (brand asset): {"type":"image","asset":"deck:1","x":660,"y":80,"w":200,"h":200} — reference a pre-registered deck asset by its handle from the brand-assets list; match w/h to its listed natural aspect.\n' +
-          '\n' +
-          '## Hard layout rules\n' +
-          '- Text boxes have ZERO inner padding: the box top-left is exactly where the first glyph starts. Size every box from its content: one line is about sizePt*1.8 px tall at lineSpacingPct 110; a CJK character is about sizePt*1.35 px wide, a Latin character about sizePt*0.7 px. Text wraps at the box width — count the wrapped lines and make the box tall enough, plus one spare line.\n' +
-          '- Text must never overflow its box or overlap other text. Keep >=8px between text and card edges, >=20px between a big title and its subtitle, >=5px between stacked text blocks in the same column — self-check every pair before output.\n' +
-          '- Font sizes in pt: big titles 32-48, subtitles 18-24, body 12-15, hero KPI numbers up to 80.\n' +
-          '- Spread content across the whole page; do not cram it into the top half leaving large blank areas; make text and images as large as the layout allows.\n' +
-          '\n' +
-          '## Visuals and assets\n' +
-          '- Photos may only use URLs from the "available images" list, at most as many image elements as URLs. With no available images, fill with typography/color blocks/shapes — never fake photos.\n' +
-          '- Icon-like decoration uses the allowed shapes only (at most 4-5 per page, strongly content-related). **Never use emoji**.\n' +
-          '- Data visuals: compose bars/rings/timelines from rect/donut/line shapes with sizes proportional to the real values from the brief.\n' +
-          '- Minimal editable units (hard rule): every visual element lands as its own independent element — words ALWAYS as text elements (never inside a picture/SVG), decorative geometry from shape primitives, and an inline SVG carries exactly ONE motif (one icon / one diagram component / one illustration). Never draw a whole page, a title, or several unrelated motifs into a single SVG.\n' +
-          '- Solid colors only (alpha allowed) — no gradients. **No placeholders of any kind**: all copy comes from the brief’s real content.\n' +
-          '\n' +
-          '## Anti-AI design rules (violation = unacceptable)\n' +
-          '- No thin vertical accent bar on the left of cards, no colored bar on top of cards, no small bar left of titles — express hierarchy with background color/font weight/size contrast.\n' +
-          '- One primary + one secondary accent color for the whole page; even when comparing multiple entities, do not give each a different color (no rainbow cards).\n' +
-          '- No decorative corner blocks/short lines; decorative elements must be consistent in position and style across the deck.\n' +
-          '- Do not turn every page into a "shape + bold subtitle + description" list; the cover must not be a flat one-line title + subtitle layout — it needs a visual anchor (large color block/geometric composition/huge number/hero image).'
-        const imgBlock = args.images.length
-          ? `\nAvailable image URLs (put them into image elements; do not invent placeholder blocks):\n${args.images.map((u, i) => `${i + 1}. ${u}`).join('\n')}`
-          : ''
-        const briefsBlock = args.imageBriefs?.length
-          ? `\nImagery briefs (no photo could be sourced for these slots — for EACH brief below you MUST emit one image element with an "svg" field, NOT a url):\n${args.imageBriefs.map((b, i) => `${i + 1}. ${b}`).join('\n')}` +
-            '\nSVG rules: complete standalone markup starting <svg viewBox="0 0 200 200"> and ending </svg>; at most 1500 characters each; at most 6 per page; one motif per SVG; all coordinates inside the viewBox; flat solid fills using this page\'s palette (background/accent colors from the style); simple bold geometry (icons, diagram components, decorations) with no tiny details; NO text anywhere in the SVG (<text> is forbidden — words belong in text elements); NO external images/fonts/CSS/scripts; no emoji.'
-          : ''
-        const ctxBlock = args.context
-          ? `\n\nReference material (all real names/figures/facts come from here; do not invent):\n${args.context.slice(0, 4000)}`
-          : ''
-        const assetsBlock = assets.length
-          ? `\nBrand assets (pre-registered by the user; reference by handle — the system injects the real image; never invent handles, never echo bytes):\n${assets
-              .map(
-                (a, i) =>
-                  `${i + 1}. handle "${a.id}" — ${a.name}${a.width && a.height ? `, natural size ${a.width}x${a.height}` : ''} — place it on the cover${i === 0 ? ' prominently' : ''} and as a small footer mark on content pages; match w/h to the natural aspect`,
-              )
-              .join('\n')}`
-          : ''
-        const userMsg =
-          `This is the deck's unified style (this page must follow it strictly to stay consistent across pages):\n${args.style}\n\n` +
-          (args.topic ? `Deck topic: ${args.topic}\n` : '') +
-          `Deck-wide narrative Core Hook: ${args.coreHook}\n\n` +
-          `Now design page ${args.pageIndex}/${args.totalPages}.\n` +
-          `Title: ${args.title}\nLayout: ${args.layout}\nContent brief (use real data/facts): ${args.brief}${imgBlock}${briefsBlock}${assetsBlock}${ctxBlock}\n\n` +
-          "Return only this page's spec JSON."
-        // One repair round: feed the exact validation error back so the model can fix its JSON
-        let lastErr = ''
-        for (let attempt = 0; attempt < 2; attempt++) {
-          if (args.signal?.aborted) break
-          const msg =
-            attempt === 0
-              ? userMsg
-              : `${userMsg}\n\nYour previous output was rejected: ${lastErr}. Output the corrected JSON object only.`
-          // Text-heavy spec JSON can exceed the default 8192 tokens; single-page requests get a higher cap
-          const r = await runLlmOnce(sys, msg, 120000, true, args.signal, 16384, {
-            ...(args.onResponseStarted ? { onStarted: args.onResponseStarted } : {}),
-          })
-          if (!r.ok || !r.text) {
-            lastErr = r.error ?? tGlobal('aiErrEmptyOutput')
-            continue
-          }
-          try {
-            // inline SVG elements get sanitized + rasterized here (renderer image
-            // pipeline); failed ones are dropped and the page continues without them.
-            // Brand-asset handles ("deck:n") then rewrite to inline data URIs with an
-            // aspect-true box, so the model never echoes multi-KB bytes.
-            const hydrated = await hydrateSpecSvg(r.text)
-            const resolved = resolveSpecAssets(hydrated.json, assets)
-            const res = await window.slidesApi.localGeneratePage({
-              specJson: rewriteSpecFonts(resolved.json, fonts.menu, fonts.body, fonts.slots),
-              style: fonts.style,
-              ...(args.slideSize ? { size: args.slideSize } : {}),
-            })
-            if (res?.ok && res.marker) return res
-            lastErr = res?.error ?? tGlobal('aiErrUnknown')
-          } catch (e) {
-            lastErr = e instanceof Error ? e.message : String(e)
-          }
+        const variant = pagePromptVariant()
+        const {
+          system: sys,
+          user: userMsg,
+          sharedChars,
+        } = pageRequest({
+          ...args,
+          style: fonts.style,
+          variant,
+        })
+        const pageOp = {
+          style: fonts.style,
+          ...(args.slideSize ? { size: args.slideSize } : {}),
         }
-        return { ok: false, error: lastErr || tGlobal('aiErrUnknown') }
-      },
-      // Cloud single-page generation (chaoffice slide_generate): the cloud service owns HTML writing +
-      // pptx conversion; the deck-level style/outline stay local.
-      generatePageCloud: async (args) => {
-        // a stop that already fired must not start (and bill) another page
-        if (args.signal?.aborted) return { ok: false, error: tGlobal('aiErrStopped') }
-        // Forward the panel's stop signal: the main process aborts the in-flight
-        // cloud request instead of letting it run (and bill) to completion
-        const cancelCloud = () => void window.slidesApi.cloudPageCancel().catch(() => {})
-        args.signal?.addEventListener('abort', cancelCloud, { once: true })
+        const specFonts = (spec: string) =>
+          rewriteSpecFonts(spec, fonts.menu, fonts.body, fonts.slots)
+        const draft = createPageDraftFeed({
+          build: async (partial, have) =>
+            (await window.slidesApi.localPageDraft?.({
+              partial: specFonts(partial),
+              have,
+              fitWidthPx,
+              ...pageOp,
+            })) ?? null,
+          show: (slide) =>
+            pageDrafts.show(args.pageIndex, {
+              slide,
+              ...(args.draftAt !== undefined ? { at: args.draftAt } : {}),
+            }),
+          intervalMs: PAGE_DRAFT_INTERVAL_MS,
+        })
+        // only the first spec that builds is drawn as it arrives: a repair replaces the page whole
+        let built = false
+        let written = false
         try {
-          const briefParts = [args.brief]
-          if (args.layout) briefParts.push(`Layout intent: ${args.layout}`)
-          if (args.context)
-            briefParts.push(
-              `Reference material (all real names/figures/facts come from here; do not invent):\n${args.context.slice(0, 4000)}`,
-            )
-          const res = await window.slidesApi.cloudGeneratePage({
-            brief: briefParts.join('\n\n'),
-            title: args.title,
-            styleSkill: args.style,
-            deckContext: {
-              ...(args.topic ? { topic: args.topic } : {}),
-              core_hook: args.coreHook,
-              page_index: args.pageIndex,
-              total_pages: args.totalPages,
+          const res = await generatePage(userMsg, {
+            variant,
+            // No cap of its own: a page takes the output cap of the settings, as the style and the outline do
+            llm: (user) => {
+              if (!built) draft.restart()
+              return runLlmOnce(sys, user, 120000, true, args.signal, undefined, {
+                cachePrefixChars: sharedChars,
+                ...(args.onResponseStarted ? { onStarted: args.onResponseStarted } : {}),
+                ...(built ? {} : { onText: draft.push }),
+              })
             },
-            images: args.images.map((u) => ({ url: u })),
-            width: args.canvasW,
-            height: args.canvasH,
+            build: async (specJson) => {
+              const page = await window.slidesApi.localGeneratePage({
+                specJson: specFonts(specJson),
+                ...pageOp,
+              })
+              if (page.ok && page.marker) built = true
+              return page
+            },
+            aborted: () => args.signal?.aborted === true,
+            failedRequestDelayMs: 2000,
+            emptyOutputError: tGlobal('aiErrEmptyOutput'),
+            unknownError: tGlobal('aiErrUnknown'),
           })
-          return res ?? { ok: false, error: tGlobal('aiErrUnknown') }
-        } catch (e) {
-          return { ok: false, error: e instanceof Error ? e.message : String(e) }
+          written = res.ok && !!res.marker
+          return res
         } finally {
-          args.signal?.removeEventListener('abort', cancelCloud)
+          draft.close()
+          if (written) pageDrafts.written(args.pageIndex)
+          else pageDrafts.drop(args.pageIndex)
         }
       },
       // ── In-tool planning: given topic+page count, the LLM produces a structured outline (batched recursion scheduled by the skill).
       // Fixes "missing pages at the input side" at the root: the main agent doesn't hand-write dozens of pages of pages JSON.
       // In-tool independent Style Skill generation: one focused LLM call thinking only about the design system.
       generateStyleSkill: async (a) => {
-        const { system: sys, user: userMsg } = styleRequest({ ...a, fonts: await loadFontMenu() })
+        const said = `${a.topic} ${a.styleHint ?? ''} ${a.questionnaire ?? ''} ${a.context ?? ''}`
+        const { system: sys, user: userMsg } = styleRequest({
+          ...a,
+          fonts: await fontMenuFor(said),
+        })
         // The style is a JSON object; one that does not read gets its error back once. Text
         // that still is not one is kept as it is: a deck can be designed from a style in prose.
         let text = ''
@@ -1476,9 +1450,9 @@ function AiConversationBody({
           const r = await runLlmOnce(sys, userMsg + followUp, undefined, undefined, a.signal)
           if (!r.ok || !r.text) {
             if (text) break
-            // A request that failed outright gets one more try; a timeout, an empty answer or a stop does not
-            const final =
-              r.errKind === 'timeout' || r.errKind === 'empty' || r.errKind === 'stopped'
+            // A request that failed outright, or whose reasoning used up the whole answer, gets
+            // one more try; a timeout or a stop does not
+            const final = r.errKind === 'timeout' || r.errKind === 'stopped'
             if (final || attempt > 0)
               return { ok: false, error: r.error ?? tGlobal('aiErrEmptyOutput') }
             continue
@@ -1489,10 +1463,7 @@ function AiConversationBody({
           followUp = pageRejectedFollowUp(parsed.error)
         }
         if (!text) return { ok: false, error: tGlobal('aiErrStopped') }
-        const fonts = await settleStyleFonts(
-          text,
-          `${a.topic} ${a.questionnaire ?? ''} ${a.context ?? ''}`,
-        )
+        const fonts = await settleStyleFonts(text, said)
         return { ok: true, styleSkill: fonts.style }
       },
       planDeckOutline: async (a) => {
@@ -1507,6 +1478,7 @@ function AiConversationBody({
         })
       },
       fitWidthPx,
+      layoutCheckFollows: isQcEnabled,
       onProgress: (event: DeckProgressEvent) => {
         // Notify the App layer to update the canvas top progress bar
         onDeckProgressRef.current?.(event)
@@ -1567,6 +1539,22 @@ function AiConversationBody({
           return prev
         })
       },
+      // An answer takes seconds; a look that stalls gives up and the search order stands
+      pickImages: async ({ title, brief, query, candidates, signal }) => {
+        if (!settingsSupportVision(settingsRef.current)) return null
+        const thumbs = await window.slidesApi.imageThumbs([...candidates]).catch(() => [])
+        // the model numbers what it is shown: `shown[n]` is the candidate picture n+1 is
+        const shown = candidates.flatMap((_, i) => (thumbs[i] ? [i] : []))
+        if (shown.length === 0) return null
+        const { system, user } = imagePickRequest({ title, brief, query, count: shown.length })
+        const r = await runLlmOnce(system, user, IMAGE_PICK_SILENCE_MS, true, signal, undefined, {
+          images: shown.map((i) => thumbs[i]!),
+        })
+        const picked = r.ok && r.text ? parseImagePick(r.text, shown.length) : null
+        if (!picked) return null
+        const searchAgain = picked.length ? null : parseImagePickSearch(r.text!)
+        return { suited: picked.map((n) => shown[n]!), ...(searchAgain ? { searchAgain } : {}) }
+      },
       searchImages: async (query: string, maxResults: number) => {
         try {
           const r = await window.slidesApi.imageSearch(query, maxResults)
@@ -1580,7 +1568,6 @@ function AiConversationBody({
           return []
         }
       },
-      imageSourcePref: () => settingsRef.current?.imageSource ?? 'auto',
       setImageSourcePref: (source) => {
         const cur = settingsRef.current
         if (!cur || cur.imageSource === source) return
@@ -1643,6 +1630,20 @@ function AiConversationBody({
       // generate_image rides the locally configured image model — advertise it
       // exactly while one resolves (same predicate the deck image sourcing uses)
       imageModelAvailable: () => !!pickImageModel(settingsRef.current!),
+      imageGenAvailable: () =>
+        imageGenerationAvailable(settingsRef.current, chaofficeLoggedInRef.current),
+      generatePicture: {
+        // a user-key image model hands back a local file, which the page build does not read
+        available: () =>
+          imageGenerationAvailable(settingsRef.current, chaofficeLoggedInRef.current) &&
+          !(settingsRef.current && activeMediaConfig(settingsRef.current, 'image')),
+        make: async (prompt, aspectRatio) => {
+          const r = await window.slidesApi.generateImage({ prompt, aspectRatio })
+          return r.url && /^https?:\/\//i.test(r.url) ? r.url : null
+        },
+      },
+      mediaAnalysisAvailable: () =>
+        mediaAnalysisAvailable(settingsRef.current, chaofficeLoggedInRef.current),
       unreadTextAttachments: () =>
         availableAttachments()
           .filter(
@@ -2367,7 +2368,7 @@ function AiConversationBody({
     let forceGeometryOnly = false
     let truncatedInARow = 0
     try {
-      for (const page of capped) {
+      for (const page of pages) {
         if (controller.signal.aborted) break
         if (truncatedInARow >= QC_MAX_TRUNCATED_IN_A_ROW) {
           lines.push(tGlobal('aiQcPageSkipped', { n: page + 1 }))
@@ -2430,9 +2431,6 @@ function AiConversationBody({
           lines.push(tGlobal('aiQcPageOk', { n: page + 1 }))
         }
         patchLastAssistant({ text: renderEntry() })
-      }
-      if (pages.length > capped.length) {
-        lines.push(tGlobal('aiQcCapped', { count: pages.length - capped.length }))
       }
       if (controller.signal.aborted) lines.push(tGlobal('aiQcStopped'))
     } finally {

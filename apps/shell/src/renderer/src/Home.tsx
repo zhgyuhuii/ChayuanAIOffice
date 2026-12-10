@@ -54,6 +54,7 @@ import {
   relayStopCommand,
   resolveRelayConfirm,
 } from './home-chat/relay-client'
+import { PersonIcon } from './PersonIcon'
 
 import type { IntegrationsApi } from '../../shared/integrations-api'
 import type { McpClientApi } from '../../shared/mcp-client-api'
@@ -99,7 +100,7 @@ const PAGE_SIZE = 50
    sync with the main-process open-dialog filter (OPEN_DIALOG_EXTENSIONS). */
 // LOCAL(2026-12-03, main@3ac661d35): .xmind 加入打开过滤器（与主进程 OPEN_DIALOG_EXTENSIONS 同步）
 const OPEN_LOCAL_EXTENSIONS =
-  '.docx / .doc / .dot / .odt / .ott / .hwpx / .hwp / .xlsx / .xlsm / .xls / .csv / .tsv / .ods / .ots / .pptx / .ppt / .odp / .otp / .pdf / .md / .markdown / .txt / .json / .html / .xmind'
+  '.docx / .doc / .dot / .odt / .ott / .hwpx / .hwp / .xlsx / .xlsm / .xls / .csv / .tsv / .ods / .ots / .pptx / .ppt / .odp / .otp / .pdf / .md / .markdown / .txt / .json / .html / .xmind / .whiteboard'
 
 /**
  * Width of the viewport that fixed-position menus anchor to. The layout engine
@@ -599,6 +600,7 @@ function AccountEntry({
           loginWaiting={waiting}
           loginUrl={authUrl}
           urlCopied={urlCopied}
+          loginErrorText={errorText}
           onOpenLoginUrl={openLoginUrl}
           onCopyLoginUrl={copyLoginUrl}
           onClose={() => onSettingsOpenChange(false)}
@@ -708,8 +710,10 @@ function AccountEntry({
             </svg>
           ) : wx.loggedIn && wx.avatarDataUrl ? (
             <img className="account-avatar-img" src={wx.avatarDataUrl} alt="" />
-          ) : (
+          ) : loggedIn ? (
             initial
+          ) : (
+            <PersonIcon className="account-avatar-person" />
           )}
             {skillUpdate && (
               <span className="account-badge" role="img" aria-label={t('intgUpdateDue')} />

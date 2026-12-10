@@ -10,7 +10,6 @@ import type {
   PictureRenderNode,
   TableRenderNode,
 } from '@chaoffice/pptx-render'
-import { animGalleryKind } from './animation-play'
 import type {
   AiSettingsV2,
   AnimEffectKind,
@@ -24,6 +23,7 @@ import type {
   EditTableStyleOp,
   GetLayoutsResult,
   GradientFillSpec,
+  SchemeFillSpec,
   InsertKind,
   LinkTargetOp,
   MasterPartItem,
@@ -90,7 +90,7 @@ import { ReorderObjectsView } from './components/ReorderObjectsView'
 import { mergeLayerOrder } from './reorder-view'
 import { useVisibleThumbs } from './use-visible-thumbs'
 import { MasterView, masterFitWidth, type MasterGuideActions } from './MasterView'
-import type { InheritedGuides } from '../shared/ipc'
+import type { InheritedGuides, ShapeKey } from '../shared/ipc'
 import type { HandoutPick } from '../shared/handout-page'
 import {
   TextEditOverlay,
@@ -99,6 +99,7 @@ import {
   editSelectionText,
   lookupWordAtSelection,
   liveAlign,
+  markSelectionColorScheme,
   liveBulletChar,
   liveRtl,
   restoreEditSelection,
@@ -128,6 +129,7 @@ import {
   type ContextTab,
   type ContextTabRequest,
 } from './components/context-tabs'
+import { MorphStage, morphOption } from './components/MorphStage'
 import { SlideShowView } from './components/SlideShowView'
 import type { NarrationTake } from './narration/use-recording'
 import {
@@ -143,7 +145,7 @@ import { CustomShowDialog } from './components/CustomShowDialog'
 import { PrintDialog } from './components/PrintDialog'
 import { ExportVideoDialog } from './components/ExportVideoDialog'
 import { FindReplaceDialog } from './components/FindReplaceDialog'
-import { formatClock, fromStoredShows, type CustomShow } from './slideshow-utils'
+import { formatClock, fromStoredShows, type CustomShow, type ShowSeqState } from './slideshow-utils'
 import { ContextMenu } from './components/ContextMenu'
 import { ShapeGalleryPopover } from './components/ShapeGalleryPopover'
 import { PasteOptionsFloater } from './components/PasteOptionsFloater'
@@ -191,6 +193,7 @@ import { SlideSizeDialog } from './components/SlideSizeDialog'
 import { NotesPageView } from './components/NotesPageView'
 import { SetUpShowDialog } from './components/SetUpShowDialog'
 import type { ShowInk } from './show-ink'
+import type { LinkedShow } from './linked-show'
 import { fitViewport } from './view-zoom'
 import { ViewZoomDialog } from './components/ViewZoomDialog'
 import { ThemeColorsDialog } from './components/ThemeColorsDialog'
@@ -243,6 +246,10 @@ import {
   aiPanelInitiallyOpen,
   rememberAiPanelOpen,
   useAiSidebarEnabled,
+  ImageViewer,
+  ColorPickerThemeContext,
+  type ThemeColorPick,
+  type ThemePaletteCell,
 } from '@chaoffice/ui'
 import type { ChartPresetDef, IconDef, SmartArtDef } from './insert-presets'
 import { InsertImageDialog } from '@chaoffice/ui/InsertImageDialog'
@@ -257,6 +264,7 @@ import { transitionPlay, type TransitionPlay } from './transition-options'
 import { TransitionCanvas, type StageShot } from './components/TransitionCanvas'
 import { WHOLE_PAGE } from './video-export/transitions'
 import { AiPanel } from './ai/AiPanel'
+import type { PageDraft } from './ai/page-draft'
 import { ChartDataDialog } from './components/ChartDataDialog'
 import { readsColumnsByPosition } from './components/ChartTypeDialog'
 import type { BrushFormat } from './format-brush'
@@ -301,7 +309,7 @@ import { bytesToBase64 } from './insert-actions'
 import { classifyDroppedFile, fileExt } from '../shared/media-kinds'
 import * as animationActions from './animation-actions'
 import type { AnimSequence } from './animation-actions'
-import { canvasMotionPathOf } from './motion-path-edit'
+import { canvasMotionPathOf, type PathDrawKind } from './motion-path-edit'
 import * as showActions from './show-actions'
 import * as slideActions from './slide-actions'
 import * as zoomActions from './zoom-actions'
@@ -318,6 +326,14 @@ import * as styleActions from './style-actions'
 import * as effectsActions from './effects-actions'
 import { accentColors } from './effect-presets'
 import { selectionTargets, takesEffects } from './selection-targets'
+import {
+  findMember,
+  findOnSlide,
+  leafMembers,
+  memberCorners,
+  memberOnSlide,
+  memberSlideBox,
+} from './group-members'
 import { handleGlobalKeydown, inEditorOverlay, slideRailHasFocus } from './keyboard-actions'
 import { pasteFormats, type PasteFormat } from './paste-special'
 import { clickSelection, currentAfterHistory, normalizeSelection } from '../shared/slide-selection'
@@ -549,6 +565,7 @@ export function App() {
   const [smartArtFocus, setSmartArtFocus] = useState<{ key: string; path: number[] } | null>(null)
   /** Element-scoped AI edits waiting to be submitted (session-only, see the queue helpers below) */
   const [editQueue, setEditQueue] = useState<EditQueueItem[]>([])
+  const [pageDraft, setPageDraft] = useState<PageDraft | null>(null)
   // Armed shape draw mode (ribbon gallery pick); null = normal selection behavior
   const [drawKind, setDrawKind] = useState<InsertKind | null>(null)
   /** Latest-state bundle for the extracted action modules; refreshed every render (see action-context.ts). */
@@ -675,15 +692,36 @@ export function App() {
   // ── Animations tab: current page's animation list + pane/preview ─────────────
   const [animations, setAnimations] = useState<AnimationItem[]>([])
   const [showAnimPane, setShowAnimPane] = useState(false)
+  // PowerPoint moves a path drawn for a shape to the shape's centre only once the document has shown its Animation Pane
+  const animPaneShownRef = useRef(false)
+  if (showAnimPane) animPaneShownRef.current = true
   /** Effect Options > Path > Edit Points is on for the picked path effect */
   const [pathEdit, setPathEdit] = useState<number | null>(null)
+  /**
+   * Path Animation > Custom: the path being drawn on the slide, for the selected objects or,
+   * with `rows`, for the effects selected in the pane
+   */
+  const [pathDraw, setPathDraw] = useState<{
+    sourceIds: string[]
+    rows: number[] | null
+    kind: PathDrawKind
+    fromCentre: boolean
+  } | null>(null)
   const [animTabOpen, setAnimTabOpen] = useState(false)
   const onRibbonTab = useCallback((tab: string) => setAnimTabOpen(tab === 'animations'), [])
-  /** Animation pane selection (the timing controls bind to it first); -1 = none */
-  const [selAnim, setSelAnim] = useState(-1)
+  /** Animation pane selection, the row the timing controls bind to last */
+  const [selAnims, setSelAnims] = useState<number[]>([])
+  const selAnim = selAnims.at(-1) ?? -1
+  const setSelAnim = useCallback((value: React.SetStateAction<number>) => {
+    setSelAnims((sel) => {
+      const cur = sel.at(-1) ?? -1
+      const next = typeof value === 'function' ? value(cur) : value
+      return next === cur ? sel : next < 0 ? [] : [next]
+    })
+  }, [])
   /** Canvas animation preview (plays when nonce>0; re-entering +1) */
   const [animPreview, setAnimPreview] = useState(0)
-  /** Ribbon hover preview: the hovered effect played on the selection without applying */
+  /** AutoPreview: the effect just applied, played on its objects */
   const [hoverAnim, setHoverAnim] = useState<{
     nonce: number
     items: AnimationItem[]
@@ -1138,12 +1176,16 @@ export function App() {
     // to the remounted .stage-wrap or window resizes stop re-fitting the canvas
   }, [hasDoc, fitZoom, rawFit, viewMode])
 
+  // counts the files opened here: a rename keeps it, a second untitled deck does not
+  const [openedDeck, setOpenedDeck] = useState(0)
   const applyOpen = useCallback(
     (result: { path: string; slides: RenderSlide[]; defaultFont?: string } | null) => {
       if (!result) return
       setSlides(result.slides)
       setDefaultFont(result.defaultFont ?? null)
       setPath(result.path)
+      setOpenedDeck((n) => n + 1)
+      animPaneShownRef.current = false
       setCurrent(0)
       setSelectedSlides([0])
       setSelectedIds([])
@@ -1190,23 +1232,24 @@ export function App() {
     if (enteredGroupId && !enteredGroupNode) setEnteredGroupId(null)
   }, [enteredGroupId, enteredGroupNode])
 
-  /** Find a node by id (top level, or the group's children during in-group editing — the latter carries groupId for geometry commits) */
+  /**
+   * Find a node by id: top level, or during in-group editing a member of the group at any
+   * depth. A member carries groupId (the top-level group, for commits) and the groups above it.
+   */
   const findNodeCtx = useCallback(
-    (id: string): { node: RenderNode; groupId?: string } | null => {
+    (id: string): { node: RenderNode; groupId?: string; groups?: GroupRenderNode[] } | null => {
       const top = slides[current]?.nodes.find((n) => n.sourceId === id)
       if (top) return { node: top }
-      const c = enteredGroupNode?.children.find((x) => x.sourceId === id)
-      return c ? { node: c, groupId: enteredGroupNode!.sourceId } : null
+      const m = enteredGroupNode && findMember(enteredGroupNode, id)
+      return m ? { node: m.node, groupId: enteredGroupNode.sourceId, groups: m.groups } : null
     },
     [slides, current, enteredGroupNode],
   )
 
-  /** When id is a child of the group being edited, provide groupId (format ops go through the in-group patch pipeline) */
+  /** When id is a member of the group being edited, provide groupId (format ops go through the in-group patch pipeline) */
   const groupIdOf = useCallback(
     (id: string): string | undefined =>
-      enteredGroupNode?.children.some((c) => c.sourceId === id)
-        ? enteredGroupNode!.sourceId
-        : undefined,
+      enteredGroupNode && findMember(enteredGroupNode, id) ? enteredGroupNode.sourceId : undefined,
     [enteredGroupNode],
   )
 
@@ -1702,15 +1745,20 @@ export function App() {
       for (const id of ids) {
         const ctx = findNodeCtx(id)
         if (!ctx) continue
-        // Children of an entered group carry group-local coordinates
-        const parent = ctx.groupId ? findNodeCtx(ctx.groupId)?.node : null
-        const ox = parent?.box.x ?? 0
-        const oy = parent?.box.y ?? 0
+        // A member of the entered group lies in the px of the group it sits in
         const b = ctx.node.box
-        minX = Math.min(minX, ox + b.x)
-        minY = Math.min(minY, oy + b.y)
-        maxX = Math.max(maxX, ox + b.x + b.w)
-        maxY = Math.max(maxY, oy + b.y + b.h)
+        const corners: Array<[number, number]> = ctx.groups
+          ? memberCorners({ node: ctx.node, groups: ctx.groups })
+          : [
+              [b.x, b.y],
+              [b.x + b.w, b.y + b.h],
+            ]
+        for (const [x, y] of corners) {
+          minX = Math.min(minX, x)
+          minY = Math.min(minY, y)
+          maxX = Math.max(maxX, x)
+          maxY = Math.max(maxY, y)
+        }
       }
       if (!Number.isFinite(minX)) return null
       // Anchor to the visible part of the element and hand the canvas band along:
@@ -1924,6 +1972,16 @@ export function App() {
       live = false
     }
   }, [slides])
+  const [themePalette, setThemePalette] = useState<ThemePaletteCell[][] | null>(null)
+  useEffect(() => {
+    let live = true
+    void window.slidesApi.getThemePalette(current).then((grid) => {
+      if (live) setThemePalette(grid)
+    })
+    return () => {
+      live = false
+    }
+  }, [slides, current])
   const applyThemeVariant = useCallback(
     (scheme: ThemeScheme) => styleActions.applyThemeVariant(ctxRef.current, scheme),
     [],
@@ -2004,8 +2062,8 @@ export function App() {
 
   const pasteClipboard = useCallback(() => clipboardActions.pasteClipboard(ctxRef.current), [])
   const duplicateSelected = useCallback(
-    (ids: string[], dxPx = 16, dyPx = 16) =>
-      clipboardActions.duplicateSelected(ctxRef.current, ids, dxPx, dyPx),
+    (ids: string[], dxPx: number, dyPx: number) =>
+      clipboardActions.duplicateSelected(ctxRef.current, ids, { dxPx, dyPx, dragged: true }),
     [],
   )
 
@@ -2035,21 +2093,22 @@ export function App() {
       }
       if (animPainter && id) animationActions.applyAnimPainter(ctxRef.current, id)
       // Clicking blank/an element outside the group during in-group editing = exit the group
-      if (
-        enteredGroupId &&
-        (id == null || !enteredGroupNode?.children.some((c) => c.sourceId === id))
-      ) {
-        setEnteredGroupId(null)
-      }
+      if (enteredGroupId && (id == null || !groupIdOf(id))) setEnteredGroupId(null)
+      setSelAnims([])
       setSelectedId(id, additive)
     },
-    [brushMode, animPainter, applyBrushToElement, setSelectedId, enteredGroupId, enteredGroupNode],
+    [brushMode, animPainter, applyBrushToElement, setSelectedId, enteredGroupId, groupIdOf],
   )
 
-  const handleEnterGroup = useCallback((groupId: string, childId: string | null) => {
-    setEnteredGroupId(groupId)
-    setSelectedIds(childId ? [childId] : [])
-  }, [])
+  const handleEnterGroup = useCallback(
+    (groupId: string, childId: string | null) => {
+      // the format painter and the animation painter take the click for the object itself
+      if (brushMode || animPainter) return handleCanvasSelect(groupId)
+      setEnteredGroupId(groupId)
+      setSelectedIds(childId ? [childId] : [])
+    },
+    [brushMode, animPainter, handleCanvasSelect],
+  )
 
   const insertTable = useCallback(
     (rows: number, cols: number) => insertActions.insertTable(ctxRef.current, rows, cols),
@@ -2456,15 +2515,40 @@ export function App() {
     nonce: number
     /** the slide before this one and this one, drawn off screen; left out for Morph */
     frames?: { prev: StageShot | null; next: StageShot }
+    /** Morph from the slide before: the show's own tween, over the canvas */
+    morph?: {
+      from: RenderSlide
+      to: RenderSlide
+      fromKeys: ShapeKey[]
+      toKeys: ShapeKey[]
+      durationMs?: number
+    }
   } | null>(null)
   const transPreviewRun = useRef(0)
   const previewTransitionOnCanvas = useCallback(async () => {
     const run = ++transPreviewRun.current
     const page = slides[current]
     // what the file has now: a kind or choice just applied is already there
-    const play = transitionPlay(await window.slidesApi.getTransitionInfo(current), Math.random())
+    const info = await window.slidesApi.getTransitionInfo(current)
+    const play = transitionPlay(info, Math.random())
     if (!play || !page || run !== transPreviewRun.current) return
     if (play.kind === 'morph') {
+      const from = slides[current - 1]
+      if (from) {
+        const [fromKeys, toKeys] = await Promise.all([
+          window.slidesApi.getShapeKeys(current - 1),
+          window.slidesApi.getShapeKeys(current),
+        ])
+        if (run !== transPreviewRun.current) return
+        setTransPreview({
+          play,
+          nonce: run,
+          // unset, the tween runs for as long as the show's does
+          morph: { from, to: page, fromKeys, toKeys, durationMs: info?.durationMs ?? undefined },
+        })
+        return
+      }
+      // the first slide has nothing to morph from
       // drop the class for one frame so previewing again restarts the animation
       setTransPreview(null)
       requestAnimationFrame(() => setTransPreview({ play, nonce: run }))
@@ -2514,7 +2598,7 @@ export function App() {
 
   // Clear pane selection and preview on page switch
   useEffect(() => {
-    setSelAnim(-1)
+    setSelAnims([])
     setAnimPreview(0)
     setHoverAnim(null)
   }, [current, path])
@@ -2525,6 +2609,21 @@ export function App() {
       animationActions.hoverPreviewAnimation(ctxRef.current, effect, motionPath, variant),
     [],
   )
+  // selecting on the slide lets go of the pane's effect: the next gallery pick adds
+  const selectionKey = selectedIds.join('\n')
+  // rows that arrive late, read back after a shape was picked, do not join that shape
+  useEffect(() => {
+    if (selectionKey && selAnims.length) setSelAnims([])
+  }, [selectionKey, selAnims])
+
+  // PowerPoint: rows picked in the pane are the selection, the shapes on the slide are let go of
+  const selectAnimRows = useCallback(
+    (rows: number[]) => {
+      setSelAnims(rows)
+      if (rows.length) setSelectedIds([])
+    },
+    [setSelectedIds],
+  )
 
   // Effect Options > Sequence: how the next effect applied to a text shape is laid out
   const [animSequence, setAnimSequence] = useState<AnimSequence>('asOne')
@@ -2534,7 +2633,7 @@ export function App() {
   )
 
   const applyAnimation = useCallback(
-    (effect: AnimEffectKind | 'none') => animationActions.applyAnimation(ctxRef.current, effect),
+    (effect: AnimEffectKind) => animationActions.applyAnimation(ctxRef.current, effect),
     [],
   )
   /** 动画 tab 效果选项: rewrite the timing-bound animation's variant */
@@ -2554,6 +2653,21 @@ export function App() {
     (path: string) => animationActions.setAnimMotionPath(ctxRef.current, path),
     [],
   )
+  const setAnimPathLocked = useCallback(
+    (locked: boolean) => animationActions.setAnimPathLocked(ctxRef.current, locked),
+    [],
+  )
+  const startPathDraw = useCallback((kind: PathDrawKind) => {
+    const draw = animationActions.pathDrawTargets(ctxRef.current)
+    if (draw) setPathDraw({ ...draw, kind, fromCentre: animPaneShownRef.current })
+  }, [])
+  const pathDrawRef = useRef(pathDraw)
+  pathDrawRef.current = pathDraw
+  const endPathDraw = useCallback((paths: Record<string, string> | null) => {
+    const draw = pathDrawRef.current
+    setPathDraw(null)
+    if (draw && paths) animationActions.applyDrawnMotionPath(ctxRef.current, paths)
+  }, [])
   const reverseAnimMotionPath = useCallback(
     () => animationActions.reverseAnimMotionPath(ctxRef.current),
     [],
@@ -2591,15 +2705,28 @@ export function App() {
   }, [animBrush])
 
   /** Index of the animation bound to the timing controls: pane selection first, else the selected shape's last one. */
-  const timingIdx = useMemo(() => {
-    if (selAnim >= 0 && selAnim < animations.length) return selAnim
-    if (selectedIds.length > 0) {
-      for (let i = animations.length - 1; i >= 0; i--) {
-        if (animations[i]!.sourceId === selectedIds[0]) return i
-      }
-    }
-    return -1
-  }, [selAnim, animations, selectedIds])
+  // a selected member stands for its top-level group on the Animations tab
+  const animSubjectIds = useMemo(
+    () => animationActions.animSubjects({ slides, current, selectedIds }),
+    [slides, current, selectedIds],
+  )
+  const animSubjectId = animSubjectIds[0]
+
+  const timingIdx = useMemo(
+    () => animationActions.timingRowOf({ animations, selAnims }, animSubjectId),
+    [selAnims, animations, animSubjectId],
+  )
+
+  const canDrawPath = useMemo(
+    () =>
+      !!animationActions.pathDrawTargets({ slides, current, selectedIds, animations, selAnims }),
+    [slides, current, selectedIds, animations, selAnims],
+  )
+
+  const timingMixed = useMemo(
+    () => animationActions.mixedAnimTiming({ animations, selAnims }),
+    [animations, selAnims],
+  )
 
   // the path of the effect the Animations tab is on is drawn on the slide while that tab or the pane is open
   const timingAnim = timingIdx >= 0 ? animations[timingIdx] : undefined
@@ -2612,6 +2739,17 @@ export function App() {
     if (!pathEditing) setPathEdit(null)
   }, [pathEditing])
   useEscOverlay(pathEditing, () => setPathEdit(null))
+  // the drawing belongs to the object or the effects it was started for, on the slide it is on
+  useEffect(() => {
+    if (!pathDraw) return
+    const kept = pathDraw.rows
+      ? selectedIds.length === 0 &&
+        pathDraw.rows.join() === animationActions.selectedAnimRows({ animations, selAnims }).join()
+      : pathDraw.sourceIds.join('\n') === animSubjectIds.join('\n')
+    if (!kept || editing) setPathDraw(null)
+  }, [pathDraw, selectedIds, animations, selAnims, animSubjectIds, editing])
+  useEffect(() => setPathDraw(null), [current, path, viewMode])
+  useEscOverlay(!!pathDraw, () => setPathDraw(null))
 
   // a hidden object has no node to click in the show
   const listTriggerObjects = useCallback(
@@ -2631,20 +2769,36 @@ export function App() {
     [],
   )
   const moveAnimation = useCallback(
-    (idx: number, dir: -1 | 1) => animationActions.moveAnimation(ctxRef.current, idx, dir),
+    (idx: number, dir: -1 | 1, lineOf?: animationActions.AnimLineOf) =>
+      animationActions.moveAnimation(ctxRef.current, idx, dir, lineOf),
     [],
   )
   const deleteAnimation = useCallback(
-    (idx: number) => animationActions.deleteAnimation(ctxRef.current, idx),
+    (idx: number, lineOf?: animationActions.AnimLineOf) =>
+      animationActions.deleteAnimation(ctxRef.current, idx, lineOf),
     [],
   )
 
   /** Selected shape's current animation effect (gallery highlight: first match). */
-  const selectedAnimEffect = useMemo(() => {
-    if (selectedIds.length === 0) return null
-    const first = animations.find((a) => a.sourceId === selectedIds[0])
-    return first ? animGalleryKind(first) : null
-  }, [selectedIds, animations])
+  const selectedAnimEffect = useMemo(
+    () => animationActions.galleryEffectOf({ animations, selAnims }, animSubjectId),
+    [animSubjectId, animations, selAnims],
+  )
+
+  // with no shape selected the galleries list what the shapes of the selected rows can take
+  const selectionAnimText = useMemo(
+    () =>
+      animationActions.animSelectionText({
+        slides,
+        current,
+        selectedIds: selectedIds.length
+          ? selectedIds
+          : animationActions
+              .selectedAnimRows({ animations, selAnims })
+              .map((i) => animations[i]!.sourceId),
+      }),
+    [slides, current, selectedIds, animations, selAnims],
+  )
 
   const toggleAnimPane = useCallback(() => {
     setShowAnimPane((v) => {
@@ -2825,8 +2979,14 @@ export function App() {
       showActions.exitPresenterView(ctxRef.current, lastIndex, ink),
     [],
   )
+  const switchShowToPresenter = useCallback(
+    (lastIndex: number, ink?: ShowInk, linked?: LinkedShow, sequence?: ShowSeqState) =>
+      showActions.switchShowToPresenter(ctxRef.current, lastIndex, ink, linked, sequence),
+    [],
+  )
   const switchPresenterToShow = useCallback(
-    (lastIndex: number) => showActions.switchPresenterToShow(ctxRef.current, lastIndex),
+    (lastIndex: number, sequence?: ShowSeqState) =>
+      showActions.switchPresenterToShow(ctxRef.current, lastIndex, sequence),
     [],
   )
   const toggleHidden = useCallback(
@@ -2842,8 +3002,10 @@ export function App() {
   // Picture crop / cutout (picture-edit-actions.ts)
   const startCrop = useCallback(() => pictureEditActions.startCrop(ctxRef.current), [])
   const commitCrop = useCallback(
-    (rect: { l: number; t: number; r: number; b: number } | null) =>
-      pictureEditActions.commitCrop(ctxRef.current, rect),
+    (
+      rect: { l: number; t: number; r: number; b: number } | null,
+      frame: { x: number; y: number; w: number; h: number },
+    ) => pictureEditActions.commitCrop(ctxRef.current, rect, frame),
     [],
   )
   const cancelCrop = useCallback(() => pictureEditActions.cancelCrop(ctxRef.current), [])
@@ -3521,16 +3683,12 @@ export function App() {
   const canvasRef = useRef<SlideCanvasHandle>(null)
   const editNode = useMemo(() => {
     if (!editing || !slide) return null
-    // In-group-editing children: compose the group offset into an absolute box (the canvas only allows text editing when the group is unrotated/unflipped/unscaled)
+    // A member of the entered group: its box as it stands on the slide (the canvas only
+    // lets a member be typed in when no group above it is flipped)
     if (editing.groupId) {
       const g = slide.nodes.find((n) => n.sourceId === editing.groupId)
-      if (g?.type !== 'group') return null
-      const c = (g as GroupRenderNode).children.find((x) => x.sourceId === editing.sourceId)
-      if (!c) return null
-      return {
-        ...c,
-        box: { ...c.box, x: g.box.x + c.box.x, y: g.box.y + c.box.y },
-      } as ShapeRenderNode
+      const m = g?.type === 'group' ? findMember(g, editing.sourceId) : null
+      return m ? memberSlideBox(m.node as ShapeRenderNode, m.groups) : null
     }
     return slide.nodes.find((n) => n.sourceId === editing.sourceId) as ShapeRenderNode | undefined
   }, [editing, slide])
@@ -3538,10 +3696,10 @@ export function App() {
   const startEdit = useCallback(
     (sourceId: string, caret?: EditCaret) => {
       if (brushMode || animPainter) return // the click already applied the brush or the painter
-      const isChild = enteredGroupNode?.children.some((c) => c.sourceId === sourceId)
-      setEditing({ sourceId, caret, ...(isChild ? { groupId: enteredGroupNode!.sourceId } : {}) })
+      const groupId = groupIdOf(sourceId)
+      setEditing({ sourceId, caret, ...(groupId ? { groupId } : {}) })
     },
-    [enteredGroupNode, brushMode, animPainter],
+    [groupIdOf, brushMode, animPainter],
   )
 
   // Audio/video playback overlay: triggered by double-clicking a media element, closed on page switch/Escape
@@ -3558,11 +3716,10 @@ export function App() {
     },
     [current],
   )
-  const mediaPlayNode = useMemo(
-    () =>
-      mediaPlay ? (slide?.nodes.find((n) => n.sourceId === mediaPlay.sourceId) ?? null) : null,
-    [mediaPlay, slide],
-  )
+  const mediaPlayNode = useMemo(() => {
+    const at = mediaPlay && slide ? findOnSlide(slide.nodes, mediaPlay.sourceId) : null
+    return at && memberOnSlide(at.node, at.groups)
+  }, [mediaPlay, slide])
   useEffect(() => {
     if (!mediaPlay) return
     const onKey = (e: KeyboardEvent) => {
@@ -3571,7 +3728,29 @@ export function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [mediaPlay])
-  useEscOverlay(!!mediaPlay || !!drawKind || viewMode === 'reading')
+  // Picture viewer overlay: the picture's right-click menu, closed on page switch/Escape
+  const [viewImage, setViewImage] = useState<{ sourceId: string; dataUrl: string } | null>(null)
+  useEffect(() => setViewImage(null), [current])
+  useEffect(() => {
+    if (!viewImage) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setViewImage(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [viewImage])
+  useEscOverlay(!!mediaPlay || !!viewImage || !!drawKind || viewMode === 'reading')
+  // what the format pane showed before a double-click's first press selected anything
+  const paneSubject = useRef<string | null>(null)
+  const paneSubjectAtPress = useRef<string | null>(null)
+  paneSubject.current = showFormat && selectedIds.length === 1 ? selectedIds[0]! : null
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (e.detail <= 1) paneSubjectAtPress.current = paneSubject.current
+    }
+    window.addEventListener('mousedown', onDown, true)
+    return () => window.removeEventListener('mousedown', onDown, true)
+  }, [])
   const overlayOpen = useEscOverlayOpen()
   const notesAutocorrectRef = useFieldAutocorrect()
   const thesaurusPane = thesaurus && (
@@ -3921,9 +4100,10 @@ export function App() {
     return () => document.removeEventListener('selectionchange', update)
   }, [inTextEdit])
 
-  const onTextColor = useCallback((hex: string) => {
+  const onTextColor = useCallback((hex: string, theme?: ThemeColorPick) => {
     document.execCommand('styleWithCSS', false, 'true')
     document.execCommand('foreColor', false, hex)
+    if (theme) markSelectionColorScheme(hex, theme)
   }, [])
 
   const onAlign = useCallback((align: ParaAlign) => {
@@ -3939,7 +4119,8 @@ export function App() {
   )
   const onStrike = useCallback(() => onTextToggle('strike'), [onTextToggle])
   const onElementTextColor = useCallback(
-    (hex: string) => styleActions.onElementTextColor(ctxRef.current, hex),
+    (hex: string, theme?: ThemeColorPick) =>
+      styleActions.onElementTextColor(ctxRef.current, hex, theme),
     [],
   )
   // In-edit paragraph formats mutate the overlay DOM without a state change; the tick
@@ -3958,7 +4139,7 @@ export function App() {
     if (ctxRef.current.editing || ctxRef.current.editingCell) setSelRtl(liveRtl() ?? null)
   }, [])
   const onFill = useCallback(
-    (sourceId: string, fill: string | GradientFillSpec) =>
+    (sourceId: string, fill: string | GradientFillSpec | SchemeFillSpec) =>
       styleActions.onFill(ctxRef.current, sourceId, fill),
     [],
   )
@@ -3985,10 +4166,11 @@ export function App() {
 
   const model3dNode = useMemo(
     () =>
-      selectedNode?.type === 'picture' && selectedNode.model3d
+      // the model tools reach top-level models only: one read inside a group is its picture there
+      selectedNode?.type === 'picture' && selectedNode.model3d && !enteredGroupId
         ? (selectedNode as PictureRenderNode & { model3d: Model3dRotation })
         : null,
-    [selectedNode],
+    [selectedNode, enteredGroupId],
   )
 
   const [selectedChartData, setSelectedChartData] = useState<Awaited<
@@ -4000,21 +4182,23 @@ export function App() {
       return
     }
     let alive = true
-    void window.slidesApi.getChartData(current, selectedNode.sourceId).then((d) => {
+    const { sourceId } = selectedNode
+    void window.slidesApi.getChartData(current, sourceId, groupIdOf(sourceId)).then((d) => {
       if (alive) setSelectedChartData(d)
     })
     return () => {
       alive = false
     }
-  }, [selectedNode, current, slides])
+  }, [selectedNode, current, slides, groupIdOf])
 
   // Contextual tabs: expose the element type to the Ribbon for single selection
   const contextElementType = useMemo((): ContextElementType => {
     if (selectedNode) {
-      return contextElementTypeForNode(selectedNode)
+      const type = contextElementTypeForNode(selectedNode)
+      return type === 'model3d' && enteredGroupId ? null : type
     }
     return contextElementTypeForNodes(selectedIds.map((id) => findNodeCtx(id)?.node))
-  }, [selectedNode, selectedIds, findNodeCtx])
+  }, [selectedNode, selectedIds, findNodeCtx, enteredGroupId])
 
   /** Whether the selected picture supports background removal (audio/video poster frames / no data don't) */
   const contextPictureCanCutout = useMemo(() => {
@@ -4132,10 +4316,15 @@ export function App() {
     if (transparentPick && !selectedIds.includes(transparentPick)) setTransparentPick(null)
   }, [transparentPick, selectedIds])
   const [compressOpen, setCompressOpen] = useState(false)
+  const compressTargets = useMemo(
+    () => pictureFormatActions.compressTargets({ selectedIds, findNodeCtx }),
+    [selectedIds, findNodeCtx],
+  )
   const compressPictures = async (choice: {
     ppi: number | null
     deleteCropped: boolean
     selectedOnly: boolean
+    original?: true
   }): Promise<void> => {
     setCompressOpen(false)
     await flushActiveEdit(ctxRef.current)
@@ -4144,7 +4333,8 @@ export function App() {
       slideIndex: current,
       ppi: choice.ppi,
       deleteCropped: choice.deleteCropped,
-      ...(choice.selectedOnly ? { sourceIds: pictureTargets.map((x) => x.sourceId) } : {}),
+      ...(choice.original ? { original: true } : {}),
+      ...(choice.selectedOnly ? { sourceIds: compressTargets.map((x) => x.sourceId) } : {}),
     })
     if (!r) return
     if (!r.slides) {
@@ -4153,6 +4343,7 @@ export function App() {
     }
     if (cropTarget) cancelCrop()
     setSlides(r.slides)
+    if (r.reparsed) setSelectedIds([])
     setDirty(true)
     const mb = r.savedBytes / 1048576
     setStatus(
@@ -4491,6 +4682,9 @@ export function App() {
     showSetupLoadRef,
     animations,
     setAnimations,
+    selAnims,
+    setSelAnims,
+    animSelectionShown: animTabOpen || showAnimPane,
     selAnim,
     setSelAnim,
     setHoverAnim,
@@ -4590,6 +4784,7 @@ export function App() {
     newComment: () => openComments(true),
     openChangeShape: (targetId, x, y) => setShapeGalleryAt({ targetId, x, y }),
     openAltText: (sourceId) => void openAltText(sourceId),
+    openPictureViewer: (sourceId, dataUrl) => setViewImage({ sourceId, dataUrl }),
     openSmartArtText,
   }
 
@@ -4846,7 +5041,8 @@ export function App() {
     [],
   )
   const eraseInk = useCallback(
-    (sourceIds: string[]) => arrangeActions.eraseInk(ctxRef.current, sourceIds),
+    (sourceIds: string[], keep: InkStroke[]) =>
+      arrangeActions.eraseInk(ctxRef.current, sourceIds, keep),
     [],
   )
   const eraseInkPath = useCallback((path: InkPoint[]) => {
@@ -4868,6 +5064,19 @@ export function App() {
     [slides, inkHidden],
   )
   const shownSlide = shownSlides[current]
+  const draftAt = pageDraft ? (pageDraft.at ?? slides.length) : -1
+  const draftOnCanvas =
+    !!pageDraft &&
+    !editing &&
+    !editingCell &&
+    selectedIds.length === 0 &&
+    current === Math.min(draftAt, slides.length - 1)
+  const draftIsNewPage = draftAt === slides.length
+  // A page being written past the last slide gets its own thumbnail: keep it in view
+  useEffect(() => {
+    if (draftIsNewPage && draftOnCanvas)
+      thumbsListRef.current?.querySelector('.thumb-draft')?.scrollIntoView({ block: 'nearest' })
+  }, [draftIsNewPage, draftOnCanvas, slides.length])
 
   const _fileName = slide ? path?.split('/').pop() || t('appUntitledPresentation') : undefined
 
@@ -4896,7 +5105,7 @@ export function App() {
       }
     })
 
-  return (
+  const ui = (
     <div className="app">
       {insertImageOpen && (
         <InsertImageDialog
@@ -5031,6 +5240,7 @@ export function App() {
                 setPath(p)
                 setDirty(false)
               }}
+              onPageDraft={setPageDraft}
               onSetSpeakerNotes={(i, text) =>
                 flushNotes()
                   .then(() => window.slidesApi.setNotes({ slideIndex: i, text }))
@@ -5213,6 +5423,11 @@ export function App() {
               selectedNode?.type === 'picture' && !!(selectedNode as PictureRenderNode).media
             }
             timingAnim={timingIdx >= 0 ? animations[timingIdx]! : null}
+            timingMixed={timingMixed}
+            selectionAnimText={selectionAnimText}
+            onAnimPathLocked={setAnimPathLocked}
+            pathDrawing={pathDraw?.kind ?? null}
+            onDrawMotionPath={canDrawPath ? startPathDraw : undefined}
             onApplyAnimation={applyAnimation}
             onAnimVariant={applyAnimVariant}
             onAnimHoverPreview={hoverPreviewAnimation}
@@ -5376,8 +5591,8 @@ export function App() {
             }}
             contextPictureStroke={contextPictureStroke}
             onPictureStroke={afterActiveEdit(getActionCtx, (stroke) => {
-              // applies to every selected shape/picture; a selected group pierces one level
-              // down so its shape/picture members get the outline (PowerPoint semantics)
+              // applies to every selected shape/picture; a selected group passes it on to its
+              // shape/picture members, through the groups inside it (PowerPoint semantics)
               const jobs: Promise<unknown>[] = []
               for (const id of selectedIds) {
                 const n = findNodeCtx(id)?.node
@@ -5386,7 +5601,7 @@ export function App() {
                 if (n.type === 'picture' || isShapeNode(n) || isDiagramNode(n)) {
                   jobs.push(onStroke(id, stroke))
                 } else if (n.type === 'group') {
-                  for (const c of (n as GroupRenderNode).children) {
+                  for (const c of leafMembers(n)) {
                     if (c.type === 'picture' || isShapeNode(c))
                       jobs.push(
                         window.slidesApi
@@ -5394,7 +5609,7 @@ export function App() {
                             slideIndex: current,
                             sourceId: c.sourceId,
                             stroke,
-                            groupId: n.sourceId,
+                            groupId: groupIdOf(id) ?? id,
                           })
                           .then((r) => r && applySlide(current, r)),
                       )
@@ -5463,8 +5678,9 @@ export function App() {
             onShapeFill={afterActiveEdit(getActionCtx, (fill) => {
               return (async () => {
                 if (chartPick) {
-                  if (chartPickFills && typeof fill === 'string' && fill !== 'none')
-                    await recolorChartPick(chartPick, fill)
+                  const hex = typeof fill === 'object' && 'scheme' in fill ? fill.hex : fill
+                  if (chartPickFills && typeof hex === 'string' && hex !== 'none')
+                    await recolorChartPick(chartPick, hex)
                   return
                 }
                 for (const id of selectedIds) {
@@ -5998,6 +6214,8 @@ export function App() {
                                 onAdjust={onAdjust}
                                 editPoints={editPointsTarget}
                                 onEditPoints={commitEditPoints}
+                                pathDraw={pathDraw}
+                                onPathDraw={endPathDraw}
                                 motionPath={canvasMotionPath}
                                 onMotionPath={reshapeAnimMotionPath}
                                 onEditPointsVertex={(vertex) =>
@@ -6194,6 +6412,22 @@ export function App() {
                                   onDone={() => setTransPreview(null)}
                                 />
                               )}
+                              {transPreview?.morph && (
+                                <div className="ss-transition">
+                                  <MorphStage
+                                    key={transPreview.nonce}
+                                    from={transPreview.morph.from}
+                                    to={transPreview.morph.to}
+                                    fromKeys={transPreview.morph.fromKeys}
+                                    toKeys={transPreview.morph.toKeys}
+                                    images={images}
+                                    width={slide.widthPx}
+                                    durationMs={transPreview.morph.durationMs}
+                                    option={morphOption(transPreview.play.variant)}
+                                    onDone={() => setTransPreview(null)}
+                                  />
+                                </div>
+                              )}
                               {animPreview > 0 && (
                                 <AnimPreviewOverlay
                                   key={animPreview}
@@ -6258,7 +6492,7 @@ export function App() {
                                   fullBox={cropTarget.fullBox}
                                   imgSrc={cropTarget.dataUrl}
                                   {...(cropTarget.matrix ? { matrix: cropTarget.matrix } : {})}
-                                  onConfirm={(rect) => void commitCrop(rect)}
+                                  onConfirm={(rect, frame) => void commitCrop(rect, frame)}
                                   onCancel={cancelCrop}
                                 />
                               )}
@@ -6269,7 +6503,7 @@ export function App() {
                                   color={inkActive.color}
                                   width={inkActive.width}
                                   onCommit={(stroke) => void commitInk(stroke)}
-                                  onErase={(ids) => void eraseInk(ids)}
+                                  onErase={(ids, keep) => void eraseInk(ids, keep)}
                                   eraser={inkEraser}
                                   onErasePath={eraseInkPath}
                                   onLasso={lassoInk}
@@ -6440,10 +6674,12 @@ export function App() {
                     />
                   ) : showAnimPane ? (
                     <AnimationPane
+                      // each slide of each file starts with its effects closed
+                      key={`${openedDeck}/${current}`}
                       slideIndex={current}
                       items={animations}
-                      selected={selAnim}
-                      onSelect={setSelAnim}
+                      selected={selAnims}
+                      onSelect={selectAnimRows}
                       onMove={moveAnimation}
                       onDelete={deleteAnimation}
                       onPreview={() => setAnimPreview((n) => n + 1)}
@@ -6648,6 +6884,7 @@ export function App() {
           onRecordDone={onRecordDone}
           setup={slideShow.setup}
           onExit={exitSlideShow}
+          onUsePresenterView={switchShowToPresenter}
         />
       )}
 
@@ -7079,6 +7316,22 @@ export function App() {
         />
       )}
 
+      {viewImage && (
+        <ImageViewer
+          src={viewImage.dataUrl}
+          lang={lang}
+          labels={{
+            zoomIn: t('appImageZoomIn'),
+            zoomOut: t('appImageZoomOut'),
+            actualSize: t('appImageActualSize'),
+            fitToWindow: t('appImageFitWindow'),
+            save: '',
+            close: t('appImageCloseEsc'),
+          }}
+          onClose={() => setViewImage(null)}
+        />
+      )}
+
       {customShowDlgOpen && (
         <CustomShowDialog
           shows={customShows}
@@ -7243,6 +7496,9 @@ export function App() {
         />
       )}
     </div>
+  )
+  return (
+    <ColorPickerThemeContext.Provider value={themePalette}>{ui}</ColorPickerThemeContext.Provider>
   )
 }
 

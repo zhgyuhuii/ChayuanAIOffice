@@ -29,9 +29,6 @@
   --sheets-ai-error-bg: rgb(198 40 40 / 8%);
   --sheets-notice-border: rgb(33 115 70 / 25%);
   --sheets-statusbar-bg: #f3f4f6;
-  /* Excel-style header: grey chrome around a raised white ribbon card */
-  --sheets-chrome-bg: #eeeff1;
-  --sheets-ribbon-card-shadow: 0 1px 3px rgb(0 0 0 / 10%), 0 0 0 1px rgb(0 0 0 / 5%);
   --sheets-statusbar-border: #e1e4e8;
   --sheets-statusbar-hover: rgb(0 0 0 / 8%);
   --sheets-zoom-slider: #8a8886;
@@ -92,6 +89,12 @@
   --sheets-shadow-slicer: 0 6px 18px rgb(15 40 30 / 14%);
   --sheets-shadow-toast: 0 4px 16px rgb(0 0 0 / 18%);
   --sheets-shadow-composer: 0 6px 30px rgb(0 0 0 / 8%);
+  /* View ▸ Page Layout: the desk the pages lie on, and their rulers */
+  --sheets-page-layout-bg: #e4e4e4;
+  --sheets-page-shadow: 0 1px 4px rgb(0 0 0 / 22%);
+  --sheets-ruler-bg: #ffffff;
+  --sheets-ruler-margin: #d6d6d6;
+  --sheets-ruler-ink: #6b6b6b;
 
   /* Same stack as docs/slides — an Inter fallback here made ribbon labels
      render in a different face than the other apps on machines with Inter */
@@ -121,8 +124,6 @@
   --sheets-ai-error-bg: rgb(242 139 130 / 12%);
   --sheets-notice-border: rgb(52 168 83 / 35%);
   --sheets-statusbar-bg: #252525;
-  --sheets-chrome-bg: #1a1a1a;
-  --sheets-ribbon-card-shadow: 0 0 0 1px rgb(255 255 255 / 8%);
   --sheets-statusbar-border: #3a3a3a;
   --sheets-statusbar-hover: rgb(255 255 255 / 10%);
   --sheets-zoom-slider: #777;
@@ -137,6 +138,11 @@
   --sheets-validation-prompt-border: #8f8663;
   --sheets-validation-prompt-ink: #f2ecd0;
   --sheets-validation-prompt-shadow: rgb(0 0 0 / 45%);
+  --sheets-page-layout-bg: #1b1b1b;
+  --sheets-page-shadow: 0 1px 6px rgb(0 0 0 / 70%);
+  --sheets-ruler-bg: #2b2b2b;
+  --sheets-ruler-margin: #3c3c3c;
+  --sheets-ruler-ink: #a3a3a3;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -154,8 +160,6 @@
     --sheets-ai-error-border: rgb(242 139 130 / 45%);
     --sheets-ai-error-bg: rgb(242 139 130 / 12%);
     --sheets-notice-border: rgb(52 168 83 / 35%);
-    --sheets-chrome-bg: #1a1a1a;
-    --sheets-ribbon-card-shadow: 0 0 0 1px rgb(255 255 255 / 8%);
     --sheets-statusbar-bg: #252525;
     --sheets-statusbar-border: #3a3a3a;
     --sheets-statusbar-hover: rgb(255 255 255 / 10%);
@@ -171,6 +175,11 @@
     --sheets-validation-prompt-border: #8f8663;
     --sheets-validation-prompt-ink: #f2ecd0;
     --sheets-validation-prompt-shadow: rgb(0 0 0 / 45%);
+    --sheets-page-layout-bg: #1b1b1b;
+    --sheets-page-shadow: 0 1px 6px rgb(0 0 0 / 70%);
+    --sheets-ruler-bg: #2b2b2b;
+    --sheets-ruler-margin: #3c3c3c;
+    --sheets-ruler-ink: #a3a3a3;
   }
 }
 
@@ -444,19 +453,37 @@ textarea:disabled {
   color: var(--text-muted);
 }
 
+/* Queries & Connections: a row that can refresh here ends with a Refresh button. */
+.queries-list li {
+  display: flex;
+}
+
+.queries-list li > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.queries-list .query-refresh {
+  flex: none;
+  width: auto;
+  border-left: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 .excel-header {
   position: relative;
   z-index: 10;
   /* same divider weight as the docs/slides ribbons: their --border-strong, no drop shadow */
   border-bottom: 1px solid var(--border-strong);
   /* Excel's grey chrome; the ribbon band sits on it as a raised card */
-  background: var(--sheets-chrome-bg);
+  background: var(--ribbon-frame-bg);
 }
 
 .excel-header .ribbon {
   margin: 2px 8px 6px;
   border-radius: 8px;
-  box-shadow: var(--sheets-ribbon-card-shadow);
+  box-shadow: var(--ribbon-card-shadow);
 }
 
 /* The ribbon's dropdown popovers render inside this header, so their z-index
@@ -493,7 +520,7 @@ textarea:disabled {
   /* same tab-row metrics as PowerPoint's ribbon (slides app): 5px top inset, no
      bottom padding, no divider line — the row blends into the band below */
   padding: 5px 10px 0;
-  background: var(--sheets-chrome-bg);
+  background: var(--ribbon-frame-bg);
   /* the tab row doubles as the frameless-window drag region */
   -webkit-app-region: drag;
   user-select: none;
@@ -1931,13 +1958,17 @@ html.chaoffice-popover-open .ribbon-tabs {
   align-content: center;
 }
 
-/* The View tab's Show group holds five toggles. Stacked in one column they
-   need 83px and the ribbon band has 75px, so the last one — the
-   cross-highlight toggle — was sliced off by the band's overflow clip.
-   Two columns fit with room to spare. */
+/* The View tab's Show group: two columns, as on Excel's View tab, so the
+   toggles fit the ribbon band's height. */
 .check-column.check-column-view {
-  grid-template-columns: repeat(2, max-content);
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   column-gap: 14px;
+}
+
+.check-item:disabled {
+  opacity: 0.45;
 }
 
 /* Page Layout's Gridlines/Headings column captions. */
@@ -2264,26 +2295,44 @@ button.check-item:hover {
 }
 
 /* Floating selection Ask AI entry and send-now popover (docs/slides parity). */
-.ai-ask-trigger {
+.ai-ask-entry {
   position: fixed;
   z-index: 59;
   display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-30);
   background: var(--surface);
-  color: var(--color-ai-action);
-  font-family: var(--gs-font-sans);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1;
   box-shadow: var(--sheets-shadow-menu);
+}
+
+.ai-ask-entry > button {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  font: 500 14px/1 var(--gs-font-sans);
   cursor: pointer;
 }
 
-.ai-ask-trigger:hover {
+.ai-ask-trigger {
+  gap: 5px;
+  padding-block: 5px;
+  padding-inline: 10px 8px;
+  border-start-start-radius: var(--radius-30);
+  border-end-start-radius: var(--radius-30);
+  color: var(--color-ai-action);
+}
+
+.ai-ask-entry > .ai-ask-dismiss {
+  justify-content: center;
+  min-width: 24px;
+  border-inline-start: 1px solid var(--border);
+  border-start-end-radius: var(--radius-30);
+  border-end-end-radius: var(--radius-30);
+  color: var(--text);
+}
+
+.ai-ask-entry > button:hover {
   background: var(--hover);
 }
 
@@ -2714,6 +2763,10 @@ textarea:focus {
   border-radius: var(--radius-small);
   padding: 0 6px;
   font-size: 11px;
+}
+
+.chart-editor input.chart-editor-range.picking {
+  border-color: var(--accent);
 }
 
 .chart-editor-error {
@@ -6250,6 +6303,29 @@ textarea:focus {
   max-height: calc(100vh - 16px) !important;
 }
 
+/* The right-click menu at the pitch of a macOS menu, as Excel shows it. Univer
+ * gives every item a 32px minimum and 4px between items, 36px a row, so the
+ * cell menu stands about 870px tall. Items take 24px with no gap between them;
+ * the 4px above and below each separator stays, so the groups still read
+ * apart. Submenus portal to body and get the same rows. */
+.univer-popup > section > .univer-overflow-y-auto,
+.univer-popup > section > .univer-overflow-y-auto .univer-grid,
+[data-u-context-menu-submenu] .univer-grid {
+  row-gap: 0;
+}
+
+.univer-popup > section > .univer-overflow-y-auto button.univer-min-h-8,
+[data-u-context-menu-submenu] button.univer-min-h-8 {
+  min-height: 24px;
+}
+
+/* A submenu Univer keeps for its 500 ms close delay once the pointer has
+ * moved to another item: hidden at once (context-submenu-switch.ts). */
+[data-u-context-menu-submenu][data-submenu-stale] {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 .ai-msg-undelivered {
   margin-top: 6px;
   display: flex;
@@ -6450,6 +6526,52 @@ textarea:focus {
   padding: 14px 12px;
   font-size: 12px;
   color: var(--text-muted);
+}
+
+/* View ▸ Page Layout: the printed pages laid over the grid canvas, which
+   keeps the formula bar and the sheet tabs in reach. */
+.page-layout-view {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  background: var(--sheets-page-layout-bg);
+}
+
+.page-layout-frame {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--sheets-page-layout-bg);
+}
+
+.page-layout-message {
+  margin: auto;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* View ▸ Zoom: Excel's percent box over Zoom to 100%. */
+.zoom-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 4px;
+  font-size: 12px;
+}
+
+.zoom-box input {
+  width: 64px;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.styles-row.as-button.active {
+  background: var(--accent-soft);
 }
 
 .watch-table {

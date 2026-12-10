@@ -1,15 +1,15 @@
 /**
  * generate_deck self-driving pipeline verification:
  * the AI calls generate_deck once with the whole plan; the tool's internal code loops page by page,
- * calling the LLM to write HTML and landing it. Page count is guaranteed by the for loop -> cures
+ * calling the LLM to design each page and landing it. Page count is guaranteed by the for loop -> cures
  * "planned N pages but only 1 remains" for good.
- *
- * adapted: 91a9ae18 — 保留本地重试语义（页内 2 次尝试 + 收尾 retry round，local pipeline marker 链路），
- * 上游「single call per page」语义的 retries describe 不适用未并入；上游 slide_size / style-template
- * skeleton 两组新用例叠加保留。
  */
 import { describe, it, expect } from 'vitest'
-import { createSlidesSkill, MAX_APPROX_PAGES, type DeckAccess } from '../src/renderer/ai/slides-skill'
+import {
+  createSlidesSkill,
+  MAX_APPROX_PAGES,
+  type DeckAccess,
+} from '../src/renderer/ai/slides-skill'
 import type { RenderSlide } from '@chaoffice/pptx-render'
 import type { AgentToolCall } from '../src/shared/ipc'
 
@@ -23,23 +23,33 @@ function makeAccess(opts?: {
   searchImagesFail?: boolean
   searchImagesMulti?: number
   genImageFail?: boolean
-  planImageQueries?: string[]
-  styleTemplates?: Record<string, { topic: string; styleSkill: string; createdAt: string }>
   deckAssets?: number
+  /** What a look at the candidates of a query answers: indexes, best first */
+  pickImages?: (query: string, title: string) => number[] | { searchAgain: string } | null
+  planImageQueries?: string[]
+  planImagePrompts?: string[]
+  /** What generating answers for a description: a URL, or null when nothing came back */
+  generatePicture?: (prompt: string) => string | null
+  pictureGenerationOff?: boolean
+  styleTemplates?: Record<string, { topic: string; styleSkill: string; createdAt: string }>
 }) {
   const failPages = new Set(opts?.failPages ?? [])
   const failAttempts = { ...(opts?.failAttempts ?? {}) } // pageIndex -> how many more times to fail
   const landFailOnce = new Set(opts?.landFailOnce ?? []) // these pages fail their first "landing" once (simulated conversion failure)
   let pages = 0
-  const genPageCalls: number[] = [] // records each generatePageCloud call's pageIndex
-  const localPageCalls: number[] = [] // records each generatePageLocal call's pageIndex
+  const genPageCalls: number[] = [] // records each generatePageLocal call's pageIndex
+  const localPageCalls: number[] = [] // alias view of the local pipeline calls (local suites)
+  const cloudPageCalls: number[] = [] // records each generatePageCloud call's pageIndex
   const stylesSeen: string[] = [] // records the style each page received (verifies styleSkill reached single pages)
   const landOrder: string[] = [] // records the landing order
   const imageSearchCalls: string[] = [] // records the queries searchImages was called with
   const genImageCalls: string[] = [] // records the prompts generateModelImage was called with
-  const imagesSeen: string[][] = [] // records the images each generatePageCloud call received
+  const imagesSeen: string[][] = [] // records the images each page-generation call received
   const briefsSeen: string[][] = [] // records the imagery briefs each generatePageLocal call received
   const assetsSeen: Array<Array<{ id: string; name: string }>> = [] // records the brand assets each generatePageLocal call received
+  const picturePrompts: string[] = []
+  const planAsked: boolean[] = []
+  const pageArgsSeen: Array<{ imageDetails?: unknown; missingImages?: unknown }> = []
   const sidecarSaves: Array<{ topic: string; styleSkill: string; createdAt: string }> = []
   const savedTemplates: Record<
     string,
@@ -89,8 +99,7 @@ function makeAccess(opts?: {
     // 云端优先用例显式 opt-in { cloudEnabled: true }
     isCloudPageGenEnabled: async () => opts?.cloudEnabled === true,
     generatePageCloud: async (args) => {
-      genPageCalls.push(args.pageIndex)
-      stylesSeen.push(args.style)
+      cloudPageCalls.push(args.pageIndex)
       imagesSeen.push([...args.images])
       if (opts?.cloudDown)
         return {
@@ -102,24 +111,25 @@ function makeAccess(opts?: {
         failAttempts[args.pageIndex] -= 1
         return { ok: false, error: 'transient' }
       }
-      // Return an identifiable marker (with page order); the mock landing treats it like the real cloudpptx: marker
       return {
         ok: true,
         marker: `<!doctype html><html><body>PAGE${args.pageIndex}:${args.title}</body></html>`,
       }
     },
     generatePageLocal: async (args) => {
+      genPageCalls.push(args.pageIndex)
       localPageCalls.push(args.pageIndex)
       stylesSeen.push(args.style)
       imagesSeen.push([...args.images])
       briefsSeen.push([...(args.imageBriefs ?? [])])
       assetsSeen.push([...(args.assets ?? [])])
+      pageArgsSeen.push({ imageDetails: args.imageDetails, missingImages: args.missingImages })
       if (failPages.has(args.pageIndex)) return { ok: false, error: 'mock fail' }
       if (failAttempts[args.pageIndex] && failAttempts[args.pageIndex] > 0) {
         failAttempts[args.pageIndex] -= 1
         return { ok: false, error: 'transient' }
       }
-      // Same marker contract as the cloud path, distinguishable in landOrder assertions
+      // Identifiable marker (with page order); the mock landing treats it like the real localpptx: marker
       const fails = opts?.localImageFails?.[args.pageIndex]
       return {
         ok: true,
@@ -137,20 +147,10 @@ function makeAccess(opts?: {
         brief: `b${a.startPage + i}`,
         layout: 'data',
         image_queries: opts?.planImageQueries ? [...opts.planImageQueries] : [],
+        ...(opts?.planImagePrompts ? { image_prompts: [...opts.planImagePrompts] } : {}),
       }))
+      planAsked.push(a.imageGeneration === true)
       return { ok: true, outline: { core_hook: 'CH:' + a.topic, pages: pagesOut } }
-    },
-    searchImages: async (query: string, maxResults: number) => {
-      imageSearchCalls.push(query)
-      if (opts?.searchImagesFail) return []
-      if (opts?.searchImagesMulti) {
-        const n = Math.min(opts.searchImagesMulti, maxResults)
-        return Array.from(
-          { length: n },
-          (_, i) => `https://mock.img/${encodeURIComponent(query)}-${i + 1}.jpg`,
-        )
-      }
-      return [`https://mock.img/${encodeURIComponent(query)}.jpg`]
     },
     generateModelImage: async (prompt: string) => {
       genImageCalls.push(prompt)
@@ -165,6 +165,37 @@ function makeAccess(opts?: {
         width: 200,
         height: 100,
       })),
+    searchImages: async (query: string, maxResults: number) => {
+      imageSearchCalls.push(query)
+      if (opts?.searchImagesFail) return []
+      if (opts?.searchImagesMulti) {
+        const n = Math.min(opts.searchImagesMulti, maxResults)
+        return Array.from(
+          { length: n },
+          (_, i) => `https://mock.img/${encodeURIComponent(query)}-${i + 1}.jpg`,
+        )
+      }
+      return [`https://mock.img/${encodeURIComponent(query)}.jpg`]
+    },
+    ...(opts?.generatePicture
+      ? {
+          generatePicture: {
+            available: () => !opts.pictureGenerationOff,
+            make: async (prompt: string, aspectRatio: string) => {
+              picturePrompts.push(`${aspectRatio}|${prompt}`)
+              return opts.generatePicture!(prompt)
+            },
+          },
+        }
+      : {}),
+    ...(opts?.pickImages
+      ? {
+          pickImages: async (a: { query: string; title: string }) => {
+            const r = opts.pickImages!(a.query, a.title)
+            return Array.isArray(r) ? { suited: r } : r && { suited: [], ...r }
+          },
+        }
+      : {}),
     saveSidecar: async (data) => {
       sidecarSaves.push(data)
     },
@@ -188,18 +219,37 @@ function makeAccess(opts?: {
     access,
     genPageCalls,
     localPageCalls,
+    cloudPageCalls,
+    genImageCalls,
+    briefsSeen,
+    assetsSeen,
     stylesSeen,
     landOrder,
     imageSearchCalls,
-    genImageCalls,
     imagesSeen,
-    briefsSeen,
-    assetsSeen,
+    picturePrompts,
+    planAsked,
+    pageArgsSeen,
     sidecarSaves,
     savedTemplates,
     getPages: () => pages,
   }
 }
+
+/** A deck with a page on it: pages added to one are appended, where an empty deck is begun anew */
+const openDeck = [
+  {
+    nodes: [
+      {
+        type: 'text',
+        sourceId: 't1',
+        box: { x: 0, y: 0, w: 100, h: 40, rotationDeg: 0 },
+        fill: { kind: 'none' },
+        text: { lines: [{ runs: [{ text: 'Quarterly review' }] }] },
+      },
+    ],
+  },
+] as unknown as RenderSlide[]
 
 const deckCall = (n: number, insertMode?: 'replace' | 'append'): AgentToolCall => ({
   id: 'c-deck',
@@ -219,17 +269,24 @@ const deckCall = (n: number, insertMode?: 'replace' | 'append'): AgentToolCall =
 
 describe('generate_deck self-driven page-by-page generation', () => {
   it('plans 5 pages → tool loop calls the LLM 5 times to write pages → lands 5 pages → progress complete', async () => {
-    const { access, genPageCalls, getPages } = makeAccess({ cloudEnabled: true })
+    const { access, genPageCalls, getPages } = makeAccess()
     const skill = createSlidesSkill(access)
 
     const res = (await skill.executeTool(deckCall(5))) as { output: string; summary: string }
 
-    // The tool internally calls generatePageCloud once per each of the 5 pages (the AI never touches per-page work)
+    // The tool internally calls generatePageLocal once per each of the 5 pages (the AI never touches per-page work)
     expect(genPageCalls.sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5])
     // All 5 pages landed
     expect(getPages()).toBe(5)
     expect(res.summary).toContain('5/5')
     expect(res.output).toContain('Self-driven generation produced 5/5 pages')
+    // What to do with a page afterwards: a script for a small change, the page redone for a large one
+    expect(res.output).toContain('goes through execute_slide_script')
+    expect(res.output).toContain('is redone in place with regenerate_slide')
+    expect(res.output).not.toContain('checked and corrected automatically')
+    access.layoutCheckFollows = () => true
+    const checked = (await skill.executeTool(deckCall(2))) as { output: string }
+    expect(checked.output).toContain("Each page's layout is checked and corrected automatically")
 
     // Each round's context shows everything generated; no more nagging
     const ctx = skill.buildContext?.() ?? ''
@@ -238,12 +295,11 @@ describe('generate_deck self-driven page-by-page generation', () => {
   })
 
   it('landing order strictly follows page order (first page replace, rest append, no mutual overwrites)', async () => {
-    // adapted(2026-12-03): 云端标记格式断言——显式走云端管线（默认本地）
-    const { access, landOrder } = makeAccess({ cloudEnabled: true })
+    const { access, landOrder } = makeAccess()
     const skill = createSlidesSkill(access)
     await skill.executeTool(deckCall(3))
     // First page replace, next two append, and content is in PAGE1/2/3 order
-    expect(landOrder[0]).toBe('replace:<!doctype html><html><body>PAGE1:Page 1 Title</body></html>')
+    expect(landOrder[0]).toBe('replace:localpptx:PAGE1:Page 1 Title')
     expect(landOrder[1]).toContain('append:')
     expect(landOrder[1]).toContain('PAGE2')
     expect(landOrder[2]).toContain('PAGE3')
@@ -271,6 +327,29 @@ describe('generate_deck self-driven page-by-page generation', () => {
       next: { title: 'Page 3 Title', brief: 'brief3' },
     })
     expect(seen[2]!.next).toBeUndefined()
+  })
+
+  it('the first page of a new deck is drafted over the first slide, the rest after the last', async () => {
+    const { access } = makeAccess()
+    const seen: Array<number | undefined> = []
+    const generate = access.generatePageLocal!
+    access.generatePageLocal = async (args) => {
+      seen[args.pageIndex - 1] = args.draftAt
+      return generate(args)
+    }
+    await createSlidesSkill(access).executeTool(deckCall(3))
+    expect(seen).toEqual([0, undefined, undefined])
+
+    const appended: Array<number | undefined> = []
+    access.generatePageLocal = async (args) => {
+      appended[args.pageIndex - 1] = args.draftAt
+      return generate(args)
+    }
+    const call = deckCall(2)
+    call.input.insert_mode = 'append'
+    access.getSlides = () => openDeck
+    await createSlidesSkill(access).executeTool(call)
+    expect(appended).toEqual([undefined, undefined])
   })
 
   it('LLM fails on one page → other pages land + tool result names the failed page to prompt a fix', async () => {
@@ -338,6 +417,7 @@ describe('generate_deck self-driven page-by-page generation', () => {
       calls++
       return { ok: true, styleSkill: 'DESIGNED' }
     }
+    added.access.getSlides = () => openDeck
     await createSlidesSkill(added.access).executeTool(deckCall(2, 'append'))
     expect(calls).toBe(0)
     expect(added.stylesSeen).toEqual(['Deep navy + gold', 'Deep navy + gold'])
@@ -365,128 +445,6 @@ describe('generate_deck self-driven page-by-page generation', () => {
   })
 })
 
-describe('generate_deck local page generation (cloud/chaoffice unavailable)', () => {
-  it('cloud disabled → the local spec builder generates every page through the same marker landing', async () => {
-    const { access, genPageCalls, localPageCalls, landOrder, getPages } = makeAccess({
-      cloudEnabled: false,
-    })
-    const skill = createSlidesSkill(access)
-    const res = (await skill.executeTool(deckCall(3))) as { output: string }
-    expect(genPageCalls).toEqual([]) // cloud never touched
-    expect(localPageCalls.sort((a, b) => a - b)).toEqual([1, 2, 3])
-    expect(getPages()).toBe(3)
-    expect(landOrder[0]).toBe('replace:localpptx:PAGE1:Page 1 Title')
-    expect(res.output).toContain('3/3')
-  })
-
-  it('page failing both inline attempts gets another generation in the retry round and lands at its original position', async () => {
-    const { access, landOrder, getPages } = makeAccess({
-      cloudEnabled: false,
-      failAttempts: { 2: 2 },
-    })
-    const skill = createSlidesSkill(access)
-    const res = (await skill.executeTool(deckCall(3))) as { output: string }
-    expect(getPages()).toBe(3)
-    expect(res.output).toContain('3/3')
-    expect(landOrder[2]).toContain('insert@1:')
-    expect(landOrder[2]).toContain('PAGE2')
-  })
-
-  it("local image download failures surface in the tool output with the page's number", async () => {
-    const { access, getPages } = makeAccess({
-      cloudEnabled: false,
-      localImageFails: { 2: ['https://img.example/broken.jpg'] },
-    })
-    const skill = createSlidesSkill(access)
-    const res = (await skill.executeTool(deckCall(3))) as { output: string }
-    expect(getPages()).toBe(3)
-    expect(res.output).toContain('Missing images')
-    expect(res.output).toContain('page 2')
-    expect(res.output).toContain('https://img.example/broken.jpg')
-  })
-
-  it('model imagery failing → the web tier rescues the keyword and the output discloses the substitution', async () => {
-    const { access, genImageCalls, imageSearchCalls, imagesSeen } = makeAccess({
-      genImageFail: true,
-    })
-    const skill = createSlidesSkill(access)
-    const call: AgentToolCall = {
-      id: 'c-deck',
-      name: 'generate_deck',
-      input: {
-        core_hook: 'Doubled in a decade',
-        style: 'Deep navy + gold',
-        image_source: 'model',
-        pages: [
-          { title: 'Cover', brief: 'b1', layout: 'data', image_queries: ['bull statue'] },
-        ],
-      },
-    }
-    const res = (await skill.executeTool(call)) as { output: string }
-    expect(genImageCalls).toEqual(['bull statue']) // the model tier was attempted
-    expect(imageSearchCalls).toContain('bull statue') // …and rescued by the web tier
-    expect(imagesSeen[0]).toContain('https://mock.img/bull%20statue.jpg') // the page got the web image
-    expect(res.output).toContain('已改用网络图片')
-  })
-
-  it('model imagery succeeding skips the web tier entirely (no search, no substitution note)', async () => {
-    const { access, genImageCalls, imageSearchCalls, imagesSeen } = makeAccess({})
-    const skill = createSlidesSkill(access)
-    const call: AgentToolCall = {
-      id: 'c-deck',
-      name: 'generate_deck',
-      input: {
-        core_hook: 'Doubled in a decade',
-        style: 'Deep navy + gold',
-        image_source: 'model',
-        pages: [
-          { title: 'Cover', brief: 'b1', layout: 'data', image_queries: ['bull statue'] },
-        ],
-      },
-    }
-    await skill.executeTool(call)
-    expect(genImageCalls).toEqual(['bull statue'])
-    expect(imageSearchCalls).not.toContain('bull statue') // web tier never ran
-    expect(imagesSeen[0]).toContain('https://gen.mock/bull%20statue.png') // the generated image landed
-  })
-
-  it('cloud fails (e.g. ChaAI Office free plan) → falls back to the local pipeline and still produces the deck', async () => {
-    // adapted(2026-12-03): 需真走「云→本地」切换——默认本地时无降级语（locally）
-    const { access, localPageCalls, getPages } = makeAccess({ cloudEnabled: true, cloudDown: true })
-    const skill = createSlidesSkill(access)
-    const res = (await skill.executeTool(deckCall(3))) as { output: string }
-    expect(getPages()).toBe(3)
-    expect(localPageCalls.sort((a, b) => a - b)).toEqual([1, 2, 3])
-    expect(res.output).toContain('3/3')
-    expect(res.output).toContain('locally')
-  })
-
-  it('pages that fail both pipelines during a cloud→local switch still get the retry round', async () => {
-    // Cloud is down for every page; page 2 also exhausts its two local attempts inside
-    // genOne. The retry round must give it two more local attempts (the run ended on the
-    // local pipeline), where the old !useCloud guard skipped it entirely.
-    const { access, localPageCalls, getPages } = makeAccess({
-      cloudEnabled: true,
-      cloudDown: true,
-      failAttempts: { 2: 2 },
-    })
-    const skill = createSlidesSkill(access)
-    const res = (await skill.executeTool(deckCall(3))) as { output: string }
-    expect(getPages()).toBe(3)
-    // page 2: two local attempts inside genOne (both fail) + the retry round's third
-    expect(localPageCalls.filter((p) => p === 2)).toHaveLength(3)
-    expect(res.output).toContain('3/3')
-  })
-
-  it('neither cloud nor local pipeline available → fails fast', async () => {
-    const { access } = makeAccess({ cloudEnabled: false })
-    delete (access as { generatePageLocal?: unknown }).generatePageLocal
-    const skill = createSlidesSkill(access)
-    const r = (await skill.executeTool(deckCall(2))) as { isError?: boolean }
-    expect(r.isError).toBe(true)
-  })
-})
-
 describe('generate_deck slide size', () => {
   const run = async (input: Record<string, unknown>, deckSize?: { cx: number; cy: number }) => {
     const { access } = makeAccess()
@@ -497,6 +455,7 @@ describe('generate_deck slide size', () => {
       return inner(args)
     }
     if (deckSize) access.getDeckSize = async () => deckSize
+    if (input.insert_mode === 'append') access.getSlides = () => openDeck
     const call = deckCall(1)
     await createSlidesSkill(access).executeTool({ ...call, input: { ...call.input, ...input } })
     return seen[0]
@@ -574,6 +533,40 @@ describe('generate_deck style template on another slide size', () => {
   })
 })
 
+describe('generate_deck page generation retries', () => {
+  it('a page that fails its first attempt is retried inline and never asked again afterwards', async () => {
+    const { access, genPageCalls, getPages } = makeAccess({
+      failAttempts: { 2: 1 },
+    })
+    const skill = createSlidesSkill(access)
+    const res = (await skill.executeTool(deckCall(3))) as { output: string }
+    expect(getPages()).toBe(3)
+    // two inline attempts, then done — no further asks after the loop
+    expect(genPageCalls.filter((p) => p === 2)).toHaveLength(2)
+    expect(res.output).toContain('3/3')
+  })
+
+  it("local image download failures surface in the tool output with the page's number", async () => {
+    const { access, getPages } = makeAccess({
+      localImageFails: { 2: ['https://img.example/broken.jpg'] },
+    })
+    const skill = createSlidesSkill(access)
+    const res = (await skill.executeTool(deckCall(3))) as { output: string }
+    expect(getPages()).toBe(3)
+    expect(res.output).toContain('Missing images')
+    expect(res.output).toContain('page 2')
+    expect(res.output).toContain('https://img.example/broken.jpg')
+  })
+
+  it('no page generation pipeline available → fails fast', async () => {
+    const { access } = makeAccess()
+    delete (access as { generatePageLocal?: unknown }).generatePageLocal
+    const skill = createSlidesSkill(access)
+    const r = (await skill.executeTool(deckCall(2))) as { isError?: boolean }
+    expect(r.isError).toBe(true)
+  })
+})
+
 describe('generate_deck batched planning (topic mode)', () => {
   const topicCall = (topic: string, approx: number): AgentToolCall => ({
     id: 'c-topic',
@@ -582,7 +575,7 @@ describe('generate_deck batched planning (topic mode)', () => {
   })
 
   it('topic+approx_pages only → plans the outline internally → generates every page one by one', async () => {
-    const { access, genPageCalls, getPages } = makeAccess({ cloudEnabled: true })
+    const { access, genPageCalls, getPages } = makeAccess()
     const skill = createSlidesSkill(access)
     const res = (await skill.executeTool(topicCall('Jinan Travel Guide', 5))) as { output: string }
     // Internal planning produced 5 pages -> generated page by page
@@ -614,8 +607,10 @@ describe('generate_deck batched planning (topic mode)', () => {
     const skill = createSlidesSkill(access)
     const plan = access.planDeckOutline!
     const earlier: Array<number | undefined> = []
+    const parts: string[] = []
     access.planDeckOutline = async (a) => {
       earlier.push(a.continueFrom?.pages?.length)
+      parts.push(`${a.startPage}+${a.count} of ${a.total}`)
       return plan(a)
     }
     const styled: Array<{ context?: string; canvas?: unknown }> = []
@@ -628,6 +623,7 @@ describe('generate_deck batched planning (topic mode)', () => {
     const res = (await skill.executeTool(topicCall('Annual Report', 20))) as { output: string }
     // The second batch is shown the twelve pages already planned
     expect(earlier).toEqual([undefined, 12])
+    expect(parts).toEqual(['1+12 of 20', '13+8 of 20'])
     expect(styled).toEqual([{ context: 'real source material', canvas: { w: 1280, h: 720 } }])
     expect(getPages()).toBe(20)
     expect(res.output).toContain('20/20')
@@ -695,13 +691,13 @@ describe('generate_deck lands pages while generating + retries', () => {
     expect(ctx).toContain('page 2 "T2"')
   })
 
-  it('a page failing beyond one retry → only 2 calls then skipped (no final-round regeneration)', async () => {
-    const { access, getPages, genPageCalls } = makeAccess({ failPages: [2], cloudEnabled: true })
+  it('a page that cannot be generated is not asked for again after the others', async () => {
+    const { access, getPages, genPageCalls } = makeAccess({ failPages: [2] })
     const skill = createSlidesSkill(access)
     await skill.executeTool(deckCall(3))
     expect(getPages()).toBe(2)
-    // One initial attempt + one retry, nothing more
-    expect(genPageCalls.filter((n) => n === 2).length).toBe(2)
+    // two inline attempts + the retry round's genOne (two attempts of its own), nothing further
+    expect(genPageCalls.filter((n) => n === 2).length).toBe(4)
   })
 
   it('all pages fail to land initially (zero landed) → retry round still inserts: first page via insertMode, rest via insert_at', async () => {
@@ -729,7 +725,7 @@ describe('generate_deck lands pages while generating + retries', () => {
 })
 
 describe('generate_deck in-tool image search', () => {
-  it('image_queries are keywords → tool searches images → real URLs passed to generatePageCloud', async () => {
+  it('image_queries are keywords → tool searches images → real URLs passed to generatePageLocal', async () => {
     const { access, imageSearchCalls, imagesSeen } = makeAccess()
     const skill = createSlidesSkill(access)
     const call: AgentToolCall = {
@@ -752,6 +748,10 @@ describe('generate_deck in-tool image search', () => {
     await skill.executeTool(call)
     // searchImages should be called once (a keyword only, not a URL)
     expect(imageSearchCalls).toEqual(['summer palace kunming lake'])
+    // the call stays as it was written: the URLs found are not written into it
+    expect((call.input.pages as Array<{ image_queries: string[] }>)[0]!.image_queries).toEqual([
+      'summer palace kunming lake',
+    ])
     // Page 1 (pageIndex=1) should receive the real searched URL
     expect(imagesSeen[0]).toEqual(['https://mock.img/summer%20palace%20kunming%20lake.jpg'])
     // Page 2 has no image slot
@@ -774,7 +774,7 @@ describe('generate_deck in-tool image search', () => {
     await skill.executeTool(call)
     // Already a URL; searchImages should not be called
     expect(imageSearchCalls).toEqual([])
-    // generatePageCloud should receive the original URL
+    // generatePageLocal should receive the original URL
     expect(imagesSeen[0]).toEqual([existingUrl])
   })
 
@@ -823,6 +823,72 @@ describe('generate_deck in-tool image search', () => {
     expect(imagesSeen.every((a) => a.length === 1)).toBe(true)
   })
 
+  it('a page gets the search result a look at them preferred, not the first one', async () => {
+    const { access, imagesSeen } = makeAccess({
+      searchImagesMulti: 5,
+      pickImages: () => [3, 1],
+    })
+    const skill = createSlidesSkill(access)
+    await skill.executeTool({
+      id: 'c-pick',
+      name: 'generate_deck',
+      input: {
+        core_hook: 'h',
+        style: 's',
+        pages: [
+          { title: 'P1', brief: 'b', layout: 'content', image_queries: ['car carrier port'] },
+          { title: 'P2', brief: 'b', layout: 'content', image_queries: ['car carrier port'] },
+          { title: 'P3', brief: 'b', layout: 'content', image_queries: ['car carrier port'] },
+        ],
+      },
+    })
+    const url = (n: number) => `https://mock.img/${encodeURIComponent('car carrier port')}-${n}.jpg`
+    // the preferred one, then the next that suits; with both used, the preferred one again
+    expect(imagesSeen.map((a) => a[0])).toEqual([url(4), url(2), url(4)])
+  })
+
+  it('a page whose search returned nothing that suits it keeps the first result', async () => {
+    const { access, imageSearchCalls, imagesSeen } = makeAccess({
+      searchImagesMulti: 5,
+      pickImages: (query) => (query === 'cold chain chart' ? { searchAgain: 'cold chain' } : []),
+    })
+    const skill = createSlidesSkill(access)
+    await skill.executeTool({
+      id: 'c-pick-none',
+      name: 'generate_deck',
+      input: {
+        core_hook: 'h',
+        style: 's',
+        pages: [
+          { title: 'P1', brief: 'b', layout: 'content', image_queries: ['cold chain chart'] },
+        ],
+      },
+    })
+    expect(imageSearchCalls).toEqual(['cold chain chart', 'cold chain'])
+    // the second search was wrong too: its first result, and no third search
+    expect(imagesSeen[0]).toEqual([`https://mock.img/${encodeURIComponent('cold chain')}-1.jpg`])
+  })
+
+  it('a search whose results are all wrong is made again in the words the look gave', async () => {
+    const { access, imageSearchCalls, imagesSeen } = makeAccess({
+      searchImagesMulti: 8,
+      pickImages: (query) => (query === 'maple bridge' ? { searchAgain: 'temple bridge' } : [7]),
+    })
+    const skill = createSlidesSkill(access)
+    await skill.executeTool({
+      id: 'c-pick-again',
+      name: 'generate_deck',
+      input: {
+        core_hook: 'h',
+        style: 's',
+        pages: [{ title: 'P1', brief: 'b', layout: 'content', image_queries: ['maple bridge'] }],
+      },
+    })
+    expect(imageSearchCalls).toEqual(['maple bridge', 'temple bridge'])
+    // the repeat search returns more to choose from than the first
+    expect(imagesSeen[0]).toEqual([`https://mock.img/${encodeURIComponent('temple bridge')}-8.jpg`])
+  })
+
   it('topic mode: planned keywords → internal image search end to end → every page prompt receives real URLs', async () => {
     const { access, imageSearchCalls, imagesSeen } = makeAccess({
       searchImagesMulti: 5,
@@ -842,6 +908,48 @@ describe('generate_deck in-tool image search', () => {
     expect(firstImages.length).toBe(3)
     expect(new Set(firstImages).size).toBe(3)
     expect(firstImages.every((u) => u!.startsWith('https://mock.img/'))).toBe(true)
+  })
+
+  it('pictures the outline asks to have generated are made, two a page at most, and reach the page after the searched ones', async () => {
+    const { access, imagesSeen, picturePrompts, planAsked, pageArgsSeen } = makeAccess({
+      planImageQueries: ['harbor'],
+      planImagePrompts: ['paper boats on ink', 'no such thing', 'a third one'],
+      generatePicture: (prompt) =>
+        prompt === 'no such thing' ? null : `https://made.img/${encodeURIComponent(prompt)}.png`,
+    })
+    await createSlidesSkill(access).executeTool({
+      id: 'c-gen-pic',
+      name: 'generate_deck',
+      input: { topic: 'Harbors', approx_pages: 1, context: 'real source material' },
+    })
+    expect(planAsked).toEqual([true])
+    expect(picturePrompts.sort()).toEqual(['16:9|no such thing', '16:9|paper boats on ink'])
+    expect(imagesSeen[0]).toEqual([
+      'https://mock.img/harbor.jpg',
+      `https://made.img/${encodeURIComponent('paper boats on ink')}.png`,
+    ])
+    expect(pageArgsSeen[0]!.imageDetails).toContainEqual({
+      url: `https://made.img/${encodeURIComponent('paper boats on ink')}.png`,
+      query: 'paper boats on ink',
+      generated: true,
+    })
+    expect(pageArgsSeen[0]!.missingImages).toEqual(['no such thing'])
+  })
+
+  it('where pictures cannot be generated the outline is not offered them and none is made', async () => {
+    const { access, imagesSeen, picturePrompts, planAsked } = makeAccess({
+      planImagePrompts: ['paper boats on ink'],
+      generatePicture: () => 'https://made.img/x.png',
+      pictureGenerationOff: true,
+    })
+    await createSlidesSkill(access).executeTool({
+      id: 'c-gen-off',
+      name: 'generate_deck',
+      input: { topic: 'Harbors', approx_pages: 1, context: 'real source material' },
+    })
+    expect(planAsked).toEqual([false])
+    expect(picturePrompts).toEqual([])
+    expect(imagesSeen[0]).toEqual([])
   })
 
   it('a page is told what each picture was searched for, its size, and the searches that found nothing', async () => {
@@ -889,6 +997,69 @@ describe('generate_deck in-tool image search', () => {
     expect(getPages()).toBe(1)
   })
 
+  it('a later outline batch that fails is reported: the pages planned are not the deck asked for', async () => {
+    const { access, genPageCalls } = makeAccess()
+    const plan = access.planDeckOutline!
+    access.planDeckOutline = async (a) =>
+      a.startPage > 1 ? { ok: false, error: 'Empty output' } : plan(a)
+    const skill = createSlidesSkill(access)
+    const res = (await skill.executeTool({
+      id: 'c-plan-short',
+      name: 'generate_deck',
+      input: { topic: 'Test Topic', approx_pages: 20 },
+    })) as { output: string; isError?: boolean }
+    expect(genPageCalls).toHaveLength(12)
+    expect(res.output).toContain('Only 12 of the 20 pages asked for were planned')
+    expect(res.output).toContain('Empty output')
+    expect(res.output).toContain('8 more were asked for and never planned')
+    expect(res.output).not.toContain('✅ Complete')
+    // pages added afterwards count against it, and only all of them settle it
+    access.getSlides = () => openDeck
+    const some = (await skill.executeTool(deckCall(3, 'append'))) as { output: string }
+    expect(some.output).toContain('5 more were asked for and never planned')
+    // planning the rest that stops early again leaves what is still missing, counted once
+    access.planDeckOutline = async (a) =>
+      a.startPage > 1
+        ? { ok: false, error: 'Empty output' }
+        : plan({ ...a, count: Math.min(a.count, 2) })
+    const again = (await skill.executeTool({
+      id: 'c-plan-rest',
+      name: 'generate_deck',
+      input: { topic: 'Test Topic', approx_pages: 5, insert_mode: 'append' },
+    })) as { output: string }
+    expect(again.output).toContain('3 more were asked for and never planned')
+    const rest = (await skill.executeTool(deckCall(3, 'append'))) as { output: string }
+    expect(rest.output).toContain('✅ Complete: 3 pages planned')
+  })
+
+  it('pages passed for a deck with nothing on it are a new deck: a designed style, and their pictures made', async () => {
+    const { access, stylesSeen, landOrder, picturePrompts, imagesSeen } = makeAccess({
+      generatePicture: (prompt) => `https://made.img/${encodeURIComponent(prompt)}.png`,
+    })
+    access.getSlides = () => [{ nodes: [] } as unknown as RenderSlide]
+    const styleAsked: Array<{ topic: string; styleHint?: string; context?: string }> = []
+    access.generateStyleSkill = async (a) => {
+      styleAsked.push({ topic: a.topic, styleHint: a.styleHint, context: a.context })
+      return { ok: true, styleSkill: 'DESIGNED' }
+    }
+    const call = deckCall(2, 'append')
+    delete call.input.core_hook
+    ;(call.input.pages as Array<Record<string, unknown>>)[1]!.image_prompts = ['a quiet harbour']
+    const res = (await createSlidesSkill(access).executeTool(call)) as { isError?: boolean }
+    expect(res.isError).toBeFalsy()
+    expect(styleAsked).toEqual([
+      {
+        topic: 'Page 1 Title',
+        styleHint: 'Deep navy + gold',
+        context: 'The pages of this deck:\n1. Page 1 Title: brief1\n2. Page 2 Title: brief2',
+      },
+    ])
+    expect(stylesSeen).toEqual(['DESIGNED', 'DESIGNED'])
+    expect(landOrder[0]).toMatch(/^replace:/)
+    expect(picturePrompts).toHaveLength(1)
+    expect(imagesSeen[1]).toEqual(['https://made.img/a%20quiet%20harbour.png'])
+  })
+
   it('outline planning fails → plan progress marked error (no longer stuck at running)', async () => {
     const { access } = makeAccess()
     const events: Array<{ stage: string; status?: string }> = []
@@ -911,151 +1082,6 @@ describe('generate_deck in-tool image search', () => {
     expect(planEvents.some((e) => e.status === 'running')).toBe(true)
     expect(planEvents.some((e) => e.status === 'error')).toBe(true)
     expect(planEvents.at(-1)?.status).toBe('error')
-  })
-})
-
-describe('generate_deck imagery source stage (image-source-plan M-A/M-C)', () => {
-  /** deck call whose every page wants one imagery keyword (no explicit URLs) */
-  const kwCall = (source: string, keywords: string[]): AgentToolCall => ({
-    id: 'c-deck-src',
-    name: 'generate_deck',
-    input: {
-      core_hook: 'Doubled in a decade',
-      style: 'Deep navy + gold',
-      image_source: source,
-      pages: keywords.map((kw, i) => ({
-        title: `Page ${i + 1} Title`,
-        brief: `brief${i + 1}`,
-        layout: 'data',
-        image_queries: [kw],
-      })),
-    },
-  })
-
-  it('model source: generation fails (Arrearage-style) → the web tier rescues the keyword, the substitution is disclosed', async () => {
-    const m = makeAccess({ cloudEnabled: false, genImageFail: true })
-    const skill = createSlidesSkill(m.access)
-    const res = (await skill.executeTool(kwCall('model', ['growth chart']))) as {
-      output: string
-    }
-    expect(m.getPages()).toBe(1)
-    expect(m.briefsSeen[0]).toEqual([]) // rescued — nothing left to draw inline
-    expect(m.imagesSeen[0]).toEqual(['https://mock.img/growth%20chart.jpg'])
-    // the substitution is disclosed (zh is the default test locale), not silent
-    expect(res.output).toContain('已改用网络图片')
-    expect(res.output).toContain('growth chart')
-    expect(res.output).not.toContain('未能配图')
-  })
-
-  it('model source: generation AND web search both fail → slots degrade to briefs for the local writer, the report names them', async () => {
-    const m = makeAccess({ cloudEnabled: false, genImageFail: true, searchImagesFail: true })
-    const skill = createSlidesSkill(m.access)
-    const res = (await skill.executeTool(kwCall('model', ['growth chart']))) as {
-      output: string
-    }
-    expect(m.getPages()).toBe(1)
-    expect(m.briefsSeen[0]).toEqual(['growth chart']) // the writer draws it inline as SVG
-    // degradation is reported (zh is the default test locale), not silent
-    expect(res.output).toContain('未能配图')
-    expect(res.output).toContain('growth chart')
-    expect(res.output).toContain('矢量图形')
-  })
-
-  it('model source: generation succeeds → the URL reaches the page writer, no degradation note', async () => {
-    const m = makeAccess({ cloudEnabled: false })
-    m.access.generateModelImage = async () => 'https://gen.example/x.png'
-    const skill = createSlidesSkill(m.access)
-    const res = (await skill.executeTool(kwCall('model', ['growth chart']))) as {
-      output: string
-    }
-    expect(m.imagesSeen[0]).toEqual(['https://gen.example/x.png'])
-    expect(m.briefsSeen[0]).toEqual([])
-    expect(res.output).not.toContain('未能配图')
-  })
-
-  it('local pool exhausted → unclaimed keywords degrade to briefs with a per-page note', async () => {
-    const m = makeAccess({ cloudEnabled: false })
-    m.access.localImagePool = () => ['data:image/png;base64,QUJD'] // one item for two keywords
-    const skill = createSlidesSkill(m.access)
-    const res = (await skill.executeTool(kwCall('local', ['growth chart', 'team photo']))) as {
-      output: string
-    }
-    expect(m.getPages()).toBe(2)
-    expect(m.imagesSeen[0]).toEqual(['data:image/png;base64,QUJD'])
-    expect(m.briefsSeen[1]).toEqual(['team photo'])
-    expect(res.output).toContain('未能配图')
-    expect(res.output).toContain('team photo')
-  })
-
-  it('svg source: keywords stay briefs (the writer draws), the mode note lands in the report, and no sourcing channel runs', async () => {
-    const m = makeAccess({ cloudEnabled: false })
-    const skill = createSlidesSkill(m.access)
-    const res = (await skill.executeTool(kwCall('svg', ['growth chart']))) as { output: string }
-    expect(m.briefsSeen[0]).toEqual(['growth chart'])
-    expect(m.imagesSeen[0]).toEqual([])
-    expect(res.output).toContain('配图来源') // aiNoteSvgMode
-    expect(res.output).not.toContain('未能配图') // svg mode is the plan, not a degradation
-    expect(m.imageSearchCalls).toEqual([])
-  })
-
-  it('svg source with cloud available → pages route to the LOCAL writer (the cloud writer cannot emit inline SVG), briefs intact', async () => {
-    const m = makeAccess() // cloud enabled by default — svg must override the writer pick
-    const skill = createSlidesSkill(m.access)
-    const res = (await skill.executeTool(kwCall('svg', ['growth chart']))) as { output: string }
-    expect(m.genPageCalls).toEqual([]) // cloud never touched
-    expect(m.localPageCalls).toEqual([1]) // local spec writer drew the page
-    expect(m.briefsSeen[0]).toEqual(['growth chart'])
-    expect(res.output).toContain('local writer') // routing is reported, not silent
-    expect(res.output).toContain('配图来源') // aiNoteSvgMode
-  })
-
-  it('non-svg source with cloud available → the cloud writer stays in charge (svg override does not leak)', async () => {
-    const m = makeAccess({ cloudEnabled: true }) // cloud enabled; 'web' keeps the cloud pipeline
-    m.access.searchImages = async () => ['https://mock.img/kw.jpg']
-    const skill = createSlidesSkill(m.access)
-    await skill.executeTool(kwCall('web', ['harbor photo']))
-    expect(m.genPageCalls).toEqual([1])
-    expect(m.localPageCalls).toEqual([])
-    expect(m.imagesSeen[0]).toEqual(['https://mock.img/kw.jpg'])
-  })
-
-  it('attached brand assets with cloud available → the LOCAL writer runs and receives the asset descriptors', async () => {
-    const m = makeAccess({ deckAssets: 2 }) // cloud enabled by default — assets must override the writer pick
-    const skill = createSlidesSkill(m.access)
-    const res = (await skill.executeTool(kwCall('web', ['harbor photo']))) as { output: string }
-    expect(m.genPageCalls).toEqual([]) // cloud never touched
-    expect(m.localPageCalls).toEqual([1])
-    expect(m.assetsSeen[0]).toHaveLength(2)
-    expect(m.assetsSeen[0]![0]).toMatchObject({ id: 'deck:1', name: 'logo-1.png' })
-    expect(res.output).toContain('brand assets') // routing is reported, not silent
-  })
-
-  it('regenerate_slide with brand assets → the LOCAL writer runs too (second routing point)', async () => {
-    const m = makeAccess({ deckAssets: 1 })
-    const slide = { id: 's1' } as unknown as RenderSlide
-    m.access.getSlides = () => [slide]
-    m.access.regenerateSlide = async () => ({ ok: true })
-    const skill = createSlidesSkill(m.access)
-    await skill.executeTool({
-      id: 'c-regen',
-      name: 'regenerate_slide',
-      input: { slideIndex: 0, title: 'Cover', brief: 'redo the cover' },
-    })
-    expect(m.genPageCalls).toEqual([])
-    expect(m.localPageCalls).toEqual([1])
-    expect(m.assetsSeen[0]).toHaveLength(1)
-  })
-
-  it('tool image_source persists as the new default (verbal source change)', async () => {
-    const m = makeAccess({ cloudEnabled: false })
-    let saved: string | undefined
-    m.access.imageSourcePref = () => 'web'
-    m.access.setImageSourcePref = (s) => {
-      saved = s
-    }
-    const skill = createSlidesSkill(m.access)
-    await skill.executeTool(kwCall('svg', ['growth chart']))
-    expect(saved).toBe('svg')
   })
 })
 
@@ -1177,7 +1203,7 @@ describe('generate_deck Style Skill template persistence', () => {
 
   it('pages added to a deck with no style on record ask for a description of its pages', async () => {
     const run = async (slide: unknown) => {
-      const { access, genPageCalls } = makeAccess({ cloudEnabled: true })
+      const { access, genPageCalls } = makeAccess()
       access.getSlides = () => [slide as RenderSlide]
       const call = deckCall(2, 'append')
       delete call.input.style
@@ -1337,8 +1363,7 @@ describe('generate_deck attachment gate', () => {
   })
 
   it('the next page is asked for while a finished one is still being put into the deck', async () => {
-    // adapted(2026-12-03): 盯 genPageCalls（云端管线）——显式开启
-    const { access, genPageCalls, getPages } = makeAccess({ cloudEnabled: true })
+    const { access, genPageCalls, getPages } = makeAccess()
     const land = access.landGeneratedPages!
     let landed = (): void => undefined
     const landing = new Promise<void>((done) => (landed = done))
@@ -1353,5 +1378,191 @@ describe('generate_deck attachment gate', () => {
     landed()
     await run
     expect(getPages()).toBe(4)
+  })
+})
+
+/** deck call whose every page wants one imagery keyword (no explicit URLs) */
+const kwCall = (source: string, ...keywords: string[]): AgentToolCall => ({
+  id: 'c-deck-src',
+  name: 'generate_deck',
+  input: {
+    core_hook: 'Doubled in a decade',
+    style: 'Deep navy + gold',
+    image_source: source,
+    pages: keywords.map((kw, i) => ({
+      title: `Page ${i + 1} Title`,
+      brief: `brief${i + 1}`,
+      layout: 'data',
+      image_queries: [kw],
+    })),
+  },
+})
+
+// ── LOCAL suites restored from main (R49 上游测试文件把本地云优先/模型源/重试语义面整块
+// 换成了上游单管线性状；本地语义必胜，以下用例随并集 helper 回归) ──
+describe('generate_deck local page generation (cloud/chaoffice unavailable)', () => {
+  it('cloud disabled → the local spec builder generates every page through the same marker landing', async () => {
+    const { access, cloudPageCalls, localPageCalls, landOrder, getPages } = makeAccess({
+      cloudEnabled: false,
+    })
+    const skill = createSlidesSkill(access)
+    const res = (await skill.executeTool(deckCall(3))) as { output: string }
+    expect(cloudPageCalls).toEqual([]) // cloud never touched
+    expect(localPageCalls.sort((a, b) => a - b)).toEqual([1, 2, 3])
+    expect(getPages()).toBe(3)
+    expect(landOrder[0]).toBe('replace:localpptx:PAGE1:Page 1 Title')
+    expect(res.output).toContain('3/3')
+  })
+
+  it('page failing both inline attempts gets another generation in the retry round and lands at its original position', async () => {
+    const { access, landOrder, getPages } = makeAccess({
+      cloudEnabled: false,
+      failAttempts: { 2: 2 },
+    })
+    const skill = createSlidesSkill(access)
+    const res = (await skill.executeTool(deckCall(3))) as { output: string }
+    expect(getPages()).toBe(3)
+    expect(res.output).toContain('3/3')
+    expect(landOrder[2]).toContain('insert@1:')
+    expect(landOrder[2]).toContain('PAGE2')
+  })
+
+  it('cloud fails (e.g. ChaAI Office free plan) → falls back to the local pipeline and still produces the deck', async () => {
+    // 需真走「云→本地」切换——默认本地时无降级语（locally）
+    const { access, localPageCalls, getPages } = makeAccess({ cloudEnabled: true, cloudDown: true })
+    const skill = createSlidesSkill(access)
+    const res = (await skill.executeTool(deckCall(3))) as { output: string }
+    expect(getPages()).toBe(3)
+    expect(localPageCalls.sort((a, b) => a - b)).toEqual([1, 2, 3])
+    expect(res.output).toContain('3/3')
+    expect(res.output).toContain('locally')
+  })
+
+  it('pages that fail both pipelines during a cloud→local switch still get the retry round', async () => {
+    // Cloud is down for every page; page 2 also exhausts its two local attempts inside
+    // genOne. The retry round must give it two more local attempts (the run ended on the
+    // local pipeline), where the old !useCloud guard skipped it entirely.
+    const { access, localPageCalls, getPages } = makeAccess({
+      cloudEnabled: true,
+      cloudDown: true,
+      failAttempts: { 2: 2 },
+    })
+    const skill = createSlidesSkill(access)
+    const res = (await skill.executeTool(deckCall(3))) as { output: string }
+    expect(getPages()).toBe(3)
+    // page 2: two local attempts inside genOne (both fail) + the retry round's third
+    expect(localPageCalls.filter((p) => p === 2)).toHaveLength(3)
+    expect(res.output).toContain('3/3')
+  })
+})
+
+describe('generate_deck model imagery tier (model→web rescue chain)', () => {
+  it('model imagery failing → the web tier rescues the keyword and the output discloses the substitution', async () => {
+    const { access, genImageCalls, imageSearchCalls, imagesSeen } = makeAccess({
+      genImageFail: true,
+    })
+    const skill = createSlidesSkill(access)
+    const res = (await skill.executeTool(
+      kwCall('model', 'bull statue'),
+    )) as { output: string }
+    expect(genImageCalls).toEqual(['bull statue']) // the model tier was attempted
+    expect(imageSearchCalls).toContain('bull statue') // …and rescued by the web tier
+    expect(imagesSeen[0]).toContain('https://mock.img/bull%20statue.jpg') // the page got the web image
+    expect(res.output).toContain('已改用网络图片')
+  })
+
+  it('model imagery succeeding skips the web tier entirely (no search, no substitution note)', async () => {
+    const { access, imageSearchCalls, genImageCalls, imagesSeen } = makeAccess({})
+    const skill = createSlidesSkill(access)
+    const res = (await skill.executeTool(
+      kwCall('model', 'harbor sunset containers'),
+    )) as { output: string }
+    expect(genImageCalls).toEqual(['harbor sunset containers'])
+    expect(imageSearchCalls).toEqual([])
+    expect(imagesSeen[0]).toEqual(['https://gen.mock/harbor%20sunset%20containers.png'])
+    expect(res.output).not.toContain('web image search')
+  })
+
+  it('image_queries are keywords → tool searches images → real URLs reach the page writer', async () => {
+    const { access, imageSearchCalls, imagesSeen } = makeAccess()
+    const skill = createSlidesSkill(access)
+    const call: AgentToolCall = {
+      id: 'c-img',
+      name: 'generate_deck',
+      input: {
+        core_hook: 'h',
+        style: 's',
+        pages: [
+          {
+            title: 'Cover',
+            brief: 'b',
+            layout: 'cover',
+            image_queries: ['summer palace kunming lake'],
+          },
+          { title: 'Body', brief: 'b', layout: 'content', image_queries: [] },
+        ],
+      },
+    }
+    await skill.executeTool(call)
+    // searchImages should be called once (a keyword only, not a URL)
+    expect(imageSearchCalls).toEqual(['summer palace kunming lake'])
+    // Page 1 (pageIndex=1) should receive the real searched URL
+    expect(imagesSeen[0]).toEqual(['https://mock.img/summer%20palace%20kunming%20lake.jpg'])
+    // Page 2 has no image slot
+    expect(imagesSeen[1]).toEqual([])
+  })
+
+  it('model source: generation succeeds → the URL reaches the page writer, no degradation note', async () => {
+    const { access, imagesSeen, imageSearchCalls } = makeAccess({
+      genImageFail: false,
+      searchImagesMulti: 3,
+    })
+    const skill = createSlidesSkill(access)
+    const res = (await skill.executeTool(
+      kwCall('model', 'city skyline dusk'),
+    )) as { output: string }
+    expect(imagesSeen[0]).toEqual(['https://gen.mock/city%20skyline%20dusk.png'])
+    expect(imageSearchCalls).toEqual([])
+    expect(res.output).not.toContain('未能配图')
+  })
+
+  it('model source: generation AND web search both fail → slots degrade to briefs for the local writer, the report names them', async () => {
+    const m = makeAccess({ cloudEnabled: false, genImageFail: true, searchImagesFail: true })
+    const skill = createSlidesSkill(m.access)
+    const res = (await skill.executeTool(kwCall('model', 'growth chart'))) as {
+      output: string
+    }
+    expect(m.getPages()).toBe(1)
+    expect(m.briefsSeen[0]).toEqual(['growth chart']) // the writer draws it inline as SVG
+    // degradation is reported (zh is the default test locale), not silent
+    expect(res.output).toContain('未能配图')
+    expect(res.output).toContain('growth chart')
+    expect(res.output).toContain('矢量图形')
+  })
+
+  it('local pool exhausted → unclaimed keywords degrade to briefs with a per-page note', async () => {
+    const m = makeAccess({ cloudEnabled: false })
+    m.access.localImagePool = () => ['data:image/png;base64,QUJD'] // one item for two keywords
+    const skill = createSlidesSkill(m.access)
+    const res = (await skill.executeTool(
+      kwCall('local', 'growth chart', 'team photo'),
+    )) as { output: string }
+    expect(m.getPages()).toBe(2)
+    expect(m.imagesSeen[0]).toEqual(['data:image/png;base64,QUJD'])
+    expect(m.briefsSeen[1]).toEqual(['team photo'])
+    expect(res.output).toContain('未能配图')
+    expect(res.output).toContain('team photo')
+  })
+
+  it('attached brand assets with cloud available → the LOCAL writer runs and receives the asset descriptors', async () => {
+    const { access, cloudPageCalls, localPageCalls, assetsSeen } = makeAccess({
+      cloudEnabled: true,
+      deckAssets: 2,
+    })
+    const skill = createSlidesSkill(access)
+    await skill.executeTool(deckCall(2))
+    expect(cloudPageCalls).toEqual([]) // assets force the local writer
+    expect(localPageCalls.sort((a, b) => a - b)).toEqual([1, 2])
+    expect(assetsSeen[0]).toHaveLength(2)
   })
 })

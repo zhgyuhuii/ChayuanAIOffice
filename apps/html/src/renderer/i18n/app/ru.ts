@@ -176,5 +176,7 @@ export const ru = {
   presentInTab: 'В этой вкладке',
   presentFullscreen: 'Во весь экран',
   presentNewTab: 'Новая вкладка',
-  ribbonPin: '固定功能区'
+  ribbonPin: '固定功能区',
+  base64Badge: '[данные Base64 · {size}]',
+  base64Tooltip: 'Данные Base64 (около {size})',
 }

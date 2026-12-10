@@ -1,5 +1,10 @@
 
 export const vi = {
+  appImageZoomIn: 'Phóng to',
+  appImageZoomOut: 'Thu nhỏ',
+  appImageActualSize: 'Kích thước thực tế',
+  appImageFitWindow: 'Vừa với cửa sổ',
+  appImageCloseEsc: 'Đóng (Esc)',
   redactMenuLabel: 'Ẩn phần đã chọn khỏi AI',
   redactDialogDesc:
     'Nội dung đã chọn vẫn còn trong tài liệu và tệp; mô hình chỉ thấy placeholder bên dưới. Đặt tên để mô hình biết nó đại diện cho điều gì.',
@@ -170,7 +175,6 @@ export const vi = {
   appStatusTransitionAll: 'Đã áp dụng hiệu ứng chuyển tiếp cho tất cả trang chiếu',
   appStatusTransitionSet:
     'Đã thiết lập hiệu ứng chuyển tiếp (có hiệu lực khi trình chiếu PowerPoint)',
-  appStatusAnimRemoved: 'Đã xóa hiệu ứng hoạt hình khỏi các hình đã chọn',
   appStatusAnimSet:
     'Đã thiết lập hiệu ứng hoạt hình (phát từng bước khi trình chiếu; cũng hoạt động trong PowerPoint)',
   appStatusAnimAdded: 'Đã thêm hiệu ứng hoạt hình',
@@ -353,8 +357,17 @@ export const vi = {
   appCtxSetDefaultShape: 'Đặt làm hình mặc định',
   appCtxSetDefaultTextBox: 'Đặt làm kiểu hộp văn bản mặc định',
   appCtxViewAltText: 'Xem văn bản thay thế…',
+  appCtxViewPicture: 'Xem hình ảnh',
   appCtxChangeShape: 'Đổi hình dạng…',
   appCtxEditPoints: 'Chỉnh sửa điểm',
+  appCtxPathAddPoint: 'Thêm điểm',
+  appCtxPathDeletePoint: 'Xóa điểm',
+  appCtxPathOpen: 'Mở đường dẫn',
+  appCtxPathClose: 'Đóng đường dẫn',
+  appCtxPathSmoothPoint: 'Điểm trơn',
+  appCtxPathStraightPoint: 'Điểm thẳng',
+  appCtxPathCornerPoint: 'Điểm góc',
+  appCtxPathExitEditPoint: 'Thoát chỉnh sửa điểm',
   appCtxGroup: 'Nhóm',
   appCtxSaveAsPicture: 'Lưu dưới dạng hình ảnh…',
   appStatusPictureSaved: 'Đã lưu hình ảnh vào {path}',
@@ -448,4 +461,5 @@ export const vi = {
   appStatusAnimBrushApplied: '所选对象没有动画可复制',
   appCountdownPrompt: '输入倒计时分钟数',
   appStatusRehearseCleared: '已清除全部页面的排练计时',
+  appStatusAnimRemoved: 'Đã xóa hiệu ứng hoạt hình khỏi các hình đã chọn',
 }

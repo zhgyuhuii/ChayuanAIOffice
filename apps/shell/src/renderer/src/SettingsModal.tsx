@@ -52,6 +52,7 @@ const UNIT_LABEL_KEYS = {
   pt: 'setUnitPt',
   pi: 'setUnitPi',
 } as const satisfies Record<MeasurementUnit, string>
+import { PersonIcon } from './PersonIcon'
 import './settings.css'
 import './settings-skin.css'
 // LOCAL(2026-11-26, base 6a64fc750): WeChat scan-code login — the account pane
@@ -629,6 +630,8 @@ export interface SettingsModalProps {
   /** device auth URL while waiting — rescue actions when the browser did not auto-open */
   loginUrl: string | null
   urlCopied: boolean
+  /** why the last sign-in did not finish (timeout, network…), shown on the account page */
+  loginErrorText?: string | null
   onOpenLoginUrl: () => void
   onCopyLoginUrl: () => void
   onClose: () => void
@@ -905,10 +908,12 @@ export function SettingsModal({
               <span className="set-nav-avatar" aria-hidden="true">
                 {wx.loggedIn && wx.avatarDataUrl ? (
                   <img className="set-nav-avatar-img" src={wx.avatarDataUrl} alt="" />
-                ) : (
+                ) : loggedIn ? (
                   (wxName || authorName.value || authorName.fallback || email || '?')
                     .slice(0, 1)
                     .toUpperCase()
+                ) : (
+                  <PersonIcon className="set-nav-avatar-person" />
                 )}
               </span>
               <span className="set-nav-account-text">
@@ -943,7 +948,6 @@ export function SettingsModal({
             {section === 'general' && (
               <>
                 <h3 className="set-pane-title">{t('setSecGeneral')}</h3>
-                <p className="set-pane-desc">{t('setGeneralSub')}</p>
                 <h4 className="set-pane-subtitle">{t('setGrpInterface')}</h4>
                 <div className="set-field">
                   <div className="set-field-text">
@@ -1448,7 +1452,6 @@ export function SettingsModal({
             {section === 'about' && (
               <>
                 <h3 className="set-pane-title">{t('setSecAbout')}</h3>
-                <p className="set-pane-desc">{t('setAboutSub')}</p>
                 <Field label={t('versionLabel')} value={appVersion || '—'} />
                 {updateState && (
                   <div className="set-field">

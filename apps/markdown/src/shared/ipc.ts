@@ -45,6 +45,8 @@ export const MARKDOWN_CHANNELS = {
   setImageHost: 'markdown:set-image-host',
   getMarkdownTheme: 'markdown:get-theme',
   setMarkdownTheme: 'markdown:set-theme',
+  getMarkdownPageSize: 'markdown:get-page-size',
+  setMarkdownPageSize: 'markdown:set-page-size',
   uploadImage: 'markdown:upload-image',
   viewImage: 'chaoffice:view-image',
   exportRequest: 'markdown:export-request',
@@ -334,6 +336,8 @@ export interface ExportPdfRequest {
   suggestedName: string
   /** headless export mode only: write here instead of opening the save dialog */
   outPath?: string
+  /** Sheet in inches picked in the reader (genoffice#2950); absent = the stock A4 */
+  pageSize?: { width: number; height: number }
 }
 
 export type ImageExportPreparation =
@@ -351,6 +355,7 @@ export interface ImageData {
 
 /** API exposed by preload to the renderer (window.markdownApi) */
 import type { MarkdownTheme } from './markdown-theme'
+import type { MarkdownPageSize } from './markdown-page'
 export interface MarkdownApi {
   /** shell only: switch to Home and open Settings › Integrations (the skills list) */
   openSkillsSettings?(): Promise<void>
@@ -362,8 +367,11 @@ export interface MarkdownApi {
   consumePending(): Promise<string | null>
   /** Take AI-authored content queued for this untitled view (create_document); null = none */
   consumeAiContent(): Promise<MarkdownAiContent | null>
-  /** open any shell-routed document path (an AI answer's filenav citation) */
-  openSourcePath(path: string): Promise<void>
+  /**
+   * open any shell-routed document path (an AI answer's filenav citation);
+   * answers why when nothing opened: no such file, or one this view may not open
+   */
+  openSourcePath(path: string): Promise<'missing' | 'refused' | undefined>
   /**
    * Resolve every `[[target]]` in this document to a file. One walk for the
    * whole batch: a fifty-link document would otherwise pay fifty root
@@ -458,6 +466,9 @@ export interface MarkdownApi {
   /** Paper theme for the editor (default = the light/dark document theme) */
   getMarkdownTheme(): Promise<MarkdownTheme>
   setMarkdownTheme(theme: MarkdownTheme): Promise<MarkdownTheme>
+  /** The picked page geometry (view width and PDF export sheet); 'auto' = stock */
+  getMarkdownPageSize(): Promise<MarkdownPageSize>
+  setMarkdownPageSize(size: MarkdownPageSize): Promise<MarkdownPageSize>
   getImageHost(): Promise<ImageHostConfig | null>
   /** Validate and persist the image host configuration; returns null on invalid input */
   setImageHost(config: ImageHostConfig | null): Promise<ImageHostConfig | null>

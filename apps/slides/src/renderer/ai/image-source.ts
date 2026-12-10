@@ -102,6 +102,9 @@ export function allocateImagery(
   pages: Array<Record<string, unknown>>,
   source: DeckImageSource,
   candidates: Map<string, string[]>,
+  // upstream intent (R49): per page×keyword suited-candidate lists from the look
+  // stage; a page's suited entries are tried before the keyword's raw candidates
+  prefer?: Map<Record<string, unknown>, Map<string, string[]>>,
 ): ImagerySlot[] {
   const normKw = (s: string) => s.toLowerCase().replace(/\s+/g, ' ')
   const used = new Set<string>()
@@ -126,7 +129,7 @@ export function allocateImagery(
         briefs.push(s)
         continue
       }
-      const list = candidates.get(normKw(s)) ?? []
+      const list = prefer?.get(p)?.get(normKw(s)) ?? candidates.get(normKw(s)) ?? []
       const pick = list.find((u) => !used.has(u)) ?? list[0]
       if (pick) {
         used.add(pick)

@@ -178,5 +178,7 @@ export const fr = {
   presentInTab: 'Dans cet onglet',
   presentFullscreen: 'Plein écran',
   presentNewTab: 'Nouvel onglet',
-  ribbonPin: '固定功能区'
+  ribbonPin: '固定功能区',
+  base64Badge: '[données Base64 · {size}]',
+  base64Tooltip: 'Données Base64 (env. {size})',
 }

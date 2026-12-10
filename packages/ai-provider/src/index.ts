@@ -105,7 +105,7 @@ export {
   type ThinkingShape,
 } from './thinking-effort'
 export { chatForProvider, chatResolved } from './chat'
-export { setAiUserAgent, setRescueFetch } from './fetch'
+export { setAiUserAgent, setGskAppId, setRescueFetch } from './fetch'
 export {
   capabilityBlockers,
   functionCallingVerdict,

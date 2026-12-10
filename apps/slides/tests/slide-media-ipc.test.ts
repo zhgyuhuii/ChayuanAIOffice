@@ -48,16 +48,22 @@ vi.mock('../src/main/shaped-metrics', () => ({
 
 import { serialize } from 'node:v8'
 import {
+  addMedia,
   addPicture,
   addElement,
   createBlankPptx,
   duplicateSlide,
+  elementSpid,
+  getSlideAnimations,
   openPptx,
   savePptx,
   replacePictureBytes,
+  setSlideAnimations,
+  type GroupElement,
   type PictureElement,
   type TextElement,
 } from '@chaoffice/pptx-engine'
+import { runTxn } from '@chaoffice/pptx-ops'
 import { registerSlidesIpc } from '../src/main/slides-main'
 import {
   buildAllRenderSlides,
@@ -505,5 +511,71 @@ describe('slide media IPC payload', () => {
     ) as PictureElement
     expect(makeMediaResolver(session.opened, slide.path)(restored.mediaRef!)).toBe(original)
     expect(readSlideMedia('chaoffice-slide-media://archive/unknown')).toBeNull()
+  })
+
+  it('reads the bytes of a video that is a member of a group inside a group', () => {
+    const { opened } = session
+    const slide = () => opened.deck.slides[0]!
+    const box = (x: number) => ({ x, y: 0, cx: 914400, cy: 914400 })
+    const clip = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112])
+    const video = addMedia(opened, 0, { kind: 'video', bytes: clip, ext: 'mp4', offset: box(0) })!
+    const card = addElement(slide(), { kind: 'rect', offset: box(1e6) })
+    const r = runTxn(opened, {
+      ops: [{ op: 'groupElements', target: { slide: 0 }, els: [video.elementId, card.id] }],
+    })
+    expect(r.failures).toBeUndefined()
+    const top = slide().elements.find((e) => e.type === 'group') as GroupElement
+    const member = top.children.find((c) => c.type === 'picture')!
+    // the same group once more around its members: the video two groups down
+    top.children = [{ ...top, id: 'inner' }]
+    expect(slide().elements.some((e) => e.id === member.id)).toBe(false)
+
+    const data = call('slides:media-data', 0, member.id) as {
+      kind: string
+      url: string
+    }
+    // R49 媒体重构：payload 携带协议 URL（字节走 chaoffice-slide-media://，Range 可拖动），
+    // 不再内联 dataUrl——字节本身由上方 readSlideMedia(picture.dataUrl!) 链路另测
+    expect(data.kind).toBe('video')
+    expect(data.url).toMatch(/^chaoffice-slide-media:\/\/av\//)
+    expect(call('slides:media-data', 0, top.id)).toBeNull()
+    expect(call('slides:media-data', 0, 'nobody')).toBeNull()
+  })
+
+  it('grouping a video takes its media effects off in the same step, and the show is told which media have one', () => {
+    const { opened } = session
+    const slide = () => opened.deck.slides[0]!
+    const box = (x: number) => ({ x, y: 0, cx: 914400, cy: 914400 })
+    for (const x of [0, 2e6]) {
+      addMedia(opened, 0, { kind: 'video', bytes: new Uint8Array([1]), ext: 'mp4', offset: box(x) })
+    }
+    addElement(slide(), { kind: 'rect', offset: box(4e6) })
+    const [a, b, card] = slide().elements.map((el) => el.id) as [string, string, string]
+    const play = (id: string) => ({
+      spid: elementSpid(slide().elements.find((el) => el.id === id)!)!,
+      effect: 'mediaPlay' as const,
+      trigger: 'onClick' as const,
+      durationMs: 0,
+      delayMs: 0,
+      mediaKind: 'video' as const,
+    })
+    const [playA, playB] = [play(a), play(b)]
+    setSlideAnimations(slide(), [playA, playB])
+    expect(call('slides:get-show-timing', 0).mediaCallIds).toEqual([a, b])
+
+    const grouped = call('slides:group-elements', { slideIndex: 0, sourceIds: [a, card] })
+    expect(grouped.groupId).toBeTruthy()
+    expect(getSlideAnimations(slide())).toMatchObject([{ spid: playB.spid }])
+    expect(call('slides:get-show-timing', 0).mediaCallIds).toHaveLength(1)
+    call('slides:undo')
+    expect(slide().elements.map((el) => el.type)).toEqual(['picture', 'picture', 'shape'])
+    expect(getSlideAnimations(slide())).toHaveLength(2)
+
+    // an effect written against the member, as a file from elsewhere can carry
+    call('slides:redo')
+    const top = slide().elements.find((el) => el.type === 'group') as GroupElement
+    const member = top.children.find((c) => c.type === 'picture')!
+    setSlideAnimations(slide(), [{ ...playB, spid: Number(member.nvId) }])
+    expect(call('slides:get-show-timing', 0).mediaCallIds).toEqual([member.id])
   })
 })

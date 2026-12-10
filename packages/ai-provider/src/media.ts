@@ -31,6 +31,19 @@ export const AI_MEDIA_PROVIDERS: AiMediaProviderMeta[] = [
     keyPlaceholder: 'sk-...',
     defaultBaseUrl: OPENAI_IMAGES_BASE_URL,
     imageProtocol: 'openai-images',
+    // Per the OpenAI deprecations page 2026-12-08: GPT Image 2.6 (sunburst =
+    // detailed, flare = fast) replaces GPT Image 2, which shuts down 2027-02-10;
+    // 2.6 rejects input_fidelity on edits, so no request here sends it.
+    // GPT-6 reads images over Chat Completions; the tool-call caveat that keeps
+    // it off the chat provider does not apply to analysis.
+    imageModels: [
+      'gpt-image-2.6-sunburst',
+      'gpt-image-2.6-flare',
+      'gpt-image-2.5-sunburst',
+      'gpt-image-2.5-flare',
+      'gpt-image-2',
+    ],
+    defaultImageModel: 'gpt-image-2.6-sunburst',
     analysisProtocol: 'openai-chat',
     videoAnalysis: false,
   },
@@ -226,6 +239,15 @@ export function defaultAiMediaSettings(): AiMediaSettings {
   }
 }
 
+// A saved id the vendor has since retired would fail on every request and the
+// settings dropdown cannot show it; an overridden base URL may serve other ids.
+function listedImageModel(id: string, model: string, baseUrl: string): string {
+  const meta = getMediaProviderMeta(id as AiMediaProviderId)
+  const imageModels = meta?.imageModels
+  if (!imageModels?.length || !model || baseUrl) return model
+  return imageModels.includes(model) ? model : (meta?.defaultImageModel ?? model)
+}
+
 /**
  * Merge a stored media block over defaults, trimming pasted whitespace. The
  * pre-catalog `provider` field (one choice for both tools) seeds both
@@ -244,9 +266,10 @@ export function resolveAiMediaSettings(
     const str = (v: unknown, fallback: string): string =>
       typeof v === 'string' ? v.trim() : fallback
     const base = providers[id as AiMediaProviderId]
+    const baseUrl = config.baseUrl !== undefined ? str(config.baseUrl, '') : ''
     providers[id as AiMediaProviderId] = {
       apiKey: str(config.apiKey, base?.apiKey ?? ''),
-      imageModel: str(config.imageModel, base?.imageModel ?? ''),
+      imageModel: listedImageModel(id, str(config.imageModel, base?.imageModel ?? ''), baseUrl),
       analysisModel: str(config.analysisModel, base?.analysisModel ?? ''),
       ...(config.baseUrl !== undefined
         ? { baseUrl: str(config.baseUrl, base?.baseUrl ?? '') }

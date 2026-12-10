@@ -175,5 +175,7 @@ export const ar = {
   presentInTab: 'في هذه العلامة',
   presentFullscreen: 'ملء الشاشة',
   presentNewTab: 'علامة تبويب جديدة',
-  ribbonPin: '固定功能区'
+  ribbonPin: '固定功能区',
+  base64Badge: '[بيانات Base64 · {size}]',
+  base64Tooltip: 'بيانات Base64 (حوالي {size})',
 }

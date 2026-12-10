@@ -24,6 +24,10 @@
  * Official release jobs inject it through extraMetadata so the endpoint stays
  * out of source. Without it, font download prompts/catalog entries are hidden;
  * users can still install local font files.
+ *
+ * GENOFFICE_GSK_APP_ID — the app id official packages send to the Genspark
+ * model proxy as X-Genspark-App, injected through extraMetadata. Without it
+ * the header is not sent.
  */
 
 // Buffer comes from node:buffer, not the global: this file is evaluated
@@ -78,6 +82,7 @@ const fontCdnUrl = normalizeHttpsBaseUrl(
   'CHAOFFICE_FONT_CDN_URL',
   process.env.CHAOFFICE_FONT_CDN_URL,
 )
+const gskAppId = (process.env.GENOFFICE_GSK_APP_ID || '').trim()
 
 // CHAOFFICE_MAC_X64=1 — opt into packaging the Intel (x64) dmg/zip alongside
 // arm64. Off by default: Intel packages must only ever ship signed with the
@@ -358,6 +363,7 @@ function assertModuleTreesPresent() {
     '../markdown/out',
     '../html/out',
     '../chamind/out',
+    '../whiteboard/out',
     '../../packages/cli/dist/chaoffice.cjs',
     '../../packages/cli/dist/node_modules/jsdom',
   ]) {
@@ -702,6 +708,12 @@ const FILE_ASSOCIATIONS = [
     icon: 'mind',
     mimeType: 'application/x-xmind',
   },
+  {
+    ext: 'whiteboard',
+    name: 'AI WHITEBOARD Document',
+    role: 'Editor',
+    mimeType: 'application/x-chaoffice-whiteboard',
+  },
 ]
 
 const config = {
@@ -781,6 +793,7 @@ const config = {
       from: '../chamind/out',
       to: 'modules/chamind',
     },
+    { from: '../whiteboard/out', to: 'modules/whiteboard' },
     // PDF text editing engines: the bundled main resolves these under
     // Resources/wasm when node_modules is absent (apps/pdf/src/main/wasm-path.ts)
     {
@@ -1181,6 +1194,8 @@ if (ga4MeasurementId && ga4ApiSecret) {
   }
 }
 if (fontCdnUrl) extraMetadata.chaofficeFontCdn = { baseUrl: fontCdnUrl }
+if (fontCdnUrl) extraMetadata.chaofficeFontCdn = { baseUrl: fontCdnUrl }
+if (gskAppId) extraMetadata.chaofficeGskApp = { id: gskAppId }
 if (Object.keys(extraMetadata).length) config.extraMetadata = extraMetadata
 
 module.exports = config

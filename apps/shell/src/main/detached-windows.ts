@@ -21,6 +21,10 @@ import {
 } from '../../../slides/src/main/slides-main'
 import { pdfIsDirty, requestPdfClose } from '../../../pdf/src/main/pdf-main'
 import { markdownIsDirty, requestMarkdownClose } from '../../../markdown/src/main/markdown-main'
+import {
+  whiteboardIsDirty,
+  requestWhiteboardClose,
+} from '../../../whiteboard/src/main/whiteboard-main'
 import { htmlIsDirty, requestHtmlClose } from '../../../html/src/main/html-main'
 // LOCAL(2026-12-03, main@3ac661d35): chaMind 独立窗口脏检查与关闭流
 import { chamindIsDirty, requestChamindClose } from '../../../chamind/src/main/chamind-main'
@@ -121,6 +125,7 @@ const DEFAULT_SIZE: Record<string, { width: number; height: number }> = {
   pdf: { width: 1200, height: 900 },
   markdown: { width: 1200, height: 850 },
   html: { width: 1200, height: 850 },
+  whiteboard: { width: 1200, height: 850 },
 }
 
 /** where the pointer sits inside a freshly torn-off window's title bar */
@@ -278,6 +283,9 @@ async function detachedIsDirty(rec: DetachedRecord): Promise<boolean> {
     // LOCAL(2026-12-03): chaMind
     case 'chamind':
       return chamindIsDirty(wc.id)
+    // 上游 #3104: whiteboard
+    case 'whiteboard':
+      return whiteboardIsDirty(wc.id)
     default:
       return false
   }
@@ -305,6 +313,9 @@ async function confirmDetachedClose(rec: DetachedRecord): Promise<boolean> {
     // LOCAL(2026-12-03): chaMind
     case 'chamind':
       return requestChamindClose(wc)
+    // 上游 #3104: whiteboard
+    case 'whiteboard':
+      return requestWhiteboardClose(wc, win)
     default:
       return true
   }

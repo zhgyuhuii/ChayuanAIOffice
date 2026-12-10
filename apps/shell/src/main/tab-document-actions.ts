@@ -20,6 +20,8 @@ export interface TabDocumentActionDeps {
   printHtml(contents: WebContents): void
   // LOCAL(2026-12-03): chaMind 保存（无打印）
   saveChamind(contents: WebContents, mode: 'save' | 'saveAs'): void
+  // 上游 #3104: whiteboard 保存
+  saveWhiteboard?(contents: WebContents, asCopy: boolean): void
 }
 
 /** Resolve the clicked tab, then use its editor's existing save and print workflows. */
@@ -60,6 +62,10 @@ export function runTabDocumentAction(
     case 'markdown':
       if (action === 'print') deps.printMarkdown(contents)
       else deps.saveMarkdown(contents, action)
+      break
+    case 'whiteboard':
+      if (action === 'print') contents.print()
+      else deps.saveWhiteboard?.(contents, action === 'saveAs')
       break
     case 'html':
       if (action === 'print') deps.printHtml(contents)

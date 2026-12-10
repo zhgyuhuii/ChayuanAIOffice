@@ -177,5 +177,7 @@ export const ja = {
   presentInTab: 'このタブで',
   presentFullscreen: '全画面',
   presentNewTab: '新しいタブ',
-  ribbonPin: '固定功能区'
+  ribbonPin: '固定功能区',
+  base64Badge: '[Base64 データ · {size}]',
+  base64Tooltip: 'Base64 データ（約 {size}）',
 }

@@ -183,7 +183,21 @@ function AttachmentList({
 }
 
 const MAX_SNAPSHOTS = 20
+const MAX_SNAPSHOT_BYTES = 25 * 1024 * 1024
+const MIN_SNAPSHOTS = 3
 const TOOL_OUTPUT_MAX_CHARS = 2000
+
+function trimSnapshots<T extends { doc: { text: string } }>(next: T[]): T[] {
+  const capped = next.slice(-MAX_SNAPSHOTS)
+  let totalBytes = 0
+  for (let i = capped.length - 1; i >= 0; i--) {
+    totalBytes += capped[i].doc.text.length * 2
+    if (totalBytes > MAX_SNAPSHOT_BYTES && capped.length - i > MIN_SNAPSHOTS) {
+      return capped.slice(i + 1)
+    }
+  }
+  return capped
+}
 
 interface ToolActivity {
   name: string
@@ -798,9 +812,7 @@ function AiConversationBody({
               hour: '2-digit',
               minute: '2-digit',
             })
-            setSnapshots((prev) =>
-              [...prev, { label, time, doc: snapshotBefore }].slice(-MAX_SNAPSHOTS),
-            )
+            setSnapshots((prev) => trimSnapshots([...prev, { label, time, doc: snapshotBefore }]))
           }
           const activity: ToolActivity = {
             name: call.name,

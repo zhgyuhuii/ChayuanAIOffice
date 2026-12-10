@@ -180,5 +180,7 @@ export const it = {
   presentInTab: 'In questa scheda',
   presentFullscreen: 'Schermo intero',
   presentNewTab: 'Nuova scheda',
-  ribbonPin: '固定功能区'
+  ribbonPin: '固定功能区',
+  base64Badge: '[dati Base64 · {size}]',
+  base64Tooltip: 'Dati Base64 (circa {size})',
 }

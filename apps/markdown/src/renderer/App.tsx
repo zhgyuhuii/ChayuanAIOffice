@@ -11,6 +11,8 @@ import {
   aiPanelInitiallyOpen,
   useAutoSavePref,
   useAiSidebarEnabled,
+  IS_MAC_PLATFORM,
+  isCommandKey,
 } from '@chaoffice/ui'
 import {
   pollUntilReady,
@@ -42,7 +44,8 @@ import { tiptapFindTarget } from './editor/findTarget'
 import { collectOutline, type OutlineItem } from './editor/outline'
 import { buildSlashItems } from './editor/slashCommand'
 import type { SlashController, SlashMenuState } from './editor/slashCommand'
-import { wikiFragmentPosition, wikiTargetOf } from './editor/wikilink'
+import { linkFragmentPosition } from './editor/linkFollow'
+import { wikiTargetOf } from './editor/wikilink'
 import type { WikiSuggestController, WikiSuggestState } from './editor/wikiSuggest'
 import { invalidateWikiHeads } from './editor/wikiSuggest'
 import { dirOf, setImageBaseDir, VIEW_IMAGE_EVENT } from './editor/localImage'
@@ -50,6 +53,7 @@ import { Ribbon } from './components/Ribbon'
 import { deriveAutoFileName } from './auto-file-name'
 import { modelSaveAsName, proposedSaveName } from './file-naming'
 import type { MarkdownTheme } from '../shared/markdown-theme'
+import { pageSizeInches, pageViewWidthPx, type MarkdownPageSize } from '../shared/markdown-page'
 import { ImageHostDialog } from './components/ImageHostDialog'
 import { RedactMenu } from './components/RedactMenu'
 import { OutlinePane } from './components/OutlinePane'
@@ -80,6 +84,12 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed'
 const MIN_ZOOM = 50
 const MAX_ZOOM = 200
 const ZOOM_STEP = 10
+const LINK_UNFOLLOWED_KEY = {
+  unsaved: 'linkNeedsSave',
+  fragment: 'linkFragmentMissing',
+  missing: 'wikiLinkUnresolved',
+  refused: 'linkNotOpened',
+} as const
 
 const EMPTY_ENVELOPE: DocEnvelope = {
   frontmatter: '',
@@ -211,6 +221,19 @@ export default function App() {
     else document.documentElement.setAttribute('data-markdown-theme', theme)
     window.markdownApi.setMarkdownTheme(theme).catch(() => {})
   }
+  // page geometry (genoffice#2950): the view shows the picked sheet, the PDF exports on it
+  const [mdPageSize, setMdPageSize] = useState<MarkdownPageSize>('auto')
+  useEffect(() => {
+    window.markdownApi
+      .getMarkdownPageSize?.()
+      .then(setMdPageSize)
+      .catch(() => {})
+  }, [])
+  const pickMarkdownPageSize = (size: MarkdownPageSize): void => {
+    setMdPageSize(size)
+    window.markdownApi.setMarkdownPageSize(size).catch(() => {})
+  }
+  const mdPageWidthPx = pageViewWidthPx(mdPageSize)
   // off by default: it takes over the editor's right-click menu, and a reader
   // should opt into that rather than discover it
   const [redactEnabled, setRedactEnabled] = useState(
@@ -305,7 +328,7 @@ export default function App() {
     if (typeof window.markdownApi.takeWikiFragment !== 'function') return
     void window.markdownApi.takeWikiFragment(path).then((fragment) => {
       if (!fragment || filePathRef.current !== path) return
-      const pos = wikiFragmentPosition(current.state.doc, fragment)
+      const pos = linkFragmentPosition(current.state.doc, fragment)
       if (pos === null) return
       const selection = TextSelection.near(current.state.doc.resolve(pos))
       current.view.dispatch(current.state.tr.setSelection(selection).scrollIntoView())
@@ -361,9 +384,10 @@ export default function App() {
         getDocumentPath: () => filePathRef.current ?? '',
         onOpen: (path, fragment) => {
           void window.markdownApi.rememberWikiFragment(path, fragment)
-          void window.markdownApi.openSourcePath(path)
+          const opening = window.markdownApi.openSourcePath(path)
           // a link into the note already on screen opens no tab; jump here
           if (filePathRef.current === path) jumpToWikiFragment(path)
+          return opening
         },
         // the module-level `t`, not the hook's: this memo holds the closure for
         // the life of the editor, and the hook's `t` is a new function each render
@@ -377,6 +401,8 @@ export default function App() {
           createWikiNoteAndOpen(wikiTargetOf(target))
         },
       },
+      onLinkUnfollowed: (reason, href) =>
+        showToast(translate(LINK_UNFOLLOWED_KEY[reason], { href, target: href }), 'error'),
       blockLink: {
         getDocumentPath: () => filePathRef.current ?? '',
         onCopied: (link) => showToast(translate('blockLinkCopied', { link })),
@@ -712,10 +738,12 @@ export default function App() {
     try {
       if (format === 'pdf') {
         const html = buildPrintHtml(current.view.dom, suggestedName)
+        const sheet = pageSizeInches(mdPageSize)
         const result = await window.markdownApi.exportPdf({
           html,
           suggestedName,
           ...(outPath ? { outPath } : {}),
+          ...(sheet ? { pageSize: sheet } : {}),
         })
         if (!result.ok) console.error('[markdown] pdf export failed:', result.error)
         return result.ok && !('canceled' in result)
@@ -742,7 +770,7 @@ export default function App() {
       console.error('[markdown] export failed:', err)
       return false
     }
-  }, [])
+  }, [mdPageSize])
 
   // Headless export mode (--headless-export): this renderer lives in a hidden
   // window whose only job is to run the File menu's PDF export against a path
@@ -1062,8 +1090,11 @@ export default function App() {
         formatSource()
         return
       }
-      if (!(event.metaKey || event.ctrlKey) || event.altKey) return
       const key = event.key.toLowerCase()
+      // ⌘ on the Mac, Ctrl elsewhere; on the Mac, Word's ⌃H Replace is the one
+      // Control chord (⌘H is the system Hide role)
+      const macReplace = IS_MAC_PLATFORM && event.ctrlKey && !event.metaKey && key === 'h'
+      if (event.altKey || !(isCommandKey(event) || macReplace)) return
       if (key === 's') {
         event.preventDefault()
         void doSave(event.shiftKey ? 'saveAs' : 'save')
@@ -1320,6 +1351,8 @@ export default function App() {
             imageEnabled={Boolean(filePath)}
             mdTheme={mdTheme}
             onMarkdownTheme={pickMarkdownTheme}
+        mdPageSize={mdPageSize}
+        onMarkdownPageSize={pickMarkdownPageSize}
             onInsertImage={insertImage}
             onImageHost={() => setImageHostOpen(true)}
             frontmatterOpen={fmOpen}
@@ -1402,10 +1435,16 @@ export default function App() {
                     />
                   </div>
                 ) : (
-                  <div className="doc-page" style={{ zoom: zoom / 100 }}>
-                    {fmOpen && <FrontmatterPanel value={fmText} onChange={onFrontmatterChange} />}
-                    <EditorContent editor={editor} />
-                  </div>
+                  <div
+                  className="doc-page"
+                  style={{
+                    zoom: zoom / 100,
+                    ...(mdPageWidthPx ? { '--md-page-width': `${mdPageWidthPx}px` } : {}),
+                  }}
+                >
+                  {fmOpen && <FrontmatterPanel value={fmText} onChange={onFrontmatterChange} />}
+                  <EditorContent editor={editor} />
+                </div>
                 )}
               </div>
               <footer className="status-bar">

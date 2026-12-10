@@ -16,6 +16,7 @@ import { outputDirectory, parseScale, renderToPngs } from '../formats/render'
 import {
   auditDeckBytes,
   checkPageSpec,
+  deckAuditDetail,
   findStageFiles,
   pageIndexOf,
   replaceSlideFromSpec,
@@ -276,33 +277,17 @@ async function audit(
   const opened = await openDeck(bytes)
   const index = slideFlag(args, opened.deck.slides.length)
   const pages = await auditDeckBytes(bytes, index)
+  const { counts, issues, slides } = deckAuditDetail(pages)
   const failing = pages.filter((p) => p.issues.length > 0)
-  const total = failing.reduce((n, p) => n + p.issues.length, 0)
-  const flat = pages.flatMap((p) => p.findings.map((f) => ({ page: p, f })))
-  const counts = { error: 0, warning: 0 }
-  for (const { f } of flat) counts[f.level]++
-  const issues = flat.map(({ page, f }, i) => ({
-    id: `${f.level[0]!.toUpperCase()}${i + 1}`,
-    code: f.code,
-    level: f.level,
-    path: `${page.id}/${f.el}`,
-    slide: page.slide,
-    el: f.el,
-    ...(f.els ? { els: f.els } : {}),
-    message: f.message,
-    box: f.box,
-    ...(f.overflowPx !== undefined ? { overflowPx: f.overflowPx } : {}),
-    ...(f.suggest ? { suggest: f.suggest } : {}),
-  }))
   return {
     summary: failing.length
-      ? `${basename(path)}: ${total} issue(s) on ${failing.length} of ${pages.length} slide(s)`
+      ? `${basename(path)}: ${counts.error + counts.warning} issue(s) on ${failing.length} of ${pages.length} slide(s)`
       : `${basename(path)}: ${pages.length} slide(s), no layout issues`,
     detail: {
       issues,
       counts,
-      slides: pages.map((p) => ({ slide: p.slide, id: p.id, issues: p.issues })),
-      metrics: 'heuristic glyph widths; overflow figures are approximate',
+      slides,
+      metrics: METRICS_NOTE,
       ids: 'element ids match `slides read` / `slides apply` targets; `suggest` is a setTransform op (EMU) for `slides apply`',
     },
   }
@@ -378,6 +363,9 @@ async function prompt(
   }
 }
 
+const METRICS_NOTE =
+  'text is measured in its font when this machine has the family, by heuristic glyph widths otherwise'
+
 const PAGE_REQUIRED = [
   'canvasW',
   'canvasH',
@@ -449,6 +437,7 @@ async function check(
     warnings: r.warnings,
     imageFailures: r.imageFailures,
     audit: r.audit,
+    measured: r.measured,
     outline: stage.outline ? { file: stage.outline.file, findings: outline } : null,
     style: stage.style
       ? {
@@ -462,7 +451,7 @@ async function check(
         }
       : null,
     notes: stage.notes,
-    metrics: 'heuristic glyph widths; overflow figures are approximate',
+    metrics: METRICS_NOTE,
   }
   const errors = outline.filter((o) => o.level === 'error')
   if (errors.length) {

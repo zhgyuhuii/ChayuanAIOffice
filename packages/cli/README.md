@@ -20,6 +20,7 @@ chaoffice create --type pptx --spec deck.json --out deck.pptx --render deck/prev
 chaoffice slides check deck/outline.json | deck/pages/03.json   # outline rules (exit 1 on errors) / build + audit one page file
 chaoffice slides replace deck.pptx --slide 2 --spec deck/pages/03.json   # rebuild one slide from its page file
 chaoffice slides apply deck.pptx --ops edit.json [--dry-run] [--out copy.pptx]
+chaoffice slides prompt request.json --stage style|outline|page|repair   # the system and user text of one generation request, as the app sends it
 chaoffice slides audit deck.pptx [--slide 0] --json            # out_of_bounds / off_slide / text_overflow / text_overflow_width / overlap / picture_distorted: typed issues with durable ids and a setTransform `suggest` where geometry fixes it
 chaoffice slides render deck.pptx --out shots/ [--scale 2]     # one PNG per slide through the app's PDF export
 chaoffice render report.docx|book.xlsx|page.html|file.pdf --out shots/ [--page 3] [--scale 2]   # one PNG per page of any document, to look at what was made

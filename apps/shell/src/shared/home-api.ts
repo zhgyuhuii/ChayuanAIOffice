@@ -367,6 +367,8 @@ export interface HomeApi {
   newHtml(opts?: NewFileOpts): Promise<void>
   // LOCAL(2026-12-03, main@3ac661d35): chaMind 新建导图
   newChamind(opts?: NewFileOpts): Promise<void>
+  // 上游 #3104: 新建 whiteboard
+  newWhiteboard(opts?: NewFileOpts): Promise<void>
   /** create a blank single-page PDF in the default save folder and open it */
   newPdf(opts?: { projectId?: string } & NewFileOpts): Promise<void>
   /** Untitled temp-backed documents (crashed before first save) offered on the Home restore banner */
@@ -1032,6 +1034,8 @@ export const HOME_CHANNELS = {
   newHtml: 'home:new-html',
   // LOCAL(2026-12-03, main@3ac661d35): chaMind
   newChamind: 'home:new-chamind',
+  // 上游 #3104: 新建 whiteboard
+  newWhiteboard: 'home:new-whiteboard',
   newPdf: 'home:new-pdf',
   listPendingUntitled: 'home:list-pending-untitled',
   restorePendingUntitled: 'home:restore-pending-untitled',
