@@ -317,10 +317,6 @@ import { samplePaperColor } from './paper-sample'
 import type { LocalTextEdit, LocalTextInsert, TextDraft } from './text-edit-preview'
 import {
   blockSeedLooks,
-  mirrorSegments,
-  seedDisplayLooks,
-  seedLookCss,
-  spliceSeedLooks,
 } from './seed-looks'
 import { buildOcrBakeInserts } from './ocr-bake'
 import { planEditOps, reduceBucket } from './edit-ops'
@@ -4150,6 +4146,9 @@ export default function App() {
       overflow: real === 'overflow',
     }
   }
+
+  // 上游 #3124: 只在 blockResize 拖动时派生的实时预览（null = 无拖动）
+  const resizeView = blockResize ? blockResizeView() : null
 
   // ── Form Design: author new AcroForm fields (pending until saved) ──
 
@@ -10277,7 +10276,12 @@ export default function App() {
                               !readOnly &&
                               rowVisible &&
                               (pageBlocks.get(origIdx) ?? []).map((b, i) => {
-                                const drawRect = blockDrawRect(origIdx, b)
+                                // 上游 #3124: 正在调整宽度的块的实时预览视图
+                                const rv =
+                                  resizeView?.origIdx === origIdx && resizeView.idx === i
+                                    ? resizeView
+                                    : null
+                                const drawRect = rv ? rv.rect : blockDrawRect(origIdx, b)
                                 const box = pdfRectToCss(geom, drawRect, scale)
                                 const hovered =
                                   blockHover?.origIdx === origIdx && blockHover.idx === i
@@ -10322,15 +10326,50 @@ export default function App() {
                                   },
                                   onPointerCancel: () => setBlockDrag(null),
                                 }
+                                // 上游 #3124: 宽度把手（引擎只编辑轴对齐文本，仅在
+                                // 未旋转页给出）；侧把手移自己的竖边，角把手竖向分量忽略
+                                const handle = (side: 'l' | 'r') => ({
+                                  onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+                                    if (e.button !== 0) return
+                                    e.preventDefault()
+                                    e.stopPropagation()
+                                    e.currentTarget.setPointerCapture(e.pointerId)
+                                    setBlockResize({
+                                      origIdx,
+                                      idx: i,
+                                      side,
+                                      from: e.clientX,
+                                      to: e.clientX,
+                                    })
+                                  },
+                                  onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+                                    setBlockResize((cur) => (cur ? { ...cur, to: e.clientX } : cur))
+                                  },
+                                  onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
+                                    blockDragReleaseAt.current = Date.now()
+                                    const rs = blockResize
+                                    setBlockResize(null)
+                                    if (!rs) return
+                                    const dxPx = e.clientX - rs.from
+                                    if (Math.abs(dxPx) < 2) return
+                                    const dxPt =
+                                      viewToPdf(geom, dxPx / scale, 0)[0] - viewToPdf(geom, 0, 0)[0]
+                                    commitBlockResize(origIdx, b, rs.side, dxPt)
+                                  },
+                                  onPointerCancel: () => setBlockResize(null),
+                                })
+                                const picked = blockSel?.origIdx === origIdx && blockSel.idx === i
+                                const handles =
+                                  picked && !textDraft && !dragging && geom.rot % 360 === 0
                                 return (
                                   <Fragment key={i}>
                                     <div
                                       className={`pdf-textblock-box${hovered ? ' is-hover' : ''}${
-                                        textDraft ? ' is-faded' : ''
-                                      }`}
+                                        picked && !textDraft ? ' is-picked' : ''
+                                      }${textDraft ? ' is-faded' : ''}`}
                                       style={{ ...box, ...dragCss }}
                                     />
-                                    {(hovered || dragging) && !textDraft && (
+                                    {(hovered || picked || dragging || rv) && !textDraft && (
                                       <div
                                         className="pdf-textblock-frame"
                                         style={{ ...box, ...dragCss }}
@@ -10340,7 +10379,42 @@ export default function App() {
                                         <div className="pdf-textblock-grip grip-b" {...grip} />
                                         <div className="pdf-textblock-grip grip-l" {...grip} />
                                         <div className="pdf-textblock-grip grip-r" {...grip} />
+                                        {handles &&
+                                          (['nw', 'w', 'sw', 'ne', 'e', 'se'] as const).map((h) => (
+                                            <div
+                                              key={h}
+                                              className={`pdf-textblock-handle h-${h}`}
+                                              data-handle={h}
+                                              {...handle(h.endsWith('w') ? 'l' : 'r')}
+                                            />
+                                          ))}
                                       </div>
+                                    )}
+                                    {rv && (
+                                      <>
+                                        {rv.covers.map((c, k) => (
+                                          <div
+                                            key={`cover${k}`}
+                                            className="pdf-textedit-cover pdf-textblock-resize-cover"
+                                            style={{
+                                              ...pdfRectToCss(geom, c, scale),
+                                              ...paperCss(false, rv.paper),
+                                            }}
+                                          />
+                                        ))}
+                                        {rv.te && (
+                                          <div
+                                            className={`pdf-textedit-preview pdf-textblock-resize-preview${
+                                              rv.overflow ? ' is-overflow' : ''
+                                            }`}
+                                            style={
+                                              textEditPreviewParts(rv.te, geom, scale, true).style
+                                            }
+                                          >
+                                            {textEditPreviewContent(rv.te, scale)}
+                                          </div>
+                                        )}
+                                      </>
                                     )}
                                     {dragging &&
                                       (() => {
