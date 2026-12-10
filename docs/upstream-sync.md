@@ -835,6 +835,7 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 6. **vitest probe `--root /` 全盘扫描挂起**（180s 超时）→ 改包内 tests/zz-probe.test.ts 姿势，跑完即删。
 7. **typecheck 断裂四处**（快照对账遗留）：kerning.ts 等未重放件+slides.ts shorthand+docx.ts executeTool 形参错位+mcp tools typed 属性 → 逐个兜住后全链 0。
 8. **ai-provider 8 测试失败首轮漏诊**：动画 5 失败修复复验时只重跑了 pptx-engine；ai-provider 的 8 失败（#3148 目录种子 vs 本地 V2 政策，见裁决清单末行）在下次全链 ROOT-TEST-EXIT=1 才兜出——且链式 && 门在 ai-provider 中止后，其后的 19 个工作区两轮都没跑到。教训：**链式测试门中止点的下游工作区等于从未验证，修复后必须整链重跑，不能只复验失败包**。
+9. **slides-skill.ts 静默截断 1679 行（本轮最大事故）**：快照 keep-HEAD 裁决把 generate_deck 自驱管线的本地功能区整块砍掉（insert ops 全家 16 case、云优先降级、模型源分级、本地池、SVG 路由、scratch 防呆、auditDeckConsistency、重试轮）——4146 行→2980、33 case→17；**typecheck/lint 全测不出（自洽截断）**，typecheck 断裂四处兜出的也只在编译面。由「链中止点下游从未验证」的尾部工作区测试兜出（insert-ops Unknown tool）。重建=main 打底+上游真实增量（仅 +293/−97）三方应用，10 冲突逐块裁决；配套并集重建 generate-deck 测试文件（上游把本地语义测试整块换走）。全分支静默截断扫描（行数对账 main vs HEAD）确认唯一截断件（connector-ops 收缩与上游增量逐字一致=合法重构）。教训：**keep-HEAD 裁决后必须对大文件做 main vs HEAD 行数对账；编译门对「自洽截断」全盲，功能面完整性靠测试与行数对账兜底**。
 
 ### 门禁终态
 
