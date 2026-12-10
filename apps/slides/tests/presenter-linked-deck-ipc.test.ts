@@ -41,7 +41,8 @@ vi.mock('electron', () => ({
   session: {
     defaultSession: { protocol: { handle: () => {} }, setDisplayMediaRequestHandler: () => {} },
   },
-  nativeImage: {},
+  // adapted(2026-12-03): slides-main/presenter-show 模块顶层新增 nativeImage.createFromPath(appIconPath)，mock 需给最小实现
+  nativeImage: { createFromPath: () => ({ isEmpty: () => true, toDataURL: () => '' }) },
   shell: {},
   desktopCapturer: { getSources: async () => [] },
   WebContentsView: class {},

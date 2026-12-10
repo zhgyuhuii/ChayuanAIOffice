@@ -4,7 +4,19 @@ import { createSlidesSkill, type DeckAccess } from '../src/renderer/ai/slides-sk
 import type { RenderSlide } from '@chaoffice/pptx-render'
 import type { AgentToolCall } from '../src/shared/ipc'
 
-const page = { widthPx: 1280, heightPx: 720, nodes: [] } as unknown as RenderSlide
+const page = {
+  widthPx: 1280,
+  heightPx: 720,
+  // LOCAL(P0 防呆): 空白 deck 会被 scratch guard 拦下（上游无此守卫）——
+  // 本测试意图是「插入 ops 执行链路可用」，用已有内容的 deck 表达
+  nodes: [1, 2, 3].map((i) => ({
+    type: 'text',
+    sourceId: `seed${i}`,
+    box: { x: 10 * i, y: 10, w: 100, h: 40, rotationDeg: 0 },
+    fill: { kind: 'none' },
+    text: { lines: [{ runs: [{ text: `seed ${i}` }] }], insets: { t: 2, r: 2, b: 2, l: 2 }, contentHeight: 20 },
+  })),
+} as unknown as RenderSlide
 
 function mkAccess(
   slides: RenderSlide[],

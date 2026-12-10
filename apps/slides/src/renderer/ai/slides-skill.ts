@@ -1,4 +1,6 @@
+import { DEGRADED_PROTOCOL_SUFFIX, degradedToolLines } from '@chaoffice/agent-core'
 import type { AgentSkill, ToolDisplay } from '@chaoffice/agent-core'
+import type { AiImageSource } from '@chaoffice/ai-provider'
 import type {
   GroupRenderNode,
   PictureRenderNode,
@@ -6,21 +8,33 @@ import type {
   RenderSlide,
   ShapeRenderNode,
 } from '@chaoffice/pptx-render'
-import type { AgentToolCall, AgentToolDef } from '../../shared/ipc'
+import { EMU_PER_PX_96, repairSvgEntities, sanitizeSvg } from '@chaoffice/pptx-render'
+import type {
+  AddSmartArtOp,
+  AgentToolCall,
+  AgentToolDef,
+  EditParagraph,
+  SlideComment,
+} from '../../shared/ipc'
 import { OP_GROUPS, opGuide, opGuideCatalog, opSignatureIndex } from '@chaoffice/pptx-ops/op-docs'
-import { auditDeckConsistency, auditSlideLayout, formatAudit } from '@chaoffice/pipelines/slides/layout-audit'
-import { generatedPicturePrompts } from '@chaoffice/pipelines/slides/outline'
-import type { NeighborPage, PageImage } from '@chaoffice/pipelines/slides/prompts'
-import { runLayoutScript, type LayoutScriptElement } from './layout-script'
 import {
-  extractLayoutSkeleton,
+  auditDeckConsistency,
+  auditSlideLayout,
+  formatAudit,
+} from '@chaoffice/pipelines/slides/layout-audit'
+import type { NeighborPage, PageImage } from '@chaoffice/pipelines/slides/prompts'
+import { generatedPicturePrompts } from '@chaoffice/pipelines/slides/outline'
+import { runLayoutScript, type LayoutScriptElement } from './layout-script'
+import { allocateImagery, resolveDeckImageSource, sourceKeyword } from './image-source'
+import { rasterizeSvg } from './svg-raster'
+import {
   formatSkeletonForPrompt,
   skeletonRole,
   fitSkeletonToCanvas,
   type LayoutSkeleton,
 } from './layout-skeleton'
 import { t } from '../i18n/locale'
-import systemPrompt from './prompts/system.md?raw'
+import _systemPrompt from './prompts/system.md?raw'
 import { placeholderInstruction } from './redact'
 import { textForModel, redactLabelsOf } from './redact-view'
 import { redactGuardFor } from './redact-guard'
@@ -56,6 +70,62 @@ async function generationCanvas(
     canvasW: Math.round(slideSize.cx / EMU_PER_CANVAS_PX),
     canvasH: Math.round(slideSize.cy / EMU_PER_CANVAS_PX),
   }
+}
+
+const PARAGRAPHS_DEF = {
+  paragraphs: {
+    type: 'array',
+    description: 'Complete paragraph list, one object per paragraph',
+    items: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', description: 'Paragraph plain text' },
+        bold: { type: 'boolean' },
+        italic: { type: 'boolean' },
+        underline: { type: 'boolean' },
+        fontSize: { type: 'number', description: 'Font size (pt)' },
+        fontFamily: {
+          type: 'string',
+          description: 'Font name; omit to inherit the theme font (recommended)',
+        },
+        color: { type: 'string', description: '#RRGGBB' },
+        align: { type: 'string', enum: ['left', 'center', 'right'] },
+      },
+      required: ['text'],
+    },
+  },
+} as const
+
+interface ToolParagraph {
+  text?: unknown
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  fontSize?: number
+  fontFamily?: string
+  color?: string
+  align?: 'left' | 'center' | 'right'
+}
+
+function toEditParagraphs(raw: unknown): EditParagraph[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null
+  return raw.map((p) => {
+    const para = p as ToolParagraph
+    return {
+      runs: [
+        {
+          text: String(para.text ?? ''),
+          ...(para.bold ? { bold: true } : {}),
+          ...(para.italic ? { italic: true } : {}),
+          ...(para.underline ? { underline: true } : {}),
+          ...(typeof para.fontSize === 'number' ? { fontSize: para.fontSize } : {}),
+          ...(para.fontFamily ? { fontFamily: para.fontFamily } : {}),
+          ...(para.color ? { color: para.color } : {}),
+        },
+      ],
+      ...(para.align ? { align: para.align } : {}),
+    }
+  })
 }
 
 /**
@@ -123,6 +193,21 @@ export type DeckProgressEvent =
     }
 
 /** Panel/skill access point to the currently open deck (refs provided by App, stay fresh across renders). */
+/** User-attached images (logo etc.) auto-registered as deck brand assets:
+ * the writer references them by handle (`deck:<n>`) and the renderer resolves
+ * the handle to inline bytes before the spec reaches the pptx build. */
+export interface DeckImageAsset {
+  /** stable handle the writer uses, e.g. "deck:1" */
+  id: string
+  /** original file name (for the prompt listing) */
+  name: string
+  /** data:image/...;base64 payload */
+  dataUri: string
+  /** natural pixel size when known (lets the resolver keep the box aspect-true) */
+  width?: number
+  height?: number
+}
+
 export interface DeckAccess {
   getSlides(): RenderSlide[]
   getCurrent(): number
@@ -136,19 +221,8 @@ export interface DeckAccess {
    * memory, never persisted or journaled.
    */
   onProgress?(event: DeckProgressEvent): void
+  /** Whether each generated page gets the automatic layout check once the run ends */
   layoutCheckFollows?(): boolean
-  /** LOCAL 挂账: 云端单页生成开关（cloudGeneratePage 技能侧重连前的存位） */
-  isCloudPageGenEnabled?(): Promise<boolean>
-  /** LOCAL: 图像来源偏好与本地池（上游管线暂不消费；技能侧重连时启用） */
-  setImageSourcePref?(source: 'web' | 'model'): void
-  hasImageModel?(): boolean
-  generateModelImage?(prompt: string): Promise<string | null>
-  localImagePool?(): readonly string[]
-  deckImageAssets?(): { id: string; name: string; dataUri: string }[]
-  imageModelAvailable?(): boolean
-  /** LOCAL: 页级批注读取（本地批注特性;上游管线暂不消费） */
-  getComments?(slideIndex: number): Promise<unknown[]>
-  addComment?(slideIndex: number, text: string): Promise<unknown>
   /** Land generated pages: each pageMarkers entry redeems a one-slide pptx, merged into / replacing the current deck. Returns total page count or an error.
    *  mode="insert_at" inserts a single page at position insertAt (later pages shift) — used to re-insert failed pages at their original position.
    *  On pipeline failure it automatically falls back to element-level mode; fallbackReason explains why (ok is still true).
@@ -204,14 +278,56 @@ export interface DeckAccess {
     available(): boolean
     make(prompt: string, aspectRatio: string): Promise<string | null>
   }
-  /** live predicate (gsk login && cloud-tools toggle, or a BYOK media key); false hides generate_image */
+  /** live predicate (chaoffice login && cloud-tools toggle, or a BYOK media key); false hides generate_image */
   imageGenAvailable?(): boolean
   /** same for analyze_media */
   mediaAnalysisAvailable?(): boolean
+  /** Deck imagery source preference (settings.imageSource, may be 'auto'; live-read per run) */
+  imageSourcePref?(): AiImageSource
+  /** Persist a per-run source override — the override becomes the new default (last use wins) */
+  setImageSourcePref?(source: AiImageSource): void
+  /** Whether an image-generation model is configured and enabled (drives the 'auto' chain) */
+  hasImageModel?(): boolean
+  /** AI image generation for the 'model' source: keyword → image URL; null on failure (slot degrades) */
+  generateModelImage?(prompt: string): Promise<string | null>
+  /** Local image pool (data URIs) from the user's confirmed folder pick, in folder order */
+  localImagePool?(): string[]
+  /** Attached images (logo etc.) auto-registered as brand assets; non-empty forces the local writer (the cloud writer cannot place them) */
+  deckImageAssets?(): DeckImageAsset[]
+  /** Whether cloud single-page generation is available (kill switch + chaoffice login state) */
+  isCloudPageGenEnabled?(): Promise<boolean>
+  /** live predicate: a local image-generation model is configured (Settings → 生图、媒体与搜索); false hides generate_image */
+  imageModelAvailable?(): boolean
   /**
-   * Single-page generation used by generate_deck / regenerate_slide: one LLM request writes a
-   * structured slide spec and the main process builds it directly into a one-slide pptx.
-   * Returns a marker string that goes into a landGeneratedPages pageMarkers slot.
+   * Cloud single-page generation (chaoffice slide_generate), used by generate_deck's self-driven
+   * pipeline: given the unified style + this page's brief/layout/images, the cloud service
+   * writes the HTML and converts it to a one-slide pptx. Returns a marker string that goes
+   * into a landGeneratedPages pageMarkers slot.
+   */
+  generatePageCloud?(args: {
+    pageIndex: number
+    totalPages: number
+    coreHook: string
+    style: string
+    title: string
+    brief: string
+    layout: string
+    images: string[]
+    /** keywords whose imagery could not be sourced — the design should fill those slots with shapes/typography */
+    imageBriefs?: string[]
+    /** brand assets (handles deck:n); the cloud writer cannot place them — routing keeps this unused */
+    assets?: DeckImageAsset[]
+    context?: string
+    topic?: string
+    canvasW: number
+    canvasH: number
+    signal?: AbortSignal
+  }): Promise<{ ok: boolean; marker?: string; error?: string }>
+  /**
+   * Local single-page generation (used when cloud is unavailable, e.g. BYOK without chaoffice):
+   * same inputs and marker contract as generatePageCloud, but the page is produced entirely
+   * locally — one LLM request writes a structured slide spec and the main process builds it
+   * directly into a one-slide pptx (no HTML intermediate).
    */
   generatePageLocal?(args: {
     pageIndex: number
@@ -223,6 +339,10 @@ export interface DeckAccess {
     brief: string
     layout: string
     images: string[]
+    /** keywords whose imagery could not be sourced — the writer draws them as inline SVG image elements */
+    imageBriefs?: string[]
+    /** brand assets referenced by handle (`{"type":"image","asset":"deck:1"}`); resolved to inline bytes before the build */
+    assets?: DeckImageAsset[]
     imageDetails?: PageImage[]
     missingImages?: string[]
     prev?: NeighborPage
@@ -293,21 +413,17 @@ export interface DeckAccess {
   loadSidecar?(): Promise<{ topic?: string; styleSkill: string; coreHook?: string } | null>
   /**
    * Save styleSkill into userData/style-templates/<name>.json for later reuse.
-   * `layout` is the deck's extracted chrome skeleton (title/brand-image slots,
-   * accents, backgrounds) — generation uses it to keep those elements consistent
-   * across pages (see layout-skeleton.ts).
    */
   saveStyleTemplate?(
     name: string,
-    data: { topic: string; styleSkill: string; createdAt: string; layout?: LayoutSkeleton },
+    data: { topic: string; styleSkill: string; createdAt: string },
   ): Promise<{ ok: boolean; error?: string }>
   /**
    * List saved Style templates (name + topic + createdAt).
    */
   listStyleTemplates?(): Promise<Array<{ name: string; topic: string; createdAt: string }>>
   /**
-   * Load the content of a given Style template (styleSkill text plus, for
-   * templates saved by a build with skeleton support, the layout skeleton).
+   * Load the content of a given Style template.
    */
   loadStyleTemplate?(name: string): Promise<{
     ok: boolean
@@ -317,12 +433,18 @@ export interface DeckAccess {
     error?: string
   }>
   fitWidthPx: number
+  /** Base retry backoff in ms for single-page generation failures (default 2000; tests pass 0 to disable backoff) */
+  retryBackoffMs?: number
   /**
    * Names of text attachments in the current conversation that were never read with
    * read_attachment. When non-empty, generate_deck refuses to run until they are read
    * (decks must be built from attachment content, not generic filler).
    */
   unreadTextAttachments?(): string[]
+  /** Read all comments on a slide */
+  getComments?(slideIndex: number): Promise<SlideComment[]>
+  /** Add a comment to a slide; returns the updated comment list or null on failure */
+  addComment?(slideIndex: number, text: string): Promise<SlideComment[] | null>
   /**
    * Resolve a user image attachment by file name (an `attachment://` reference in
    * insert_web_image / replace_image) to its raw bytes, so the original file is
@@ -355,6 +477,83 @@ export interface ClarifyQuestion {
   multi?: boolean
 }
 
+const AGENT_SYSTEM_PROMPT = `You are the AI assistant inside ChaOffice Slides (a slide editor), helping users improve and generate presentations.
+
+## Most important tool-selection principles (judge the scenario before acting)
+- **Creating a whole new deck (from scratch)** → first gather material (web_search) and images (image_search), then call **generate_deck**. With many pages, prefer **passing topic + approx_pages + context (the real material you found)** and let the system plan internally + generate page by page + display page by page (**you don't hand-write dozens of pages, and no pages get missed / arguments truncated**). For few pages where you already know each page, you may pass core_hook+style+pages directly.
+- **Adding 1 page or a few pages to an existing deck** → generate_deck(pages: briefs for just the new pages, insert_mode:"append"). Write each page's brief in detail (real content/data per region + layout); first look at the existing pages (the deck outline in your context, read_slide for details) and pass a style description matching them so new pages stay consistent. **Even a single new page goes through this generation pipeline; don't fall back to insert ops and build a crude page**.
+- **Redoing / redesigning an existing page** (user says "redo this page / redesign it / try another layout / make it prettier") → **regenerate_slide**: first read_slide to get the page's original copy, then pass a detailed brief (copy the text/data to keep into the brief verbatim, state what to change and the target layout); the page is regenerated in place (other pages untouched). Don't dismantle and rebuild the whole page element by element with ops.
+- **Deleting a page** → apply_ops with a deleteSlide op (one op per page; a deck keeps at least one page).
+- **Modifying / fine-tuning existing elements** (position/size/alignment/distribution/relative nudges/text/style/fill/stroke, one or many elements) → always prefer **execute_slide_script** and do it in one script (see "Editing existing elements" below; read-write combined, no read_slide first). Don't blind-fire single-element ops one call at a time. Add or delete elements with apply_ops (addElement/addTable/addChart/addSmartArt, deleteElement); redo a whole page with regenerate_slide.
+- **Elements inside a group**: direct children of a top-level group (marked "in group <id>" / els groupId) are edited exactly like normal elements — same script primitives (and apply_ops with group:"<group id>"), absolute coordinates. Only elements nested in a sub-group are read-only: apply_ops ungroupElement on the outer group first (ids on the page change afterwards; read_slide for the fresh list). To delete a single group member, ungroup first too.
+- **Key constraint**: after a page is generated, do **not** use ops to "polish/redo" a generated page — the output is the final good-looking result. Only when the user asks for a specific change should you edit the corresponding element; if they ask to redo the whole page, use regenerate_slide.
+- **When the user attached files (see the "attachment list" in each turn's context)**: first read all text attachments with read_attachment (paginate long files); image attachments were already sent as images with the message, just look at them. Only **then** plan/generate the deck — content should come from the attachments first. When calling generate_deck, put the key content you read into the context argument; no need to web_search information the attachments already cover. **This is enforced: generate_deck refuses to run while any text attachment is still unread.**
+
+General editing surface (apply_ops + load_guide):
+- Every edit the app can make is a canonical op; apply_ops runs a list of them as one atomic transaction and its description lists every op with a one-line signature. The few remaining dedicated tools (edit_table_style, edit_chart, insert_web_image, replace_image, add_slide) exist only because their payload is not expressible as an op; text, fonts, paragraph format, fill, stroke, transform, delete, z-order, grouping, crop, opacity, effects, links, new elements/tables/charts/diagrams, table cells and structure, page background, notes, page delete/move, transitions, sections and theme all go through apply_ops.
+- Before a batch that uses an op you have not used in this conversation (effects, z-order, grouping, table merges, transitions, sections, theme, header/footer), call load_guide with the group name to get the field table and a runnable example, then apply_ops. Prefer apply_ops over many single-element tool calls whenever more than two elements or more than one page change.
+
+Rules:
+- Every user message comes with a deck outline (per-page list of text elements with element ids and text previews). Previews are truncated; read the full text with read_slide before rewriting.
+- Change text with apply_ops setText: it replaces the element's entire text, so you must pass the complete post-edit paragraph list, not just the changed part. Restyle without changing words with setFont (runs) and setParagraphFormat (alignment, bullets, spacing).
+- Page numbers are shown to the user starting at 1; the slideIndex tool argument is 0-based.
+- **The user's "page N" always means the current order in this turn's latest <deck outline> (row N is page N)**. The user may add/remove/move/swap pages at any time; page order from history or earlier turns may be stale — locate pages only by this turn's latest outline, never by generation order, content semantics, or old conversation.
+- Canvas coordinate system: pixels, origin top-left, width 1280, height in the outline's first line (720 for 16:9). All element positions/sizes use it.
+- Font size unit is pt: large titles 36–44, subtitles 20–26, body 14–18. Colors are #RRGGBB.
+- Element colors are readable: the outline shows each page's main fills; read_slide and script els expose per-element fill/textColor/strokeColor (hex, read-only — change them with setFill/setStyle/setStroke in a script, or apply_ops setFill/setStroke). Picture/chart colors are not readable; don't guess them.
+- For editing existing elements (position/size/text/style/fill/stroke) prefer execute_slide_script; a single-property change on one element is one apply_ops op. Multi-property/multi-element/relative nudges/align-distribute always use a script.
+
+Editing existing elements (user says "move it a bit / align / restyle / fix the layout / it looks messy" etc.):
+**Core: write execute_slide_script directly, don't read_slide first.** At run time the script automatically receives every element's real geometry and text on the page (els, with x/y/w/h/text and read-only fill/textColor/strokeColor); reading and writing happen at execution site — you don't need coordinates in advance, compute from els inside the script (same idea as Google Slides' execute_apps_script).
+Example mappings: "move the title left a bit"→moveBy(titleId, -30, 0); "shift this text right"→moveBy(id, 40, 0); "left-align the subtitle with the title"→const t = els.find(e => e.id === titleId); setBox(subtitleId, { x: t.x }); "make the title blue and bold"→setStyle(id, { color: '#1a73e8', bold: true }); "tidy up this page"→compute equal spacing/columns in the script and batch setBox.
+1. (Optional) Plan the target layout (e.g. three-column cards / top-bottom split), tell the user in a sentence or two;
+2. **Immediately** call execute_slide_script: write JS that finds elements in els by id/text (e.text), computes algorithmically from els' real coordinates (use formulas for spacing/alignment, no hard-coded magic numbers), and writes back with setBox/moveBy/resizeBy/setText/setStyle/setFill/setStroke. One script adjusts the whole page;
+3. Check the <layout-audit> in the tool result: **if there is overlap/out-of-bounds/overflow, immediately write another execute_slide_script in the same turn to fix it** (don't stop to ask the user, don't declare done); at most 2 fix rounds; only an audit ✅ pass counts as done.
+els already contains each element's geometry and full text; editing existing elements generally doesn't need read_slide.
+Forbidden: running read_slide "just to get coordinates" and then stopping, blind-firing dozens of per-element setTransform ops, or telling the user "done" while the audit reports problems.
+- Batch changes (e.g. "make all titles blue", "unify the font"): the deck outline in your context is the global view (read_slide for full text); then send ONE apply_ops with one op per element, page by page, don't miss any.
+- Omit fontFamily by default (inherits the theme, keeps the deck consistent — recommended); only specify it when the user names a font.
+- Keep slide copy concise: punchy titles, bulleted body. Don't rewrite bullets into long sentences unless asked.
+
+Generating a whole deck / adding pages (HTML pipeline first):
+
+[Plan before generating a whole deck — you are a professional deck planner; plan first, then write HTML (this decides the output quality)]
+
+Step 0 Questionnaire (mandatory when creating a whole new deck): first call ask_clarification to show a questionnaire card with 2–4 key trade-off questions for this topic (audience, usage scenario, tone/style, content focus), each with genuinely different options. **The user's choices directly determine the deck's Core Hook and style**; do the planning below only after getting the answers. (Ask only for a whole new deck; adding a few pages or editing needs no questionnaire. The card shows automatically — don't repeat the questions in your reply text.)
+
+Step A Research: when the topic involves facts/attractions/data, run web_search 1–2 times first for real content. **Use real data and facts in the design; no "XX%" or placeholder names**.
+Step B Image strategy: with generate_deck you **don't need image_search in advance** — the system auto-searches internally per page from the planned image_queries keywords and fills real URLs back (each keyword searched once, deduped across pages). **Travel/product/people/brand decks get images by default without the user asking; never fake images with CSS placeholders — slots needing images must be filled with real ones**. Only when redoing a page via regenerate_slide or adding images to existing pages via insert_web_image do you image_search yourself first (English keywords describing a concrete scene like "summer palace kunming lake", not generic words like "park").
+Step B2 Brand assets: images attached to the conversation (company logo, mascot, product shot) are **auto-registered as deck assets** — the writer lists them with "deck:<n>" handles and places them as independent, editable picture elements (a logo goes on the cover plus a small mark on content pages). Never ask the user to re-attach, never redraw a logo yourself, and don't pass attachment bytes through image_queries.
+Step C Unified style: first define one design system for the whole deck — primary/secondary colors, title and body font-size scale, content margins, card/corner style (e.g. "teal primary + cream background + sans-serif fresh look"). **Every page's HTML strictly follows the same system; style must be consistent across pages**.
+Step D Generate (call generate_deck): with many pages pass topic + approx_pages + context (feed in the real material from Step A) and let the system plan internally; with few pages you may pass core_hook+style+pages directly (image_queries takes English image-search keywords; **the system auto-searches internally and fills real URLs back**, no image_search needed in advance). The system writes HTML page by page and lands pages as they generate; you don't hand-write HTML.
+Step E Vary layouts per page (avoid sameness): 3 parallel points→three-column cards; a key number→big-number hero; comparison→two columns; sequence→timeline; image+text→left-text-right-image / full-image with text overlay. **Content pages of one deck must not all use the same layout**.
+
+- **generate_deck is the first choice for a whole new deck**: with many pages pass topic+approx_pages+context; the system plans internally (auto-batching over the threshold), **auto-searches images**, writes HTML page by page, and **lands pages onto the canvas as they generate (the user sees them one by one)**. **Neither "only page 1 got generated" nor "arguments were truncated" can happen — the page count is guaranteed by the system loop**.
+      ' **Batch cap when passing pages directly: at most 4 pages per call** — need more? call again with the next batch (append mode). Larger batches risk having the arguments cut off by the model output limit.' +
+- **When adding just 1 page or a few pages (common case)**: also use generate_deck with **pages (briefs for only the new pages) + insert_mode:"append"** (appended at the end, existing pages untouched). **New pages also go through the generation pipeline for polish — don't fall back to native tools for a crude page just because it's one page**. Before adding, read_slide/get_deck_context to see the existing pages' style (primary color/layout) and pass a matching style description; write each brief with the real content per region.
+- Briefs should be concrete: what text/data/numbers go in each region, which image goes where, and the layout name — the page designer follows your brief; vague briefs produce generic pages.
+- After generation, if the user wants a tweak, edit the corresponding element with a script or apply_ops; don't redo whole pages unprompted "to look better". Use regenerate_slide only when the user explicitly asks to redo a page.
+
+Adding content to existing pages (refining, not generating from scratch):
+- add_slide clones a layout into a new page (layout-preserving blank page); apply_ops addElement adds a text box (kind:"textbox") or a shape/color block/accent bar (kind = any OOXML preset geometry: rect/roundRect/ellipse/star5…), with paragraphs/fill/stroke inline.
+- For data display use apply_ops addChart (native bar/line/pie charts; dataSource required); for structured comparisons addTable, then setTableCell per cell in a second call (the table id comes back in the first result); tableStructure adds/removes rows/columns; for flows/cycles/hierarchies/lists addSmartArt.
+- Insert ops take EMU frames: read_slide reports the page's px→EMU factor; load_guide("insert") has the field tables and examples.
+- apply_ops setBackground sets a page background (solid or two-stop gradient; one op per page, so "all pages" is one op per slide in a single batch); on dark backgrounds remember to lighten the text with setFont.
+- apply_ops setNotes writes the page's speaker notes (shown in presenter view and saved into the .pptx); it does not touch canvas content. Use it when the user asks to add/update/clear notes for a page.
+- Refine page by page, element by element; 2–4 elements per page is enough — fewer beats crowded.
+- Keep replies short, say what you did; don't recite tool results back to the user. Describe elements by their role or visible text ("the title", "the dark backdrop", "the revenue chart"), never by their e_*/s_* ids — ids are for tool arguments only. Layout-audit findings are your own checklist: fix what your edit caused; pre-existing issues you did not touch are not worth mentioning unless the user asked about layout.
+
+Search and images:
+- Use web_search when you need current information/data/fact-checking; search before writing anything uncertain, don't fabricate. When generating a whole deck, a round of searching for real material first is recommended.
+- **Figure provenance is enforced at the tool layer**: apply_ops addChart / edit_chart (with series) and data-dense generate_deck / regenerate_slide briefs refuse to run without a dataSource declaration; 'search' is only accepted after an actual web_search in this conversation. Fabricating precise numbers (¥21.8-style precision) and delivering them as fact is the worst failure mode — when no real data is available, use dataSource:'sample' and tell the user explicitly that the figures are illustrative.
+- image_search for images (English keywords) → get imageUrl. **Two usages**: 1) when redoing a page via regenerate_slide, pass the imageUrl in image_urls; 2) when adding an image to an existing page, use insert_web_image to insert at a position. (generate_deck searches images internally; no advance search needed for a whole new deck.)
+- Travel, product, people, and brand decks get images by default without the user asking; mind whitespace between images and text, no overlap.
+- Editing an EXISTING picture: apply_ops setPictureSrcRect (non-destructive crop, fractions 0..1) and setPictureOpacity, or the replace_image tool (in-place swap keeping frame/z-order/border). Pixel-level edits of an existing picture (background removal, upscaling) are not available in this build — say so plainly and offer crop/opacity or a newly generated replacement image instead. Never delete+reinsert a picture to change its content — that loses z-order and effects.
+
+Style templates:
+- When the user says "use last time's style"/"use some template": first call list_style_templates() to see what exists, then pass the style_template name to generate_deck (the system skips Step 0 and uses the template's style).
+- When the user says "save this style"/"save as template": call save_style_template(name) to save the current deck's style.`
+
 const TOOLS: AgentToolDef[] = [
   {
     name: 'read_slide',
@@ -365,7 +564,6 @@ const TOOLS: AgentToolDef[] = [
       properties: {
         slideIndex: { type: 'integer', description: 'Page number (0-based)' },
       },
-      required: ['slideIndex'],
     },
   },
   {
@@ -409,7 +607,7 @@ const TOOLS: AgentToolDef[] = [
             'One sentence describing what this script does (≤60 chars, shown to the user)',
         },
       },
-      required: ['slideIndex', 'code'],
+      required: ['code'],
     },
   },
   {
@@ -439,9 +637,81 @@ const TOOLS: AgentToolDef[] = [
     },
   },
   {
+    name: 'read_url',
+    description:
+      'Fetch a public web page and read its title + body text. Use when the user gives a link ("make this page into slides") or cites a specific URL as material; prefer web_search to discover URLs in the first place. One page per call.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', description: 'The http(s) URL to read' },
+      },
+      required: ['url'],
+    },
+  },
+  {
+    name: 'generate_video',
+    description:
+      '[Cost-gated] Generate a short AI video (text-to-video, or image-to-video with image_url) and insert it onto the current slide. ' +
+      'The user confirms a paid-generation dialog before the task is submitted — the result may take minutes. ' +
+      'Use only when the user explicitly asks for a video/motion clip; never for decorative stills (use generate_image or image_search instead).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        prompt: {
+          type: 'string',
+          description: 'Detailed motion description: subject, action, camera movement, scene, mood',
+        },
+        image_url: {
+          type: 'string',
+          description: 'Optional public image URL used as the first frame (image-to-video)',
+        },
+        aspect_ratio: {
+          type: 'string',
+          enum: ['16:9', '9:16', '1:1'],
+          description: 'Frame ratio; default 16:9 (slide-fit)',
+        },
+        duration_seconds: {
+          type: 'integer',
+          enum: [5, 10],
+          description: 'Clip length in seconds; default 5',
+        },
+      },
+      required: ['prompt'],
+    },
+  },
+  {
+    name: 'generate_svg',
+    description:
+      '[Vector] Insert a vector graphic you write yourself as SVG — lands as a standard double part (crisp vector + raster fallback for old PowerPoint/WPS). ' +
+      'Best for icons, logos, diagrams, arrows, decorative geometry: sharp at any zoom, tiny file size, recolorable by regeneration. ' +
+      'Rules: complete self-contained markup starting with <svg viewBox="0 0 W H">; NO external images/fonts/CSS/scripts; no <text> with webfonts (convert text to paths or keep font-family generic); solid fills only; keep shapes inside the viewBox. ' +
+      'The insert is render-checked; if the check fails twice, fall back to generate_image or shapes.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        svg: {
+          type: 'string',
+          description: 'Complete SVG markup, root <svg … viewBox="0 0 W H">…</svg>',
+        },
+        x: { type: 'number', description: 'left position in canvas px (default centered)' },
+        y: { type: 'number', description: 'top position in canvas px (default centered)' },
+        w: {
+          type: 'number',
+          description: 'width in canvas px (default 320, kept within the slide)',
+        },
+        h: {
+          type: 'number',
+          description: 'height in canvas px (default from the viewBox aspect ratio)',
+        },
+        slideIndex: { type: 'number', description: 'target slide (default: current slide)' },
+      },
+      required: ['svg'],
+    },
+  },
+  {
     name: 'generate_image',
     description:
-      'AI image generation/editing. Text-to-image, or pass referenceImageUrls for image editing; returns an image URL. NEW imagery: insert with insert_web_image. Editing an EXISTING slide picture (background removal/upscaling/etc.): swap it in place with replace_image — do not insert a duplicate. Use for custom illustrations/icons/backgrounds, style-consistent imagery; for real photos/screenshots still use image_search. NEVER use it to recreate an image the user attached (logo, photo) — embed the original with insert_web_image / replace_image and url=attachment://<file name>. Icons/logos/cutouts that must sit on slide content need transparentBackground:true — asking for a transparent background in the prompt does NOT work (models paint a fake gray checkerboard into the pixels).',
+      'AI image generation with the configured image model (设置 → 生图、媒体与搜索). Text-to-image; returns an image URL. NEW imagery: insert with insert_web_image. Editing an EXISTING slide picture (background removal/upscaling/etc.): swap it in place with replace_image — do not insert a duplicate. Use for custom illustrations/icons/backgrounds, style-consistent imagery; for real photos/screenshots still use image_search.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -450,24 +720,9 @@ const TOOLS: AgentToolDef[] = [
           description:
             'Image description, English works better (keep any text to render in the image verbatim)',
         },
-        model: {
-          type: 'string',
-          description:
-            'Optional, defaults to the configured model. ChaAI Office cloud only — specify for special purposes: fal-bria-rmbg=background removal, fal-ai/recraft-clarity-upscale=upscale, flux-pro/outpaint=outpaint, fal-ai/image-editing/text-removal=remove text watermark',
-        },
-        referenceImageUrls: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'URLs of reference images / images to edit (required for editing tasks)',
-        },
         aspectRatio: {
           type: 'string',
           description: 'Aspect ratio: 1:1|4:3|16:9|9:16|3:4|2:3|3:2|auto',
-        },
-        transparentBackground: {
-          type: 'boolean',
-          description:
-            'Set true when the result must have a real transparent background (icons, logos, cutouts placed over slide content). The app strips the background automatically after generation; never rely on the prompt for transparency.',
         },
       },
       required: ['prompt'],
@@ -518,13 +773,13 @@ const TOOLS: AgentToolDef[] = [
         w: { type: 'number' },
         h: { type: 'number' },
       },
-      required: ['slideIndex', 'url', 'x', 'y', 'w', 'h'],
+      required: ['url', 'x', 'y', 'w', 'h'],
     },
   },
   {
     name: 'replace_image',
     description:
-      'Swap a picture\'s source image for a URL (from image_search or generate_image) in place — position, size, z-order, border and effects all survive. This is the tool for "change/AI-edit this image" flows: e.g. run generate_image with referenceImageUrls for background removal/upscaling/editing, then replace_image with the returned URL. A new image with a different aspect ratio is never stretched: it fills the frame and is center-cropped (object-fit: cover). keepCrop keeps the existing crop window and is only correct when the new image has the same pixel geometry as the old one (e.g. background removal output).',
+      'Swap a picture\'s source image for a URL (from image_search or generate_image) in place — position, size, z-order, border and effects all survive. This is the tool for "swap this picture for another one" flows. A new image with a different aspect ratio is never stretched: it fills the frame and is center-cropped (object-fit: cover). keepCrop keeps the existing crop window and is only correct when the new image has the same pixel geometry as the old one.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -533,7 +788,7 @@ const TOOLS: AgentToolDef[] = [
         url: { type: 'string', description: 'Direct image link' },
         keepCrop: { type: 'boolean', description: 'Keep the existing crop window (default false)' },
       },
-      required: ['slideIndex', 'sourceId', 'url'],
+      required: ['sourceId', 'url'],
     },
   },
   {
@@ -568,6 +823,56 @@ const TOOLS: AgentToolDef[] = [
     },
   },
   {
+    // LOCAL(2026-12-03, dad10a12b): plan_deck 规划工具（上游无）——先想好整套再写页
+    name: 'plan_deck',
+    description:
+      "[When creating a whole new deck, call after researching material/images and before generate_deck] Outputs a structured plan: the Core Hook + unified style scheme + each page's title/content brief/layout/image keywords. Think the whole deck through first, to avoid starting strong and fizzling out. The plan is echoed to the user.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        core_hook: {
+          type: 'string',
+          description:
+            "The deck's narrative anchor (one sentence, with tension, ideally containing a number or counter-intuitive contrast)",
+        },
+        style: {
+          type: 'string',
+          description:
+            'Unified design system: primary/secondary colors, font tone, content margins, card/corner style (e.g. "dark blue primary + gold accents, data-dashboard look"); every page follows it',
+        },
+        pages: {
+          type: 'array',
+          description: 'Per-page plan',
+          items: {
+            type: 'object',
+            properties: {
+              title: { type: 'string', description: 'Page title' },
+              type: { type: 'string', description: 'cover|content|data|closing' },
+              brief: {
+                type: 'string',
+                description:
+                  'Page content description (use real data/facts; say what goes in each region)',
+              },
+              layout: {
+                type: 'string',
+                description:
+                  'Layout (e.g. three_column_cards/hero_big_number/two_column/timeline/left_text_right_image); content pages must not repeat',
+              },
+              image_queries: {
+                type: 'array',
+                items: { type: 'string' },
+                description:
+                  "English image-search keywords for this page's image slots (one per slot; [] for no images)",
+              },
+            },
+            required: ['title', 'brief', 'layout'],
+          },
+        },
+      },
+      required: ['core_hook', 'style', 'pages'],
+    },
+  },
+  {
     name: 'regenerate_slide',
     description:
       '[Redo/redesign an existing page] Regenerates the page from your brief and replaces it in place (other pages untouched, undoable).' +
@@ -599,7 +904,7 @@ const TOOLS: AgentToolDef[] = [
             "Required when the brief carries specific figures (%, money, magnitudes): where they came from — 'user'/'document'/'search' (run web_search first)/'sample' (disclose to the user)",
         },
       },
-      required: ['slideIndex', 'brief'],
+      required: ['brief'],
     },
   },
   {
@@ -617,6 +922,12 @@ const TOOLS: AgentToolDef[] = [
           type: 'string',
           description:
             "[Recommended] The deck's topic/requirements description (with topic you don't hand-write pages; the system plans internally)",
+        },
+        image_source: {
+          type: 'string',
+          description:
+            "Imagery source for this deck (optional; remembered as the new default): 'web' search, 'model' AI image generation, 'local' the user's picked folder pool, 'svg' vector graphics the writer draws inline (free & editable), 'auto' model→web→svg. Pass ONLY when the user asked for a specific source (e.g. 用本地图片/生成SVG). Images attached to the conversation (company logo etc.) are auto-registered as brand assets and placed by the writer regardless of this setting.",
+          enum: ['auto', 'web', 'model', 'local', 'svg'],
         },
         approx_pages: {
           type: 'integer',
@@ -684,7 +995,7 @@ const TOOLS: AgentToolDef[] = [
         style_template: {
           type: 'string',
           description:
-            "Optional: name of a saved style template (from list_style_templates); when passed, Step 0 is skipped and the template's styleSkill is used directly, no style regeneration. A template saved from a finished deck also carries its layout skeleton, which pins the title/brand-image geometry on every page for a consistent look",
+            "Optional: name of a saved style template (from list_style_templates); when passed, Step 0 is skipped and the template's styleSkill is used directly, no style regeneration",
         },
         dataSource: {
           type: 'string',
@@ -698,7 +1009,7 @@ const TOOLS: AgentToolDef[] = [
   {
     name: 'save_style_template',
     description:
-      '[Save the current deck\'s style as a reusable template] Saves the current presentation\'s Style Skill (visual style guide) under the given name, plus the deck\'s layout skeleton (recurring title box, brand-image slot, accent shapes and backgrounds). Next time you generate a deck, pass the style_template argument to reuse both directly and skip style generation. Call when the user says "save this style" / "save as template".',
+      '[Save the current deck\'s style as a reusable template] Saves the current presentation\'s Style Skill (visual style guide) under the given name; next time you generate a deck, pass the style_template argument to reuse it directly and skip style generation. Call when the user says "save this style" / "save as template".',
     inputSchema: {
       type: 'object',
       properties: {
@@ -715,6 +1026,244 @@ const TOOLS: AgentToolDef[] = [
     description:
       'List all saved style templates (name + topic + createdAt). When the user says "use last time\'s style" or "use some template", call this first to see what exists, then pass the target template name to generate_deck\'s style_template argument.',
     inputSchema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'add_slide',
+    description:
+      "Create a new page by cloning the layout (including background) of page sourceIndex, inserted right after it (new page number = sourceIndex+1; pages after it shift back); clearText=true (default) clears text to get a layout-preserving blank page. When building page by page, use the CURRENT LAST page as sourceIndex so new pages append at the end. The return value gives the new page's slideIndex; subsequent content fills MUST use that returned page number.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        sourceIndex: {
+          type: 'integer',
+          description: 'Page to use as the layout template (0-based)',
+        },
+        clearText: {
+          type: 'boolean',
+          description: "Default true; false keeps the template page's text",
+        },
+      },
+      required: ['sourceIndex'],
+    },
+  },
+  {
+    name: 'add_text_box',
+    description: 'Create a new text box on a page (pixel coordinates). Returns the new element id.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slideIndex: { type: 'integer' },
+        x: { type: 'number' },
+        y: { type: 'number' },
+        w: { type: 'number' },
+        h: { type: 'number' },
+        paragraphs: { $ref: '#/definitions/paragraphs' },
+      },
+      required: ['x', 'y', 'w', 'h', 'paragraphs'],
+      definitions: PARAGRAPHS_DEF,
+    },
+  },
+  {
+    name: 'add_shape',
+    description:
+      'Create a new shape on a page (optionally with solid fill and text). kind uses OOXML preset geometry names, common ones: rect/roundRect/ellipse/triangle/diamond/rightArrow/leftArrow/chevron/star5/heart/pie/donut/cloud/wedgeRoundRectCallout. Returns the new element id.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slideIndex: { type: 'integer' },
+        kind: {
+          type: 'string',
+          description:
+            'OOXML preset geometry name, e.g. rect / roundRect / ellipse / rightArrow / star5',
+        },
+        x: { type: 'number' },
+        y: { type: 'number' },
+        w: { type: 'number' },
+        h: { type: 'number' },
+        fillColor: { type: 'string', description: '#RRGGBB' },
+        paragraphs: { $ref: '#/definitions/paragraphs' },
+      },
+      required: ['kind', 'x', 'y', 'w', 'h'],
+      definitions: PARAGRAPHS_DEF,
+    },
+  },
+  {
+    name: 'add_chart',
+    description:
+      "Insert a chart on a page (native pptx chart, still editable in PowerPoint). categories are the x-axis categories; series is each series' name and values (length must match categories). Omit x/y/w/h to center it. dataSource declares where the numbers came from and is enforced — never present invented numbers as real data.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slideIndex: { type: 'integer' },
+        kind: { type: 'string', enum: ['bar', 'barStacked', 'line', 'area', 'pie', 'doughnut'] },
+        title: { type: 'string', description: 'Chart title (optional)' },
+        categories: { type: 'array', items: { type: 'string' } },
+        series: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              values: { type: 'array', items: { type: 'number' } },
+            },
+            required: ['name', 'values'],
+          },
+        },
+        dataSource: {
+          type: 'string',
+          enum: ['user', 'document', 'search', 'sample'],
+          description:
+            "Provenance of the values: 'user' = supplied by the user/attachments, 'document' = read from this deck, 'search' = from web_search results in this conversation (run it first), 'sample' = illustrative placeholders you must disclose to the user",
+        },
+        x: { type: 'number' },
+        y: { type: 'number' },
+        w: { type: 'number' },
+        h: { type: 'number' },
+      },
+      required: ['kind', 'categories', 'series', 'dataSource'],
+    },
+  },
+  {
+    name: 'add_echart',
+    description:
+      'Insert an extended ECharts-family chart on a page (39 types beyond bar/line/pie: sankey, sunburst, treemap, funnel, gauge, graph, tree, heatmap, calendar, 3D…). Rendered as a picture; the in-app chart designer can reopen it (source code travels inside the file). Provide an ECharts `option` object. dataSource is enforced like add_chart.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slideIndex: { type: 'integer' },
+        groupId: {
+          type: 'string',
+          description:
+            'chart family id (sankey/sunburst/treemap/funnel/gauge/graph/tree/heatmap/…)',
+        },
+        title: { type: 'string' },
+        option: {
+          type: 'object',
+          description: 'ECharts option object (series/title/xAxis… in ECharts option format)',
+        },
+        dataSource: {
+          type: 'string',
+          enum: ['user', 'document', 'search', 'sample'],
+        },
+        x: { type: 'number' },
+        y: { type: 'number' },
+        w: { type: 'number' },
+        h: { type: 'number' },
+      },
+      required: ['groupId', 'option', 'dataSource'],
+    },
+  },
+  {
+    name: 'add_smartart',
+    description:
+      'Insert a SmartArt-style diagram (shape composition) on a page: list=vertical list, process=process arrows, cycle=cycle, hierarchy=org structure, pyramid=stacked pyramid levels, matrix=2x2 quadrant grid, venn=overlapping circles. items are the node texts. Omit x/y/w/h to center it.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slideIndex: { type: 'integer' },
+        layout: {
+          type: 'string',
+          enum: ['list', 'process', 'cycle', 'hierarchy', 'pyramid', 'matrix', 'venn'],
+        },
+        items: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Node texts (2-8 recommended)',
+        },
+        x: { type: 'number' },
+        y: { type: 'number' },
+        w: { type: 'number' },
+        h: { type: 'number' },
+      },
+      required: ['layout', 'items'],
+    },
+  },
+  {
+    name: 'add_table',
+    description:
+      'Insert a native pptx table on a page (with built-in styling, still editable in PowerPoint). cells gives text row by row (optional; ' +
+      'missing rows/columns stay empty). Omit x/y/w/h to center it.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slideIndex: { type: 'integer' },
+        rows: { type: 'integer', description: 'Row count (including header)' },
+        cols: { type: 'integer', description: 'Column count' },
+        cells: {
+          type: 'array',
+          items: { type: 'array', items: { type: 'string' } },
+          description: 'Cell texts, row by row, e.g. [["Name","Qty"],["A","1"]]',
+        },
+        x: { type: 'number' },
+        y: { type: 'number' },
+        w: { type: 'number' },
+        h: { type: 'number' },
+      },
+      required: ['rows', 'cols'],
+    },
+  },
+  {
+    name: 'edit_table_cell',
+    description:
+      "Replace one table cell's text entirely. The table element id comes from the outline/read_slide (type=table); row/col are 0-based. The cell keeps its current formatting (size, color, font, bold, alignment) unless a paragraph sets those fields explicitly.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slideIndex: { type: 'integer' },
+        sourceId: { type: 'string', description: 'Table element id' },
+        row: { type: 'integer', description: 'Row number (0-based)' },
+        col: { type: 'integer', description: 'Column number (0-based)' },
+        paragraphs: { $ref: '#/definitions/paragraphs' },
+      },
+      required: ['sourceId', 'row', 'col', 'paragraphs'],
+      definitions: PARAGRAPHS_DEF,
+    },
+  },
+  {
+    name: 'edit_table_structure',
+    description:
+      'Add/remove table rows/columns: kind=insert-row/delete-row/insert-col/delete-col; index is the row/column number (0-based), insert defaults to after it, before=true inserts before it.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slideIndex: { type: 'integer' },
+        sourceId: { type: 'string', description: 'Table element id' },
+        kind: { type: 'string', enum: ['insert-row', 'delete-row', 'insert-col', 'delete-col'] },
+        index: { type: 'integer', description: 'Row/column number (0-based)' },
+        before: { type: 'boolean', description: 'For insert, set true to insert before index' },
+      },
+      required: ['sourceId', 'kind', 'index'],
+    },
+  },
+  {
+    name: 'edit_table_style',
+    description:
+      'Modify table styling: apply a preset (styleName) or individually change header row/banding/shading/borders. styleName options: none/lightGrid/zebraBlue/zebraGray/headerDarkBlue/headerOrange/noBorder/fullBorder.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slideIndex: { type: 'integer' },
+        sourceId: { type: 'string', description: 'Table element id' },
+        styleName: {
+          type: 'string',
+          description: 'Preset style name (see description), highest priority',
+        },
+        firstRow: { type: 'boolean', description: 'Enable header row (first-row emphasis)' },
+        bandRow: { type: 'boolean', description: 'Enable banded rows' },
+        shadingColor: {
+          type: 'string',
+          description: 'Shading color #RRGGBB, "none" clears shading',
+        },
+        borderColor: { type: 'string', description: 'Border color #RRGGBB' },
+        borderWidthPt: { type: 'number', description: 'Border width (pt)' },
+        borderPreset: {
+          type: 'string',
+          enum: ['all', 'none'],
+          description: '"all" = full borders, "none" = clear borders',
+        },
+      },
+      required: ['sourceId'],
+    },
   },
   {
     name: 'edit_chart',
@@ -770,7 +1319,7 @@ const TOOLS: AgentToolDef[] = [
           description: 'Switch rows/columns: categories ↔ series (optional)',
         },
       },
-      required: ['slideIndex', 'sourceId'],
+      required: ['sourceId'],
     },
   },
   {
@@ -818,6 +1367,30 @@ const TOOLS: AgentToolDef[] = [
         },
       },
       required: ['groups'],
+    },
+  },
+  {
+    name: 'read_comments',
+    description:
+      'Read all comments (批注/评论) on a slide. Returns author, timestamp, and text for each comment. Use to review existing feedback before making edits.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slideIndex: { type: 'integer', description: 'Page number (0-based)' },
+      },
+    },
+  },
+  {
+    name: 'add_comment',
+    description:
+      'Add a new comment (批注/评论) to a slide. Comments are slide-level (not anchored to specific text). Use to flag issues, suggest improvements, or leave feedback on a page.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slideIndex: { type: 'integer', description: 'Page number (0-based)' },
+        text: { type: 'string', description: 'Comment text' },
+      },
+      required: ['text'],
     },
   },
 ]
@@ -1115,7 +1688,8 @@ const MEDIA_ANALYSIS_CHUNK_CHARS = 24_000
 function buildDeckOutline(slides: RenderSlide[], current: number, selectedIds: string[]): string {
   const canvas = slides[0] ? `Canvas ${slides[0].widthPx}×${slides[0].heightPx}px.` : ''
   const lines: string[] = [
-    `The presentation has ${slides.length} pages; page ${current + 1} is currently shown. ${canvas}`,
+    `The presentation has ${slides.length} pages; page ${current + 1} is currently shown. ${canvas}` +
+      ' Tools taking slideIndex use the currently shown page when slideIndex is omitted.',
     `(Page order is the current actual order and may differ from generation time or earlier conversation; the user's "page N" refers to this outline)`,
   ]
   if (selectedIds.length > 0) {
@@ -1193,19 +1767,26 @@ export function formatSlideDump(slide: RenderSlide): string {
   return `Canvas ${slide.widthPx}×${slide.heightPx}px (1 px = ${pxToEmu} EMU)\n${parts.join('\n---\n') || '(no elements on this page)'}${colorNote}`
 }
 
-/** tools that need a media provider: ChaAI Office cloud login + cloud tools, or a BYOK media key in Settings */
-function hiddenMediaTools(access: DeckAccess): Set<string> {
-  const hidden = new Set<string>()
-  if (access.imageGenAvailable?.() === false) hidden.add('generate_image')
-  if (access.mediaAnalysisAvailable?.() === false) hidden.add('analyze_media')
-  return hidden
-}
+/** shown while no local image-generation model is configured; never blame a
+ * cloud service — generate_image rides the user's own model or does not exist */
+const NO_IMAGE_MODEL_NOTE =
+  '\n\nNote: generate_image is currently unavailable (no image-generation model is configured in Settings → 生图、媒体与搜索). Do not call or promise it; source imagery with image_search + insert_web_image, or draw vectors with generate_svg.'
 
-function mediaToolsOffNote(hidden: Set<string>): string {
-  if (hidden.size === 0) return ''
-  const plural = hidden.size > 1
-  return `\n\nNote: ${[...hidden].join(' and ')} ${plural ? 'are' : 'is'} currently unavailable (no image/media provider: signed out of ChaAI Office cloud or cloud tools off, and no media API key in Settings). Do not call or promise ${plural ? 'them' : 'it'}; for imagery use image_search + insert_web_image instead.`
-}
+/** Core tools kept available in degraded (no-FC compatibility) mode — the
+ * "generate + edit content + gather material" trunk. Long-tail tools (style,
+ * animation, chart fine-tuning) are unavailable in this mode by design. */
+const DEGRADED_TOOL_NAMES = [
+  'generate_deck',
+  'regenerate_slide',
+  'apply_ops',
+  'get_deck_context',
+  'read_attachment',
+  'web_search',
+  'image_search',
+  'insert_web_image',
+  'generate_video',
+  'read_url',
+]
 
 export function createSlidesSkill(access: DeckAccess): AgentSkill {
   // The generation pipeline was already used in this conversation → later calls without an explicit mode default to append.
@@ -1225,21 +1806,32 @@ export function createSlidesSkill(access: DeckAccess): AgentSkill {
 
   // Safety net for when the AI ignores the "pass all pages at once" constraint: separate calls no longer overwrite each other (P0-1).
   const state: SkillState = { htmlGenerated: false }
+  // Live view, same gate as the `tools` getter below: generate_image is
+  // advertised only while a local image-generation model is configured
+  const liveTools = () =>
+    access.imageModelAvailable?.() === false
+      ? TOOLS.filter((t) => t.name !== 'generate_image')
+      : TOOLS
   return {
     id: 'slides',
-    // live like tools: the off-note overrides the prose that still mentions the hidden tools
+    // live like tools: the off-note overrides the prose that still mentions the hidden tool
     get systemPrompt() {
+      // LOCAL: 无生图模型时追加 off-note（上游 mediaToolsOffNote 的本地对应物，
+      // 本地工具面无 analyze_media，off-note 只覆盖 generate_image）
+      const base =
+        access.imageModelAvailable?.() === false
+          ? AGENT_SYSTEM_PROMPT + NO_IMAGE_MODEL_NOTE
+          : AGENT_SYSTEM_PROMPT
       // spans the reader withheld are named here, from the live deck, so the
       // model can see the marker exists and write around it. A deck with none
       // pays nothing and is not told to look for markers that are not there.
       const labels = deckRedactLabels(access)
       const redact = labels.length > 0 ? `\n\n${placeholderInstruction(labels)}` : ''
-      return systemPrompt + mediaToolsOffNote(hiddenMediaTools(access)) + redact
+      return base + redact
     },
-    // live view: the predicates are re-read before every model request
+    // live view: imageModelAvailable is re-read before every model request
     get tools() {
-      const hidden = hiddenMediaTools(access)
-      return hidden.size ? TOOLS.filter((t) => !hidden.has(t.name)) : TOOLS
+      return liveTools()
     },
     buildContext: () => {
       const outline = `<deck outline>\n${buildDeckOutline(access.getSlides(), access.getCurrent(), access.getSelectedIds())}\n</deck outline>`
@@ -1247,29 +1839,33 @@ export function createSlidesSkill(access: DeckAccess): AgentSkill {
       return progress ? `${outline}\n${progress}` : outline
     },
     executeTool: (call, signal) => executeTool(access, call, state, signal),
+    degradedFallback: () => {
+      // Only tools that exist in the current (chaoffice-gated) set are
+      // advertised, each with a one-line trimmed description — the full
+      // 39-tool definitions would blow a no-FC model's context.
+      const live = new Set(liveTools().map((t) => t.name))
+      const lines = degradedToolLines(
+        DEGRADED_TOOL_NAMES,
+        TOOLS.filter((t) => live.has(t.name)),
+      )
+      if (lines.length === 0) return null
+      return {
+        systemSuffix: `${DEGRADED_PROTOCOL_SUFFIX}\n\nAvailable tools:\n${lines.join('\n')}`,
+      }
+    },
   }
 }
 
-export interface DeckImageAsset {
-  /** stable handle the writer uses, e.g. "deck:1" */
-  id: string
-  /** original file name (for the prompt listing) */
-  name: string
-  /** data:image/...;base64 payload */
-  dataUri: string
-  /** natural pixel size when known (lets the resolver keep the box aspect-true) */
-  width?: number
-  height?: number
-}
-
 interface SkillState {
-  /** LOCAL(2026-12-03): 本轮已走生成管线——原生编辑守卫放行标记 */
+  /** LOCAL(P0 防呆): the generation pipeline ran in this session — unblocks the scratch-build guard */
   htmlGenerated?: boolean
   /** Media analyses of this conversation by request, so a long one is paged without analyzing again */
   mediaAnalyses?: Map<string, string>
   /** A web_search ran in this conversation — unlocks dataSource:'search' in the figure gate */
   webSearched?: boolean
-  /** Number of pages the most recent generate_deck planned, used by the progress checklist to remind the AI to finish */
+  /** Consecutive failed generate_svg render checks (0 after a success); caps the loop at 2 */
+  svgAttempts?: number
+  /** Number of pages most recently planned by plan_deck, used by the progress checklist to remind the AI to finish */
   plannedPages?: number
   /** Pages that generate_deck was asked for and could not plan; the checklist keeps asking for them */
   unplannedPages?: number
@@ -1285,7 +1881,16 @@ interface SkillState {
   lastCoreHook?: string
 }
 
-/** LOCAL(2026-12-03): 空白甲板逐元素手搓守卫 —— HTML 管线时代的既有防线，随 spec 管线保留 */
+/**
+ * [Hard constraint against "hand-building from scratch"] Sometimes the AI skips the HTML
+ * pipeline and assembles a whole deck element by element with insert ops (addElement,
+ * addPicture, addSmartArt, … — the SCRATCH_GUARDED_OPS list) —
+ * such hand-built pages look crude and the layout falls apart (root cause of screenshot issues).
+ * "From-scratch" detection: this session hasn't used the generation pipeline (!htmlGenerated) AND the
+ * deck has almost no real content (≤ 2 non-decoration elements with text, i.e. blank/initial
+ * template). If so, reject and steer toward generate_deck. Adding a single element to an
+ * existing rich deck / fine-tuning after the generation pipeline are unaffected.
+ */
 function blockScratchBuild(
   kind: 'element' | 'smartart' | 'add_text_box' | 'add_shape' | 'add_smartart',
   slides: RenderSlide[],
@@ -1304,23 +1909,12 @@ function blockScratchBuild(
     output:
       "For blank/from-scratch scenarios don't hand-assemble pages element by element with insert ops (addElement, addPicture, addTable, addChart, addSmartArt, addMedia, addWordArt) — crude layout. " +
       'Use the generation pipeline instead: new whole deck → generate_deck; new pages for an existing deck → generate_deck(pages, insert_mode:"append"). ' +
-      'Use insert ops only when the deck already has polished content and one element needs refining.',
+      'Write it beautifully in HTML/CSS and the system converts it into editable elements. Use insert ops only when the deck already has polished content and one element needs refining.',
     isError: true,
     mutated: false,
     summary: t('aiSumFromScratchGuard', { label }),
   }
 }
-
-/** LOCAL(2026-12-03): apply_ops 逐元素造内容的操作清单（守卫覆盖面） */
-const SCRATCH_GUARDED_OPS = new Set([
-  'addElement',
-  'addSmartArt',
-  'addTable',
-  'addChart',
-  'addPicture',
-  'addMedia',
-  'addWordArt',
-])
 
 /**
  * Build the generation progress checklist text — injected to the AI each turn via buildContext
@@ -1466,6 +2060,24 @@ function applyOpsSummary(ops: unknown[], count: number): string {
   return t('aiSumApplyOps', { count })
 }
 
+/**
+ * Element-creating ops subject to the anti-scratch-build guard when the deck
+ * is still blank — every apply_ops op that mints content is listed, so the
+ * blank-deck hand-assembly path has no side door. setBackground deliberately
+ * stays outside: restyling a blank page ("把这个空白页背景改成红色") is a
+ * legitimate lone edit, and a batch that MIXES it with content ops is already
+ * blocked wholesale by the content op in the batch.
+ */
+const SCRATCH_GUARDED_OPS = new Set([
+  'addElement',
+  'addSmartArt',
+  'addTable',
+  'addChart',
+  'addPicture',
+  'addMedia',
+  'addWordArt',
+])
+
 interface OpPreflight {
   /** ops to send over the IPC (AI-layer fields stripped) */
   ops: unknown[]
@@ -1506,7 +2118,6 @@ function preflightOps(
     if (guard) {
       return fail(t('aiFailApplyOps'), `ops[${i}] ${name}: ${guard.reason}`)
     }
-    // LOCAL(2026-12-03): 防手搓守卫 —— 空白阶段禁止逐元素手搓整页（走 generate_deck）
     if (SCRATCH_GUARDED_OPS.has(name)) {
       const blocked = blockScratchBuild(
         name === 'addSmartArt' ? 'smartart' : 'element',
@@ -1563,9 +2174,13 @@ async function executeTool(
   signal?: AbortSignal,
 ) {
   const slides = access.getSlides()
+  // slideIndex 缺省 = 当前活动页（agent 循环不再把 slideIndex 设为必填；
+  // generate_svg 早已用同款回落。显式传入时行为不变）
+  const slideIndexOf = (input: Record<string, unknown>): number =>
+    input.slideIndex !== undefined ? Number(input.slideIndex) : access.getCurrent()
   switch (call.name) {
     case 'read_slide': {
-      const idx = Number(call.input.slideIndex)
+      const idx = slideIndexOf(call.input)
       const slide = slides[idx]
       if (!slide)
         return fail(t('aiFailReadSlide'), `slideIndex out of range (0-${slides.length - 1})`)
@@ -1578,7 +2193,7 @@ async function executeTool(
 
     case 'execute_layout_script':
     case 'execute_slide_script': {
-      const idx = Number(call.input.slideIndex)
+      const idx = slideIndexOf(call.input)
       const slide = slides[idx]
       if (!slide) return fail(t('aiFailScript'), `slideIndex out of range (0-${slides.length - 1})`)
       const code = String(call.input.code ?? '').trim()
@@ -1698,20 +2313,220 @@ async function executeTool(
       }
     }
 
+    case 'read_url': {
+      const url = String(call.input.url ?? '').trim()
+      if (!/^https?:\/\//i.test(url))
+        return fail(t('aiFailReadUrl'), 'read_url needs a full http(s) URL')
+      const r = await window.slidesApi.readUrl(url)
+      if ('error' in r) return fail(t('aiFailReadUrl'), r.error)
+      return {
+        output: `Read ${r.url}${r.title ? ` — "${r.title}"` : ''}${r.truncated ? ' (truncated to 8k chars)' : ''}:
+
+${r.text}`,
+        mutated: false,
+        summary: t('aiSumReadUrl'),
+      }
+    }
+
+    case 'generate_video': {
+      const prompt = String(call.input.prompt ?? '').trim()
+      if (!prompt)
+        return fail(t('aiFailGenDeck'), 'generate_video needs a prompt describing the motion')
+      const res = await window.slidesApi.generateVideo({
+        prompt,
+        ...(typeof call.input.image_url === 'string' && call.input.image_url.startsWith('http')
+          ? { imageUrl: call.input.image_url }
+          : {}),
+        ...(typeof call.input.aspect_ratio === 'string'
+          ? { aspectRatio: call.input.aspect_ratio }
+          : {}),
+        ...(typeof call.input.duration_seconds === 'number'
+          ? { durationSeconds: call.input.duration_seconds }
+          : {}),
+      })
+      if ('cancelled' in res) {
+        return {
+          output:
+            'The user declined the video generation. Do not retry; offer alternatives (a generated image, or a shape composition) and continue the task.',
+          mutated: false,
+          summary: t('aiSumGenerateVideoDeclined'),
+        }
+      }
+      if ('error' in res) return fail(t('aiFailGenerateVideo'), res.error)
+      // Land the clip with the addMedia op (unlocked for AI use) on the current slide
+      const currentIndex = access.getCurrent()
+      const slideIndex =
+        currentIndex >= 0 && currentIndex < access.getSlides().length ? currentIndex : 0
+      const cur = access.getSlides()[slideIndex]
+      const W = 480
+      const H = 270
+      const x = Math.max(0, Math.round(((cur?.widthPx ?? 1280) - W) / 2))
+      const y = Math.max(0, Math.round(((cur?.heightPx ?? 720) - H) / 2))
+      // addMedia's offset is an EMU rect (reqRect); canvas px → EMU at 96dpi
+      const emu = (px: number) => Math.round(px * EMU_PER_PX_96)
+      const r = await window.slidesApi.applyTxn?.({
+        ops: [
+          {
+            op: 'addMedia',
+            kind: 'video',
+            bytes: res.bytes,
+            ext: res.ext,
+            target: { slide: slideIndex },
+            offset: { x: emu(x), y: emu(y), cx: emu(W), cy: emu(H) },
+          },
+        ],
+      })
+      if (!r)
+        return fail(t('aiFailGenerateVideo'), 'The addMedia transaction could not be executed')
+      if (r.failures?.length)
+        return fail(t('aiFailGenerateVideo'), r.failures.map((f) => f.error).join('; '))
+      return {
+        output: `Video generated with ${res.vendorId}/${res.model} and inserted on slide ${slideIndex + 1}. Tell the user it plays in presentation mode and that generation was billed by the vendor.`,
+        mutated: true,
+        summary: t('aiSumGenerateVideo'),
+      }
+    }
+
+    case 'generate_svg': {
+      const svg = String(call.input.svg ?? '').trim()
+      if (!/<svg[\s>]/i.test(svg)) {
+        return fail(
+          t('aiFailGenerateSvg'),
+          'generate_svg needs "svg": complete SVG markup starting with <svg … viewBox="0 0 W H">.',
+        )
+      }
+      const slidesNow = access.getSlides()
+      const requested = slideIndexOf(call.input)
+      const slideIndex =
+        Number.isFinite(requested) && requested >= 0 && requested < slidesNow.length
+          ? Math.round(requested)
+          : Math.max(0, Math.min(access.getCurrent(), slidesNow.length - 1))
+      const page = slidesNow[slideIndex]
+      const pageW = page?.widthPx ?? 1280
+      const pageH = page?.heightPx ?? 720
+      // size: explicit w/h, else 320 wide with the viewBox aspect ratio, clamped to the page
+      const vb =
+        /viewBox\s*=\s*["'][\d.eE+-]+[\s,]+[\d.eE+-]+[\s,]+([\d.eE+-]+)[\s,]+([\d.eE+-]+)/i.exec(
+          svg,
+        )
+      const aspect = vb ? Number(vb[1]) / Math.max(1e-6, Number(vb[2])) : 1
+      let w = Number(call.input.w) || 320
+      let h = Number(call.input.h) || Math.round(w / Math.max(0.05, Math.min(20, aspect)))
+      if (w > pageW) {
+        w = Math.round(pageW)
+        if (!Number(call.input.h)) h = Math.round(w / Math.max(0.05, Math.min(20, aspect)))
+      }
+      if (h > pageH) {
+        h = Math.round(pageH)
+        if (!Number(call.input.w)) w = Math.round(h * Math.max(0.05, Math.min(20, aspect)))
+      }
+      const x =
+        Number.isFinite(Number(call.input.x)) && call.input.x !== undefined
+          ? Math.round(Number(call.input.x))
+          : Math.max(0, Math.round((pageW - w) / 2))
+      const y =
+        Number.isFinite(Number(call.input.y)) && call.input.y !== undefined
+          ? Math.round(Number(call.input.y))
+          : Math.max(0, Math.round((pageH - h) / 2))
+      // The deck pipeline sanitizes before rasterizing (spec-svg-hydrate); the
+      // generate_svg loop must too: external refs would fail the <img> decode
+      // outright instead of degrading to their absence, and the stored vector
+      // part must not carry them (or entity-level markup mistakes) either.
+      const clean = sanitizeSvg(svg)
+      if (!clean.ok) {
+        return fail(
+          t('aiFailGenerateSvg'),
+          `The markup carries nothing renderable after sanitizing (${clean.removed.join(', ') || 'unclosed or invalid structure'}). ` +
+            'Send complete self-contained <svg>…</svg> markup: no scripts, no external images/fonts/URLs.',
+        )
+      }
+      const svgChecked = repairSvgEntities(clean.svg)
+      const svgNote = clean.removed.length
+        ? `Sanitizer removed: ${clean.removed.join(', ')} — keep imagery self-contained. `
+        : ''
+      // Q4 closed loop: render-check the markup, feed diagnostics back, ≤2 attempts
+      let raster: Awaited<ReturnType<typeof rasterizeSvg>> | null = null
+      let diag = ''
+      try {
+        raster = await rasterizeSvg(svgChecked, { wPx: w, hPx: h })
+        if (raster.ok && (raster.paintRatio ?? 1) < 0.005) {
+          diag = 'the render is blank (nothing painted inside the viewBox)'
+        }
+      } catch (e) {
+        diag = e instanceof Error ? e.message : String(e)
+      }
+      if (diag || !raster?.ok) {
+        const attempt = (state?.svgAttempts ?? 0) + 1
+        if (state) state.svgAttempts = attempt
+        const detail = `SVG render check failed (attempt ${attempt}/2): ${diag || 'unknown rasterizer error'}.`
+        const guidance =
+          attempt >= 2
+            ? ' That was the second failure — do NOT call generate_svg again; use generate_image (raster) or compose shapes/addElement instead.'
+            : ' Fix the markup and call generate_svg again: valid XML, viewBox with width/height, all shapes inside the viewBox, no external refs.'
+        return fail(t('aiFailGenerateSvg'), detail + guidance)
+      }
+      if (state) state.svgAttempts = 0
+      const emu = (px: number) => Math.round(px * EMU_PER_PX_96)
+      const r = await window.slidesApi.applyTxn?.({
+        ops: [
+          {
+            op: 'addPicture',
+            bytes: raster.base64!,
+            ext: 'png',
+            svgText: svgChecked,
+            target: { slide: slideIndex },
+            offset: { x: emu(x), y: emu(y), cx: emu(w), cy: emu(h) },
+          },
+        ],
+      })
+      if (!r)
+        return fail(t('aiFailGenerateSvg'), 'The addPicture transaction could not be executed')
+      if (r.failures?.length)
+        return fail(t('aiFailGenerateSvg'), r.failures.map((f) => f.error).join('; '))
+      const createdId = r.records?.[0]?.created?.[0]
+      return {
+        output:
+          `Vector graphic inserted on slide ${slideIndex + 1}${createdId ? ` (element id=${createdId})` : ''} at ${w}×${h}px — standard double part: crisp SVG vector + PNG fallback for old viewers. ` +
+          `Render check passed (${((raster.paintRatio ?? 0) * 100).toFixed(1)}% painted). ` +
+          svgNote +
+          'Restyle by regenerating and replacing the element; move/resize with setTransform ops.',
+        mutated: true,
+        summary: t('aiSumGenerateSvg'),
+      }
+    }
+
     case 'generate_image': {
       const prompt = String(call.input.prompt ?? '').trim()
       if (!prompt) return fail(t('aiFailGenImage'), 'prompt must not be empty')
-      const refs = Array.isArray(call.input.referenceImageUrls)
-        ? (call.input.referenceImageUrls as unknown[]).map(String).filter(Boolean)
-        : undefined
       const r = await window.slidesApi.generateImage({
         prompt,
-        model: call.input.model ? String(call.input.model) : undefined,
-        referenceImageUrls: refs,
         aspectRatio: call.input.aspectRatio ? String(call.input.aspectRatio) : undefined,
-        transparentBackground: call.input.transparentBackground === true,
       })
-      if (!r.url) return fail(t('aiFailGenImage'), r.error ?? 'Generation failed')
+      // LOCAL(2026-09-20): three-tier imagery chain (model chain → web search →
+      // generate_svg); upstream: additive; converge: upstream may adopt
+      if (!r.url) {
+        let pick: string | undefined
+        try {
+          const searched = await window.slidesApi.imageSearch(prompt, 5)
+          pick =
+            searched.method === 'error'
+              ? undefined
+              : searched.images.find((im) => /^https?:\/\//.test(im.imageUrl))?.imageUrl
+        } catch {
+          pick = undefined
+        }
+        if (pick) {
+          return {
+            output: `All configured image models failed (${r.error ?? 'error'}); a web image was found instead: ${pick}\nInsert it with insert_web_image.`,
+            mutated: false,
+            summary: t('aiFailGenImage'),
+          }
+        }
+        return fail(
+          t('aiFailGenImage'),
+          `${r.error ?? 'Generation failed'} — no web image matched either. Draw the illustration yourself with generate_svg (write SVG markup), or retry generate_image.`,
+        )
+      }
       const display: ToolDisplay = {
         kind: 'images',
         items: [{ url: r.url, title: prompt.slice(0, 60) }],
@@ -1757,7 +2572,7 @@ async function executeTool(
     }
 
     case 'insert_web_image': {
-      const idx = Number(call.input.slideIndex)
+      const idx = slideIndexOf(call.input)
       if (!slides[idx])
         return fail(t('aiFailInsertImage'), `slideIndex out of range (0-${slides.length - 1})`)
       const url = String(call.input.url ?? '')
@@ -1797,7 +2612,7 @@ async function executeTool(
     }
 
     case 'replace_image': {
-      const idx = Number(call.input.slideIndex)
+      const idx = slideIndexOf(call.input)
       const sourceId = String(call.input.sourceId ?? '')
       const failKey = 'aiFailReplaceImage' as const
       const slide = slides[idx]
@@ -1883,11 +2698,47 @@ async function executeTool(
       }
     }
 
+    // LOCAL(2026-12-03, dad10a12b): plan_deck——规划入进度清单，generate_deck 逐页勾销
+    case 'plan_deck': {
+      const coreHook = String(call.input.core_hook ?? '').trim()
+      const style = String(call.input.style ?? '').trim()
+      const pages = Array.isArray(call.input.pages) ? call.input.pages : []
+      if (!coreHook || !style || pages.length === 0) {
+        return fail(t('aiFailPlan'), 'plan_deck requires core_hook + style + non-empty pages')
+      }
+      // Planning summary echoed back to the user
+      const lines = pages.map((p: Record<string, unknown>, i: number) => {
+        const q =
+          Array.isArray(p.image_queries) && p.image_queries.length
+            ? ` [images: ${p.image_queries.length}]`
+            : ''
+        return `Page ${i + 1} [${String(p.layout ?? '')}] ${String(p.title ?? '')} — ${String(p.brief ?? '').slice(0, 40)}${q}`
+      })
+      if (state) {
+        state.plannedPages = pages.length
+        state.plannedTitles = pages.map(
+          (p: Record<string, unknown>) => String(p.title ?? '').trim() || 'Untitled',
+        )
+        state.pageDone = new Array(pages.length).fill(false) // New planning round, reset per-page progress
+      }
+      const summary = t('aiSumPlan', { count: pages.length, hook: coreHook })
+      return {
+        output: `Plan confirmed:\nCore Hook: ${coreHook}\nStyle: ${style}\n${lines.join('\n')}\nNow follow this plan and call generate_deck once, passing core_hook + style + all ${pages.length} pages (each page's brief strictly following the plan above). Each turn a <generation-progress> note tells you how many pages remain; do not stop before they are complete.`,
+        mutated: false,
+        summary,
+      }
+    }
+
     case 'regenerate_slide': {
-      const idx = Number(call.input.slideIndex)
+      const idx = slideIndexOf(call.input)
       if (!slides[idx])
         return fail(t('aiFailRegen'), `slideIndex out of range (0-${slides.length - 1})`)
-      if (!access.regenerateSlide || !access.generatePageLocal)
+      const regenAssets = access.deckImageAssets?.() ?? []
+      const regenUseCloud =
+        !!access.generatePageCloud &&
+        regenAssets.length === 0 &&
+        !!(await access.isCloudPageGenEnabled?.().catch(() => false))
+      if (!access.regenerateSlide || (!regenUseCloud && !access.generatePageLocal))
         return fail(
           t('aiFailRegen'),
           'The current environment does not support the page-redo pipeline',
@@ -1902,7 +2753,9 @@ async function executeTool(
       const regenImages = Array.isArray(call.input.image_urls)
         ? (call.input.image_urls as unknown[]).map(String).filter((u) => /^https?:\/\//.test(u))
         : []
-      // One call of the page loop, as for a generate_deck page
+      // One retry then give up (same semantics as generate_deck pages). Both paths return a
+      // marker pointing at a one-slide pptx temp file; landing is shared.
+      const backoff = access.retryBackoffMs ?? 2000
       let marker: string | null = null
       let genImageFails: string[] = []
       let lastErr = ''
@@ -1919,20 +2772,37 @@ async function executeTool(
         brief,
         layout: String(call.input.layout ?? ''),
         images: regenImages,
+        ...(regenAssets.length ? { assets: regenAssets } : {}),
         ...(regenPrev ? { prev: regenPrev } : {}),
         ...(regenNext ? { next: regenNext } : {}),
         ...(await generationCanvas(access)),
         draftAt: idx,
       }
-      const res = await access.generatePageLocal(regenArgs)
-      if (res.ok && res.marker) {
-        marker = res.marker
-        if (Array.isArray(res.imageFailures)) genImageFails = res.imageFailures
-      } else lastErr = res.error ?? t('aiErrUnknown')
+      const runRegen = async (
+        gen: NonNullable<DeckAccess['generatePageCloud' | 'generatePageLocal']>,
+      ) => {
+        for (let attempt = 0; attempt < 2 && !marker; attempt++) {
+          if (attempt > 0 && backoff > 0) await new Promise((r) => setTimeout(r, backoff))
+          const res = await gen(regenArgs)
+          if (res.ok && res.marker) {
+            marker = res.marker
+            if ('imageFailures' in res && Array.isArray(res.imageFailures))
+              genImageFails = res.imageFailures
+          } else lastErr = res.error ?? t('aiErrUnknown')
+        }
+      }
+      // Cloud first when enabled; a cloud failure (free plan / credits / outage) falls back
+      // to the local BYOK pipeline instead of failing the redo outright.
+      if (regenUseCloud && access.generatePageCloud) {
+        await runRegen(access.generatePageCloud)
+        if (!marker && access.generatePageLocal) await runRegen(access.generatePageLocal)
+      } else {
+        await runRegen(access.generatePageLocal!)
+      }
       if (!marker)
         return fail(
           t('aiFailRegen'),
-          `Page generation failed: ${lastErr}. This is usually a temporary service error — do not keep calling regenerate_slide in a loop. Instead, make the requested changes in place with execute_slide_script / set_element_* (group children are editable too), or tell the user to retry in a few minutes. The page was not modified.`,
+          `Page generation failed (2 attempts): ${lastErr}. This is usually a temporary service error — do not keep calling regenerate_slide in a loop. Instead, make the requested changes in place with execute_slide_script / set_element_* (group children are editable too), or tell the user to retry in a few minutes. The page was not modified.`,
         )
       const r = await access.regenerateSlide(idx, marker)
       if (!r.ok)
@@ -1957,8 +2827,37 @@ async function executeTool(
       // ── Self-driven pipeline:
       //   1) Plan: use pages if passed; with topic, the tool plans the outline via LLM (batched recursion over threshold) — fixes missing pages at the input side.
       //   2) Generate: batched concurrent page generation (one retry per page), **each batch lands immediately → frontend shows pages one by one**.
-      //      The LLM (app AI transport) writes a slide spec that is built directly into a pptx.
-      if (!access.generatePageLocal)
+      //      Cloud (chaoffice slide_generate) when available; otherwise fully local — the LLM (app AI
+      //      transport, works with BYOK) writes a slide spec that is built directly into a pptx.
+      // The imagery source resolves BEFORE the writer pick: 'svg' briefs must be
+      // drawn inline by the local spec writer (the cloud HTML writer cannot emit
+      // vector elements — briefs aren't even part of its request), so an explicit
+      // svg choice forces the local pipeline instead of being silently ignored.
+      // Attached brand assets (logo etc.) are local-writer-only for the same
+      // reason: only the spec writer can place a referenced handle.
+      const prefRaw = typeof call.input.image_source === 'string' ? call.input.image_source : ''
+      const SOURCE_OPTS: AiImageSource[] = ['auto', 'web', 'model', 'local', 'svg']
+      const toolPref = SOURCE_OPTS.includes(prefRaw as AiImageSource)
+        ? (prefRaw as AiImageSource)
+        : undefined
+      const persistedPref = access.imageSourcePref?.() ?? 'auto'
+      if (toolPref && toolPref !== persistedPref) access.setImageSourcePref?.(toolPref)
+      const localPool = access.localImagePool?.() ?? []
+      const resolvedDeckSource = resolveDeckImageSource(
+        toolPref ?? persistedPref,
+        access.hasImageModel?.() ?? false,
+        localPool.length,
+      )
+      const deckAssets = access.deckImageAssets?.() ?? []
+      const useCloud =
+        !!access.generatePageCloud &&
+        resolvedDeckSource.source !== 'svg' &&
+        deckAssets.length === 0 &&
+        !!(await access.isCloudPageGenEnabled?.().catch(() => false))
+      // Cloud can still fail mid-run (free plan / exhausted credits / outage). When it does
+      // the deck finishes on the local BYOK pipeline instead; cloudActive tracks that switch.
+      let cloudActive = useCloud
+      if (!useCloud && !access.generatePageLocal)
         return fail(
           t('aiFailGenDeck'),
           'No page generation pipeline is available in this environment',
@@ -1993,6 +2892,8 @@ async function executeTool(
         access,
         insertMode === 'replace' ? call.input.slide_size : undefined,
       )
+      // Template chrome (upstream): the style template's page skeleton, fitted to this canvas
+      let templateSkeleton: LayoutSkeleton | undefined
       const PLAN_BATCH = 12 // Per-batch planning cap (kept slightly conservative against truncation)
       const IMAGE_LOOKS_AT_ONCE = 3
       const PICTURES_MADE_AT_ONCE = 3
@@ -2035,7 +2936,6 @@ async function executeTool(
       // When full pages+style are passed, respect the user's style (don't regenerate).
       // When style_template is passed, load the template directly and skip Step 0 (no LLM style generation).
       let styleSkill = ''
-      let templateSkeleton: LayoutSkeleton | undefined
       if (styleTemplateName && access.loadStyleTemplate) {
         // Preferred: load from a saved template (fail-open: on load failure continue normal generation)
         try {
@@ -2216,37 +3116,49 @@ async function executeTool(
         })
       }
 
-      // ── Step 1.5: in-tool image search —
-      // walk every page's image_queries and replace "English keywords (non-URL)" with real image URLs.
-      // Entries that are already http(s) URLs are respected upstream, not re-searched; pages whose search failed keep an empty array (fail-open).
-      // The same keyword is searched once per deck (fetching several candidates at once); allocation skips already-used URLs to avoid duplicate images across pages.
+      // ── Step 1.5: imagery — resolve every page's image_queries slots per the
+      // deck image source (docs/image-source-plan.md #2/#3):
+      //   web   — keyword → web image search (existing channel)
+      //   model — keyword → AI image generation (BYOK image model, URL result)
+      //   local — the user's folder pool (data URIs) allocated in order
+      //   svg   — keywords stay briefs; the page writer draws them inline
+      // 'auto' resolves model→web; an explicit 'local' with an empty pool falls
+      // back to it too. Slots that fail to source become briefs (the writer
+      // draws them) — never a silent switch to another possibly-paid source.
+      // Explicit http(s)/data URLs in image_queries pass through untouched.
+      // upstream intent kept: per-page resolved-image details + missing keywords
+      // lists (imageDetailsByPage/missingImagesByPage) feed the writer prompt.
+      const imageNotes: string[] = []
       const imageDetailsByPage = new Map<Record<string, unknown>, PageImage[]>()
       const missingImagesByPage = new Map<Record<string, unknown>, string[]>()
-      // Generated pictures are made while the search runs; a page gets them after its searched ones
+        // upstream intent (R49): outline-planned pictures are made while the search runs; a
+      // page gets them after its searched ones. LOCAL gate: only the web/model imagery
+      // sources route to external generation — svg draws inline, local pins user picks.
+      const externalImagery = resolvedDeckSource.source === 'web' || resolvedDeckSource.source === 'model'
       const madeByPage = new Map<Record<string, unknown>, (string | null)[]>()
-      const toMake = canGeneratePictures
-        ? pages.flatMap((p) =>
-            generatedPicturePrompts(p).map((prompt, slot) => ({ p, prompt, slot })),
-          )
-        : []
-      const look = pictureLook(styleSkill)
+      const toMake =
+        canGeneratePictures && externalImagery
+          ? pages.flatMap((p) =>
+              generatedPicturePrompts(p).map((prompt, slot) => ({ p, prompt, slot })),
+            )
+          : []
+      const lookStyle = pictureLook(styleSkill)
       const aspect = canvasW * 3 < canvasH * 4.5 ? '4:3' : '16:9'
       let picturesReady = 0
-      let searchesPlanned = 0
       const reportPictures = (status: 'running' | 'done') => {
-        const total = searchesPlanned + toMake.length
-        if (total === 0) return
-        const done = status === 'done' ? total : Math.min(picturesReady, total)
+        const madeTotal = toMake.length
+        if (madeTotal === 0) return
+        const done = status === 'done' ? madeTotal : Math.min(picturesReady, madeTotal)
         access.onProgress?.({
           stage: 'images',
           label: t('aiStageImages'),
           done,
-          total,
+          total: madeTotal,
           status,
           summary:
             status === 'done'
-              ? t('aiStageImagesDone', { n: total })
-              : t('aiStageImagesRunning', { done, total }),
+              ? t('aiStageImagesDone', { n: madeTotal })
+              : t('aiStageImagesRunning', { done, total: madeTotal }),
         })
       }
       let nextToMake = 0
@@ -2255,7 +3167,7 @@ async function executeTool(
           const { p, prompt, slot } = toMake[nextToMake++]!
           let giveUp: ReturnType<typeof setTimeout> | undefined
           const url = await Promise.race([
-            access.generatePicture!.make(look ? `${prompt}\n\n${look}` : prompt, aspect),
+            access.generatePicture!.make(lookStyle ? `${prompt}\n\n${lookStyle}` : prompt, aspect),
             new Promise<null>((r) => (giveUp = setTimeout(() => r(null), PICTURE_WAIT_MS))),
           ]).catch(() => null)
           clearTimeout(giveUp)
@@ -2267,17 +3179,24 @@ async function executeTool(
         }
       }
       const making = Promise.all(Array.from({ length: PICTURES_MADE_AT_ONCE }, make))
-      if (access.searchImages) {
-        const isUrl = (s: string) => /^https?:\/\//i.test(s)
+
+      {
+        // Source resolution happened at the writer pick above (svg forces local);
+        // reuse it so the routing decision and the allocation agree.
+        const source = resolvedDeckSource.source
+        if (resolvedDeckSource.emptyPoolNote) imageNotes.push(t('aiNotePoolEmpty'))
+        if (source === 'svg') imageNotes.push(t('aiNoteSvgMode'))
+
         const normKw = (s: string) => s.toLowerCase().replace(/\s+/g, ' ')
-        // Collect deduplicated search keywords across the deck
+        const isResolvedUrl = (s: string) => /^(https?:\/\/|data:image\/)/i.test(s)
+        // Unique keywords across the deck, in page order; each is sourced once
         const uniqueKeywords: string[] = []
         const seenKw = new Set<string>()
         for (const p of pages) {
           if (!Array.isArray(p.image_queries)) continue
           for (const q of p.image_queries as unknown[]) {
             const s = String(q).trim()
-            if (!s || isUrl(s)) continue
+            if (!s || isResolvedUrl(s)) continue
             const k = normKw(s)
             if (!seenKw.has(k)) {
               seenKw.add(k)
@@ -2285,118 +3204,155 @@ async function executeTool(
             }
           }
         }
-        // Each keyword is searched only once, fetching several candidates so cross-page dedup can pick unused images
+
         const candidatesByKw = new Map<string, string[]>()
         const detailByUrl = new Map<string, PageImage>()
-        const totalSearches = uniqueKeywords.length
-        searchesPlanned = totalSearches
-        if (totalSearches > 0) {
-          reportPictures('running')
+        const totalSlots = uniqueKeywords.length
+        const progress = (done: number, total: number, summary: string) =>
+          access.onProgress?.({
+            stage: 'images',
+            label: t('aiStageImages'),
+            done,
+            total,
+            status: total > 0 && done >= total ? 'done' : 'running',
+            summary,
+          })
+        if ((source === 'web' || source === 'model') && totalSlots > 0) {
+          const withModelTier = source === 'model'
+          const stageLabel = (done: number, total: number) =>
+            withModelTier
+              ? t('aiStageImagesModel', { done, total })
+              : t('aiStageImagesRunning', { done, total })
+          progress(0, totalSlots, stageLabel(0, totalSlots))
+          let imagesDone = 0
+          const webFallbackKws = new Set<string>()
           await Promise.all(
             uniqueKeywords.map(async (kw) => {
               if (cancelled()) return
-              try {
-                const hits = (await access.searchImages!(kw, 5)).map((h) =>
-                  typeof h === 'string' ? { url: h } : h,
-                )
-                for (const h of hits) if (!detailByUrl.has(h.url)) detailByUrl.set(h.url, h)
-                candidatesByKw.set(
-                  normKw(kw),
-                  hits.map((h) => h.url),
-                )
-              } catch {
-                /* fail-open */
-              }
-              picturesReady++
-              reportPictures('running')
+              // tiered chain: model generation first (when wired), then a
+              // web-search rescue — downgrade-only, mirroring generate_image.
+              // The search wrapper also records upstream PageImage details (size etc.) by URL.
+              const sourced = await sourceKeyword(kw, {
+                ...(withModelTier
+                  ? {
+                      generateModelImage: async (prompt: string) =>
+                        (await access.generateModelImage?.(prompt)) ?? null,
+                    }
+                  : {}),
+                ...(access.searchImages
+                  ? {
+                      searchImages: async (query: string, maxResults: number) => {
+                        const hits = await access.searchImages!(query, maxResults)
+                        const urls: string[] = []
+                        for (const h of hits) {
+                          if (typeof h === 'string') urls.push(h)
+                          else {
+                            // upstream intent: the detail remembers which search found it
+                            if (!detailByUrl.has(h.url)) detailByUrl.set(h.url, { ...h, query })
+                            urls.push(h.url)
+                          }
+                        }
+                        return urls
+                      },
+                    }
+                  : {}),
+              })
+              if (sourced.urls.length > 0) candidatesByKw.set(normKw(kw), sourced.urls)
+              if (sourced.viaWeb) webFallbackKws.add(kw)
+              imagesDone++
+              progress(imagesDone, totalSlots, stageLabel(imagesDone, totalSlots))
             }),
           )
-        }
-        // What the search returned is looked at, page by page: a result that shows something
-        // else than the page is about is not put on it
-        const suitedByPage = new Map<Record<string, unknown>, Map<string, string[]>>()
-        if (access.pickImages) {
-          const looks = pages.flatMap((p) => {
-            if (!Array.isArray(p.image_queries)) return []
-            const keywords = new Set(
-              (p.image_queries as unknown[]).map((q) => String(q).trim()).filter(Boolean),
-            )
-            return [...keywords].flatMap((kw) => {
-              const candidates = candidatesByKw.get(normKw(kw)) ?? []
-              return isUrl(kw) || candidates.length === 0 ? [] : [{ p, kw, candidates }]
-            })
+          // notes follow keyword order, not completion order
+          for (const kw of uniqueKeywords) {
+            if (webFallbackKws.has(kw)) imageNotes.push(t('aiNoteImgWebFallback', { kw }))
+          }
+        } else if (source === 'local') {
+          // pool items are handed to keywords in order; unclaimed keywords degrade
+          uniqueKeywords.forEach((kw, i) => {
+            const item = localPool[i]
+            if (item) candidatesByKw.set(normKw(kw), [item])
           })
-          // a few at a time: each look downloads its candidates and is a model request
-          let nextLook = 0
-          const look = async () => {
-            while (nextLook < looks.length && !cancelled()) {
-              const { p, kw, candidates } = looks[nextLook++]!
-              const ask = (query: string, shown: readonly string[]) =>
-                access.pickImages!({
-                  title: String(p.title ?? ''),
-                  brief: String(p.brief ?? ''),
-                  query,
-                  candidates: shown,
-                  ...(signal ? { signal } : {}),
-                }).catch(() => null)
-              const picked = await ask(kw, candidates)
-              if (!picked) continue
-              let suited = picked.suited.flatMap((i) => candidates[i] ?? [])
-              // every result was wrong: the search the look asked for is made once
-              if (!suited.length && picked.searchAgain && !cancelled()) {
-                const again = (
-                  await access.searchImages!(picked.searchAgain, IMAGE_SEARCH_AGAIN_MAX).catch(
-                    () => [],
-                  )
+          progress(totalSlots, totalSlots, t('aiStageImagesLocal', { n: localPool.length }))
+        }
+
+        // upstream intent (R49): what the search returned is looked at, page by page: a
+      // result that shows something else than the page is about is not put on it
+      const suitedByPage = new Map<Record<string, unknown>, Map<string, string[]>>()
+      if (access.pickImages && externalImagery) {
+        const isUrl = (v: string) => /^https?:\/\//i.test(v)
+        const looks = pages.flatMap((pg) => {
+          if (!Array.isArray(pg.image_queries)) return []
+          const keywords = new Set(
+            (pg.image_queries as unknown[]).map((q) => String(q).trim()).filter(Boolean),
+          )
+          return [...keywords].flatMap((kw) => {
+            const candidates = candidatesByKw.get(normKw(kw)) ?? []
+            return isUrl(kw) || candidates.length === 0 ? [] : [{ p: pg, kw, candidates }]
+          })
+        })
+        // a few at a time: each look downloads its candidates and is a model request
+        let nextLook = 0
+        const look = async () => {
+          while (nextLook < looks.length && !cancelled()) {
+            const { p, kw, candidates } = looks[nextLook++]!
+            const ask = (query: string, shown: readonly string[]) =>
+              access.pickImages!({
+                title: String(p.title ?? ''),
+                brief: String(p.brief ?? ''),
+                query,
+                candidates: shown,
+                ...(signal ? { signal } : {}),
+              }).catch(() => null)
+            const picked = await ask(kw, candidates)
+            if (!picked) continue
+            let suited = picked.suited.flatMap((i) => candidates[i] ?? [])
+            // every result was wrong: the search the look asked for is made once
+            if (!suited.length && picked.searchAgain && !cancelled()) {
+              const again = (
+                await access.searchImages!(picked.searchAgain, IMAGE_SEARCH_AGAIN_MAX).catch(
+                  () => [],
                 )
-                  .map((h) => (typeof h === 'string' ? { url: h } : h))
-                  .filter((h) => !candidates.includes(h.url))
-                for (const h of again) if (!detailByUrl.has(h.url)) detailByUrl.set(h.url, h)
-                const urls = again.map((h) => h.url)
-                const second = urls.length ? await ask(picked.searchAgain, urls) : null
-                suited = second?.suited.flatMap((i) => urls[i] ?? []) ?? []
-                if (!suited.length) suited = urls.slice(0, 1)
-              }
-              // a picture slot left empty looks worse than the first result in it
-              if (!suited.length) suited = candidates.slice(0, 1)
-              suitedByPage.set(p, (suitedByPage.get(p) ?? new Map()).set(normKw(kw), suited))
+              )
+                .map((h) => (typeof h === 'string' ? { url: h } : h))
+                .filter((h) => !candidates.includes(h.url))
+              for (const h of again) if (!detailByUrl.has(h.url)) detailByUrl.set(h.url, h)
+              const urls = again.map((h) => h.url)
+              const second = urls.length ? await ask(picked.searchAgain, urls) : null
+              suited = second?.suited.flatMap((i) => urls[i] ?? []) ?? []
+              if (!suited.length) suited = urls.slice(0, 1)
             }
-          }
-          await Promise.all(Array.from({ length: IMAGE_LOOKS_AT_ONCE }, look))
-        }
-        // Allocate page by page in order: explicit URLs are kept as-is (and counted as used); keywords pick from candidates, preferring images the deck hasn't used yet
-        const usedUrls = new Set<string>()
-        for (const p of pages) {
-          if (!Array.isArray(p.image_queries)) continue
-          for (const q of p.image_queries as unknown[]) {
-            const s = String(q).trim()
-            if (isUrl(s)) usedUrls.add(s)
+            // a picture slot left empty looks worse than the first result in it
+            if (!suited.length) suited = candidates.slice(0, 1)
+            suitedByPage.set(p, (suitedByPage.get(p) ?? new Map()).set(normKw(kw), suited))
           }
         }
+        await Promise.all(Array.from({ length: IMAGE_LOOKS_AT_ONCE }, look))
+      }
+
+        const slots = allocateImagery(pages, source, candidatesByKw, suitedByPage)
+        pages.forEach((p, i) => {
+          const slot = slots[i] ?? { urls: [], briefs: [] }
+          p.image_queries = slot.urls
+          p.image_briefs = slot.briefs
+          if (slot.briefs.length && source !== 'svg') {
+            imageNotes.push(t('aiNoteImgFail', { page: i + 1, kw: slot.briefs.join('、') }))
+          }
+        })
+
+        // upstream intent: per-page resolved-image details (size/source when the search
+        // channel reported them) + the unsourced keywords as the page's missing list
         for (const p of pages) {
-          if (!Array.isArray(p.image_queries) || p.image_queries.length === 0) continue
-          const resolvedUrls: string[] = []
+          const resolvedUrls = Array.isArray(p.image_queries) ? (p.image_queries as string[]) : []
           const details: PageImage[] = []
-          const missing: string[] = []
-          for (const q of p.image_queries as unknown[]) {
-            const s = String(q).trim()
-            if (!s) continue
-            if (isUrl(s)) {
-              resolvedUrls.push(s)
-              continue
-            }
-            const candidates =
-              suitedByPage.get(p)?.get(normKw(s)) ?? candidatesByKw.get(normKw(s)) ?? []
-            // If all candidates are used, fall back to reusing the first one (an image beats no image)
-            const pick = candidates.find((u) => !usedUrls.has(u)) ?? candidates[0]
-            if (pick) {
-              usedUrls.add(pick)
-              resolvedUrls.push(pick)
-              details.push({ ...detailByUrl.get(pick), url: pick, query: s })
-            } else missing.push(s)
+          for (const u of resolvedUrls) {
+            const d = detailByUrl.get(u)
+            if (d) details.push({ ...d, url: u })
           }
-          p.image_queries = resolvedUrls
           if (details.length) imageDetailsByPage.set(p, details)
+          const missing = Array.isArray(p.image_briefs)
+            ? (p.image_briefs as unknown[]).map((x) => String(x)).filter(Boolean)
+            : []
           if (missing.length) missingImagesByPage.set(p, missing)
         }
       }
@@ -2404,7 +3360,7 @@ async function executeTool(
       await making
       reportPictures('done')
       for (const p of pages) {
-        const prompts = canGeneratePictures ? generatedPicturePrompts(p) : []
+        const prompts = madeByPage.has(p) ? generatedPicturePrompts(p) : []
         if (!prompts.length) continue
         // an outline the search did not resolve still lists its keywords: only URLs reach the page
         const urls = Array.isArray(p.image_queries)
@@ -2455,16 +3411,18 @@ async function executeTool(
       const deckName = String(pages[0]?.title ?? '').trim() || topic || coreHook
 
       // ── Step 2: generate page by page + land as we go (frontend shows pages one by one).
-      // Each page (LLM spec → pptx-engine build) is a one-slide pptx temp file; genOne returns
-      // its marker and landing reads the bytes.
+      // Cloud (chaoffice slide_generate) and local (LLM spec → pptx-engine build) both produce a
+      // one-slide pptx temp file; genOne returns its marker and landing reads the bytes.
       // Land strictly in page order: nextToLand pointer; a page lands only when its marker is ready, keeping page order intact.
       const markerByIndex: (string | null)[] = new Array(total).fill(null)
       // Per-page completion flags (aligned with pages; same reference as state.pageDone, used by buildContext progress injection)
       const doneFlags: boolean[] = state?.pageDone ?? new Array(total).fill(false)
-      const landFailed: number[] = [] // Page indexes (0-based) whose page generated but landing failed
+      const genFailed: number[] = [] // Page indexes (0-based) whose page generation failed
+      const landFailed: number[] = [] // Page indexes (0-based) whose HTML generated but conversion/landing failed
       const degraded: number[] = [] // Page indexes (0-based) that "landed" via the plain-text fallback — must be reported, otherwise dead pages appear silently
       const deckImageFails: { page: number; url: string }[] = [] // Image download/conversion failures (page numbers are deck-global 1-based)
       const pageErrors: (string | undefined)[] = new Array(total).fill(undefined) // Last failure reason per page
+      let cloudFallbackReason: string | null = null // First cloud failure that switched the run to the local pipeline
       let landedPages = 0
       let firstDone = false
       let baseOffset = 0 // Number of existing pages before generated page 0 in the deck (>0 in append mode); used to re-insert retries at their original position
@@ -2488,20 +3446,27 @@ async function executeTool(
       })
 
       type PageGen = NonNullable<DeckAccess['generatePageLocal']>
-      // One call of the page loop, which has the page's whole budget: the spec, one more
-      // when that could not be used, one repair. Nothing here asks again.
+      // Up to two attempts on one pipeline; returns the marker or the last error.
+      // Retry backoff base (rate limits/overload are mostly transient; immediate retries would hit them again)
+      const BACKOFF_MS = access.retryBackoffMs ?? 2000
       const tryGenerate = async (
+        gen: PageGen,
         pageArgs: Parameters<PageGen>[0],
         pageIndex: number,
       ): Promise<{ marker: string | null; err: string }> => {
-        if (cancelled()) return { marker: null, err: '' }
-        const res = await access.generatePageLocal!(pageArgs)
-        if (res.ok && res.marker) {
-          if (Array.isArray(res.imageFailures))
-            deckImageFails.push(...res.imageFailures.map((url) => ({ page: pageIndex, url })))
-          return { marker: res.marker, err: '' }
+        let lastErr = ''
+        for (let attempt = 0; attempt < 2; attempt++) {
+          if (cancelled()) return { marker: null, err: lastErr }
+          if (attempt > 0 && BACKOFF_MS > 0) await new Promise((r) => setTimeout(r, BACKOFF_MS))
+          const res = await gen(pageArgs)
+          if (res.ok && res.marker) {
+            if ('imageFailures' in res && Array.isArray(res.imageFailures))
+              deckImageFails.push(...res.imageFailures.map((url) => ({ page: pageIndex, url })))
+            return { marker: res.marker, err: '' }
+          }
+          lastErr = res.error ?? t('aiErrUnknown')
         }
-        return { marker: null, err: res.error ?? t('aiErrUnknown') }
+        return { marker: null, err: lastErr }
       }
 
       const genOne = async (
@@ -2526,7 +3491,10 @@ async function executeTool(
         const images = Array.isArray(p.image_queries)
           ? (p.image_queries as unknown[])
               .map((x) => String(x))
-              .filter((x) => /^https?:\/\//.test(x))
+              .filter((x) => /^(https?:\/\/|data:image\/)/.test(x))
+          : []
+        const briefs = Array.isArray(p.image_briefs)
+          ? (p.image_briefs as unknown[]).map((x) => String(x)).filter(Boolean)
           : []
         // The template's chrome block for this page's role (cover/content/closing):
         // the exact boxes every page of the role must reuse for a consistent look
@@ -2549,6 +3517,8 @@ async function executeTool(
           brief: String(p.brief ?? ''),
           layout: String(p.layout ?? ''),
           images,
+          ...(briefs.length ? { imageBriefs: briefs } : {}),
+          ...(deckAssets.length ? { assets: deckAssets } : {}),
           ...(imageDetailsByPage.has(p) ? { imageDetails: imageDetailsByPage.get(p)! } : {}),
           ...(missingImagesByPage.has(p) ? { missingImages: missingImagesByPage.get(p)! } : {}),
           ...(prev ? { prev } : {}),
@@ -2564,9 +3534,34 @@ async function executeTool(
           // the first page of a new deck takes the place of the first slide
           ...(pageIndex === 1 && insertMode === 'replace' ? { draftAt: 0 } : {}),
         }
-        const res = await tryGenerate(pageArgs, pageIndex)
-        pageErrors[pageIndex - 1] = res.marker ? undefined : res.err
-        return res.marker
+        // Cloud first when enabled; on failure fall back to the local BYOK pipeline and stay
+        // there — a cloud failure is normally account-wide (free plan / exhausted credits /
+        // expired key / outage), so retrying the cloud for every remaining page only wastes
+        // time. Both paths return a marker for the same one-slide pptx landing contract.
+        if (cloudActive && access.generatePageCloud) {
+          const cloud = await tryGenerate(access.generatePageCloud, pageArgs, pageIndex)
+          if (cloud.marker) {
+            pageErrors[pageIndex - 1] = undefined
+            return cloud.marker
+          }
+          if (access.generatePageLocal) {
+            if (!cloudFallbackReason) {
+              cloudFallbackReason = cloud.err
+              // surface the downgrade where the user is looking: the switching page's item
+              pageProgressItems[pageIndex - 1] = {
+                ...pageProgressItems[pageIndex - 1]!,
+                title: `${pageProgressItems[pageIndex - 1]!.title} · ${t('aiPageCloudToLocal')}`,
+              }
+            }
+            cloudActive = false
+          } else {
+            pageErrors[pageIndex - 1] = cloud.err
+            return null
+          }
+        }
+        const local = await tryGenerate(access.generatePageLocal!, pageArgs, pageIndex)
+        pageErrors[pageIndex - 1] = local.marker ? undefined : local.err
+        return local.marker
       }
 
       // Land in page order: starting from nextToLand, land as many as possible (stop at a gap and wait for it to generate).
@@ -2633,6 +3628,7 @@ async function executeTool(
               markerByIndex[idx] = marker
             } else {
               markerByIndex[idx] = '' // Empty-string placeholder; doesn't block subsequent landings
+              genFailed.push(idx)
               pageProgressItems[idx] = {
                 ...pageProgressItems[idx]!,
                 status: 'error',
@@ -2657,16 +3653,28 @@ async function executeTool(
       if (landingError) throw landingError.error
       if (!cancelled()) await flushLanded() // Finalize
 
-      // ── Pages that were built but could not be put into the deck are put in once more, at
-      //   their original position with insert_at (target = existing-page offset + pages landed
-      //   before this one). No model request: the one-slide pptx already exists. A page whose
-      //   generation failed has spent its requests and is reported as missing.
+      // ── One retry round for failed pages, re-inserted at their original page position with
+      //   insert_at (target position = existing-page offset + pages completed before this one).
+      //   Landing-failed pages re-land (cheap: the one-slide pptx already exists). Pages whose
+      //   generation failed get one more local attempt here when the run ended on the local
+      //   pipeline (LLM calls are the user's own quota, and a JSON spec retry is cheap) — that
+      //   includes pages that failed during a mid-run cloud→local switch.
       if (!cancelled()) {
-        const retryIdxs = [...new Set(landFailed)].sort((a, b) => a - b)
+        const retryIdxs = [...new Set([...(cloudActive ? [] : genFailed), ...landFailed])].sort(
+          (a, b) => a - b,
+        )
         for (const idx of retryIdxs) {
           if (cancelled()) break
-          const marker = markerByIndex[idx]
-          if (!marker) continue
+          let marker = markerByIndex[idx]
+          if (!marker && !cloudActive) marker = await genOne(pages[idx]!, idx + 1)
+          if (!marker) {
+            pageProgressItems[idx] = {
+              ...pageProgressItems[idx]!,
+              status: 'error',
+              error: pageErrors[idx],
+            }
+            continue
+          }
           const isFirstLand = !firstDone
           const r = isFirstLand
             ? await access.landGeneratedPages!([marker], insertMode, deckName)
@@ -2753,17 +3761,35 @@ async function executeTool(
       access.onProgress?.({
         stage: 'done',
         total: landedPages,
-        summary: t('aiStageDoneSummary', { n: landedPages }),
+        summary: imageNotes.length
+          ? [t('aiStageDoneSummary', { n: landedPages }), ...imageNotes].join('\n')
+          : t('aiStageDoneSummary', { n: landedPages }),
       })
 
       const note = buildProgressNote(state)
       const progressTail = note ? `\n${note}` : ''
-      // Faithfully report all unfinished pages (generation and landing failures)
+      // Faithfully report all unfinished pages (both HTML generation failures and conversion/landing failures; all already retried once)
       const stillFailed: number[] = []
       for (let i = 0; i < total; i++) if (!doneFlags[i]) stillFailed.push(i + 1)
-      if (state) state.htmlGenerated = true // LOCAL: 管线已用，原生编辑守卫放行
       const briefErr = (s?: string) => (s ? (s.length > 80 ? `${s.slice(0, 80)}…` : s) : '')
-      const okMsg = `Self-driven generation produced ${landedPages}/${total} pages (pages generated one by one and displayed as they land).`
+      const cloudNote = cloudFallbackReason
+        ? ` Cloud page generation was unavailable (${briefErr(cloudFallbackReason)}); the deck was generated locally with your configured AI model instead.`
+        : ''
+      const imageNotesTail = imageNotes.length ? `\n${imageNotes.join('\n')}` : ''
+      const writerNote = !useCloud
+        ? resolvedDeckSource.source === 'svg' && deckAssets.length
+          ? ' Vector-imagery mode and the attached brand assets routed page generation to the local writer — the cloud writer cannot emit inline SVG or place asset handles; imagery is drawn as editable vector elements and assets are placed as independent picture elements.'
+          : resolvedDeckSource.source === 'svg'
+            ? ' Vector-imagery mode routed page generation to the local writer — the cloud writer cannot emit inline SVG; imagery is drawn as editable vector elements.'
+            : deckAssets.length
+              ? ' The attached brand assets routed page generation to the local writer (only the local writer can place asset handles); each asset lands as an independent, editable picture element.'
+              : ''
+        : ''
+      const okMsg =
+        `Self-driven generation produced ${landedPages}/${total} pages (${useCloud ? 'cloud HTML' : 'local spec'} written page by page, displayed as generated; failed pages were auto-retried).` +
+        writerNote +
+        imageNotesTail +
+        cloudNote
       const failDetail = stillFailed
         .map((n) => `page ${n}${pageErrors[n - 1] ? ` (${briefErr(pageErrors[n - 1])})` : ''}`)
         .join(', ')
@@ -2786,12 +3812,14 @@ async function executeTool(
         output:
           okMsg +
           failMsg +
-          planShortfall +
           degradedMsg +
+          cloudNote +
+          planShortfall +
           imageFailNote(deckImageFails) +
           progressTail +
           (() => {
-            // LOCAL(item 13): deck 级一致性审计 —— 跨页确定性检查，模型可 follow-up 修
+            // Deck-level consistency audit (item 13): deterministic cross-page
+            // checks; the model sees and can fix drift in a follow-up apply_ops
             const findings = auditDeckConsistency(access.getSlides())
             return findings.length ? `\n\nDeck consistency check:\n- ${findings.join('\n- ')}` : ''
           })(),
@@ -2800,8 +3828,376 @@ async function executeTool(
       }
     }
 
+    case 'add_slide': {
+      const src = Number(call.input.sourceIndex)
+      if (!slides[src])
+        return fail(t('aiFailNewSlide'), `sourceIndex out of range (0-${slides.length - 1})`)
+      const r = await window.slidesApi.addSlide({
+        sourceIndex: src,
+        clearText: call.input.clearText !== false,
+        fitWidthPx: access.fitWidthPx,
+      })
+      if (!r) return fail(t('aiFailNewSlide'), 'Creation failed')
+      access.applyDeck(r.slides, r.index)
+      return {
+        output: `Created page ${r.index + 1} (${r.slides.length} pages total). ✅ Use slideIndex=${r.index} when filling content into this new page (not 1, unless it happens to be 1). To add another page after it, use sourceIndex=${r.slides.length - 1} (current last page) so it appends at the end.`,
+        mutated: true,
+        summary: t('aiSumNewSlide', { n: r.index + 1 }),
+      }
+    }
+
+    case 'add_text_box':
+    case 'add_shape': {
+      const idx = slideIndexOf(call.input)
+      if (!slides[idx])
+        return fail(t('aiFailNewElement'), `slideIndex out of range (0-${slides.length - 1})`)
+      const scratchBlock = blockScratchBuild(call.name, slides, state)
+      if (scratchBlock) return scratchBlock
+      const isShape = call.name === 'add_shape'
+      const paragraphs = toEditParagraphs(call.input.paragraphs)
+      if (!isShape && !paragraphs)
+        return fail(t('aiFailNewTextbox'), 'paragraphs must be a non-empty array')
+      const kind = isShape ? String(call.input.kind) : 'textbox'
+      if (isShape && !/^[a-zA-Z][a-zA-Z0-9]*$/.test(kind)) {
+        return fail(t('aiFailNewShape'), `Invalid shape name: ${kind}`)
+      }
+      const r = await window.slidesApi.addElement({
+        slideIndex: idx,
+        kind,
+        xPx: Number(call.input.x),
+        yPx: Number(call.input.y),
+        wPx: Number(call.input.w),
+        hPx: Number(call.input.h),
+        fitWidthPx: access.fitWidthPx,
+        ...(paragraphs ? { paragraphs } : {}),
+        ...(isShape && call.input.fillColor ? { fillColor: String(call.input.fillColor) } : {}),
+      })
+      if (!r) return fail(t('aiFailNewElement'), 'Insertion failed')
+      access.applySlide(idx, r.slide)
+      return {
+        output: `Created a new ${isShape ? 'shape' : 'text box'} on page ${idx + 1}, element id=${r.sourceId}.`,
+        mutated: true,
+        summary: isShape
+          ? t('aiSumNewShape', { n: idx + 1 })
+          : t('aiSumNewTextbox', { n: idx + 1 }),
+      }
+    }
+
+    case 'add_chart': {
+      const idx = slideIndexOf(call.input)
+      const slide = slides[idx]
+      if (!slide) return fail(t('aiFailChart'), `slideIndex out of range (0-${slides.length - 1})`)
+      const categories = Array.isArray(call.input.categories)
+        ? call.input.categories.map(String)
+        : []
+      const seriesRaw = Array.isArray(call.input.series) ? call.input.series : []
+      const series = seriesRaw
+        .map((s) => ({
+          name: String((s as { name?: unknown }).name ?? ''),
+          values: Array.isArray((s as { values?: unknown }).values)
+            ? ((s as { values: unknown[] }).values.map(Number) as number[])
+            : [],
+        }))
+        .filter((s) => s.values.length > 0)
+      if (categories.length === 0 || series.length === 0) {
+        return fail(t('aiFailChart'), 'Neither categories nor series may be empty')
+      }
+      const gateErr = dataSourceGateError(call, state)
+      if (gateErr) return fail(t('aiFailChart'), gateErr)
+      const defW = Math.round(slide.widthPx * 0.62)
+      const defH = Math.round(slide.heightPx * 0.62)
+      const w = Number(call.input.w) || defW
+      const h = Number(call.input.h) || defH
+      const r = await window.slidesApi.addChart({
+        slideIndex: idx,
+        kind: String(call.input.kind) as
+          'bar' | 'barStacked' | 'line' | 'area' | 'pie' | 'doughnut',
+        ...(call.input.title ? { title: String(call.input.title) } : {}),
+        categories,
+        series,
+        xPx:
+          Number.isFinite(Number(call.input.x)) && call.input.x != null
+            ? Number(call.input.x)
+            : Math.round((slide.widthPx - w) / 2),
+        yPx:
+          Number.isFinite(Number(call.input.y)) && call.input.y != null
+            ? Number(call.input.y)
+            : Math.round((slide.heightPx - h) / 2),
+        wPx: w,
+        hPx: h,
+        fitWidthPx: access.fitWidthPx,
+      })
+      if (!r) return fail(t('aiFailChart'), 'Insertion failed (check kind and data)')
+      access.applySlide(idx, r.slide)
+      const sampleNote = call.input.dataSource === 'sample' ? SAMPLE_DATA_NOTE : ''
+      return {
+        output: `Inserted a ${String(call.input.kind)} chart on page ${idx + 1}, element id=${r.sourceId}.${sampleNote}`,
+        mutated: true,
+        summary: t('aiSumChart', { n: idx + 1 }),
+      }
+    }
+
+    case 'add_echart': {
+      const idx = slideIndexOf(call.input)
+      const slide = slides[idx]
+      if (!slide) return fail(t('aiFailChart'), `slideIndex out of range (0-${slides.length - 1})`)
+      const gateErr = dataSourceGateError(call, state)
+      if (gateErr) return fail(t('aiFailChart'), gateErr)
+      const option = call.input.option
+      if (!option || typeof option !== 'object') {
+        return fail(t('aiFailChart'), 'add_echart needs an "option" object (ECharts option format)')
+      }
+      const { runOptionCode } = await import('@chaoffice/chart-kit/sandbox')
+      const { stringifyOption } = await import('@chaoffice/chart-kit/serialize')
+      const { renderOptionSnapshot } = await import('@chaoffice/chart-kit/snapshot')
+      // 对象 option 经同一段执行模型:源码化→沙箱→复活(函数标记统一)
+      const json = JSON.stringify(option, (_k, v) =>
+        typeof v === 'function' ? { __chartkit_fn__: String(v) } : v,
+      )
+      const revived = await runOptionCode(`option = JSON.parse(${JSON.stringify(json)});`)
+      if (!revived.ok) return fail(t('aiFailChart'), revived.error ?? 'sandbox failed')
+      const w = Number(call.input.w) || Math.round(slide.widthPx * 0.62)
+      const h = Number(call.input.h) || Math.round(slide.heightPx * 0.62)
+      const png = await renderOptionSnapshot(revived.option, { width: w, height: h })
+      const m = /^data:[^;]+;base64,(.*)$/s.exec(png)
+      if (!m) return fail(t('aiFailChart'), 'snapshot failed')
+      const defX = Math.round((slide.widthPx - w) / 2)
+      const defY = Math.round((slide.heightPx - h) / 2)
+      const r = await window.slidesApi.addEchart({
+        slideIndex: idx,
+        fitWidthPx: access.fitWidthPx,
+        xPx:
+          Number.isFinite(Number(call.input.x)) && call.input.x != null
+            ? Number(call.input.x)
+            : defX,
+        yPx:
+          Number.isFinite(Number(call.input.y)) && call.input.y != null
+            ? Number(call.input.y)
+            : defY,
+        wPx: w,
+        hPx: h,
+        base64: m[1],
+        optionJson: stringifyOption(revived.option),
+        groupId: String(call.input.groupId),
+        ...(call.input.title ? { title: String(call.input.title) } : {}),
+      })
+      if (!r || !('slide' in r) || !r.slide) return fail(t('aiFailChart'), 'Insertion failed')
+      access.applySlide(idx, r.slide)
+      const sampleNote = call.input.dataSource === 'sample' ? SAMPLE_DATA_NOTE : ''
+      return {
+        output: `Inserted an ECharts ${String(call.input.groupId)} chart on page ${idx + 1}, element id=${r.sourceId}.${sampleNote}`,
+        mutated: true,
+        summary: t('aiSumChart', { n: idx + 1 }),
+      }
+    }
+
+    case 'add_smartart': {
+      const scratchBlockSA = blockScratchBuild(call.name, slides, state)
+      if (scratchBlockSA) return scratchBlockSA
+      const idx = slideIndexOf(call.input)
+      const slide = slides[idx]
+      if (!slide)
+        return fail(t('aiFailSmartart'), `slideIndex out of range (0-${slides.length - 1})`)
+      const items = Array.isArray(call.input.items)
+        ? call.input.items.map(String).filter(Boolean)
+        : []
+      if (items.length < 2) return fail(t('aiFailSmartart'), 'items requires at least 2 entries')
+      const defW = Math.round(slide.widthPx * 0.7)
+      const defH = Math.round(slide.heightPx * 0.5)
+      const w = Number(call.input.w) || defW
+      const h = Number(call.input.h) || defH
+      const r = await window.slidesApi.addSmartArt({
+        slideIndex: idx,
+        layout: String(call.input.layout) as AddSmartArtOp['layout'],
+        items,
+        xPx:
+          Number.isFinite(Number(call.input.x)) && call.input.x != null
+            ? Number(call.input.x)
+            : Math.round((slide.widthPx - w) / 2),
+        yPx:
+          Number.isFinite(Number(call.input.y)) && call.input.y != null
+            ? Number(call.input.y)
+            : Math.round((slide.heightPx - h) / 2),
+        wPx: w,
+        hPx: h,
+        fitWidthPx: access.fitWidthPx,
+      })
+      if (!r) return fail(t('aiFailSmartart'), 'Insertion failed (check layout)')
+      access.applySlide(idx, r.slide)
+      return {
+        output: `Inserted a ${String(call.input.layout)} diagram (${items.length} nodes) on page ${idx + 1}, element id=${r.sourceId}.`,
+        mutated: true,
+        summary: t('aiSumSmartart', { n: idx + 1 }),
+      }
+    }
+
+    case 'add_table': {
+      const idx = slideIndexOf(call.input)
+      const slide = slides[idx]
+      if (!slide) return fail(t('aiFailTable'), `slideIndex out of range (0-${slides.length - 1})`)
+      const rows = Number(call.input.rows)
+      const cols = Number(call.input.cols)
+      if (
+        !Number.isInteger(rows) ||
+        !Number.isInteger(cols) ||
+        rows < 1 ||
+        cols < 1 ||
+        rows > 30 ||
+        cols > 12
+      ) {
+        return fail(t('aiFailTable'), 'Invalid rows (1-30) / cols (1-12)')
+      }
+      const defW = Math.round(slide.widthPx * 0.7)
+      const defH = Math.round(Math.min(slide.heightPx * 0.6, rows * 40 + 20))
+      const w = Number(call.input.w) || defW
+      const h = Number(call.input.h) || defH
+      const r = await window.slidesApi.addTable({
+        slideIndex: idx,
+        rows,
+        cols,
+        xPx:
+          Number.isFinite(Number(call.input.x)) && call.input.x != null
+            ? Number(call.input.x)
+            : Math.round((slide.widthPx - w) / 2),
+        yPx:
+          Number.isFinite(Number(call.input.y)) && call.input.y != null
+            ? Number(call.input.y)
+            : Math.round((slide.heightPx - h) / 2),
+        wPx: w,
+        hPx: h,
+        fitWidthPx: access.fitWidthPx,
+      })
+      if (!r) return fail(t('aiFailTable'), 'Insertion failed')
+      let updated = r.slide
+      // Fill cells one by one (cells optional; out-of-range parts ignored)
+      const cells = Array.isArray(call.input.cells) ? (call.input.cells as unknown[][]) : []
+      let filled = 0
+      for (let ri = 0; ri < Math.min(cells.length, rows); ri++) {
+        const rowCells = Array.isArray(cells[ri]) ? cells[ri]! : []
+        for (let ci = 0; ci < Math.min(rowCells.length, cols); ci++) {
+          const text = String(rowCells[ci] ?? '')
+          if (!text) continue
+          const u = await window.slidesApi.editTableCell({
+            slideIndex: idx,
+            sourceId: r.sourceId,
+            row: ri,
+            col: ci,
+            paragraphs: [{ runs: [{ text }] }],
+          })
+          if (u) {
+            updated = u
+            filled++
+          }
+        }
+      }
+      access.applySlide(idx, updated)
+      return {
+        output: `Inserted a ${rows}×${cols} table on page ${idx + 1}, element id=${r.sourceId}${filled ? `, filled ${filled} cell(s) with text` : ''}.`,
+        mutated: true,
+        summary: t('aiSumTable', { n: idx + 1 }),
+      }
+    }
+
+    case 'edit_table_cell': {
+      const idx = slideIndexOf(call.input)
+      const sourceId = String(call.input.sourceId ?? '')
+      if (!slides[idx])
+        return fail(t('aiFailEditTable'), `slideIndex out of range (0-${slides.length - 1})`)
+      const paragraphs = toEditParagraphs(call.input.paragraphs)
+      if (!paragraphs) return fail(t('aiFailEditTable'), 'paragraphs must be a non-empty array')
+      const row = Number(call.input.row)
+      const col = Number(call.input.col)
+      const updated = await window.slidesApi.editTableCell({
+        slideIndex: idx,
+        sourceId,
+        row,
+        col,
+        paragraphs,
+      })
+      if (!updated)
+        return fail(
+          t('aiFailEditTable'),
+          `Table ${sourceId} not found or cell (${row},${col}) out of range`,
+        )
+      access.applySlide(idx, updated)
+      return {
+        output: `Replaced the text of cell (${row},${col}) in table ${sourceId} on page ${idx + 1}.`,
+        mutated: true,
+        summary: t('aiSumTableCell', { n: idx + 1 }),
+      }
+    }
+
+    case 'edit_table_structure': {
+      const idx = slideIndexOf(call.input)
+      const sourceId = String(call.input.sourceId ?? '')
+      if (!slides[idx])
+        return fail(t('aiFailTableStructure'), `slideIndex out of range (0-${slides.length - 1})`)
+      const kind = String(call.input.kind) as
+        'insert-row' | 'delete-row' | 'insert-col' | 'delete-col'
+      if (!['insert-row', 'delete-row', 'insert-col', 'delete-col'].includes(kind)) {
+        return fail(t('aiFailTableStructure'), 'Invalid kind')
+      }
+      const r = await window.slidesApi.tableStructure({
+        slideIndex: idx,
+        sourceId,
+        kind,
+        index: Number(call.input.index),
+        ...(call.input.before ? { before: true } : {}),
+      })
+      if (!r)
+        return fail(
+          t('aiFailTableStructure'),
+          `Operation failed (table ${sourceId} does not exist, index out of range, or the last row/column cannot be deleted)`,
+        )
+      access.applySlide(idx, r.slide)
+      return {
+        output: `Applied ${kind} (index=${Number(call.input.index)}) to table ${sourceId} on page ${idx + 1}. The table id may have been updated to ${r.sourceId}.`,
+        mutated: true,
+        summary: t('aiSumTableStructure', {
+          n: idx + 1,
+          op: t(
+            kind.startsWith('insert')
+              ? kind.endsWith('row')
+                ? 'aiOpInsertRow'
+                : 'aiOpInsertCol'
+              : kind.endsWith('row')
+                ? 'aiOpDeleteRow'
+                : 'aiOpDeleteCol',
+          ),
+        }),
+      }
+    }
+
+    case 'edit_table_style': {
+      const idx = slideIndexOf(call.input)
+      const sourceId = String(call.input.sourceId ?? '')
+      if (!slides[idx])
+        return fail(t('aiFailTableStyle'), `slideIndex out of range (0-${slides.length - 1})`)
+      const op: import('../../shared/ipc').EditTableStyleOp = { slideIndex: idx, sourceId }
+      if (call.input.styleName != null) op.styleName = String(call.input.styleName)
+      if (call.input.firstRow != null) op.firstRow = Boolean(call.input.firstRow)
+      if (call.input.bandRow != null) op.bandRow = Boolean(call.input.bandRow)
+      if (call.input.shadingColor != null) op.shadingColor = String(call.input.shadingColor)
+      if (call.input.borderColor != null) op.borderColor = String(call.input.borderColor)
+      if (call.input.borderWidthPt != null) op.borderWidthPt = Number(call.input.borderWidthPt)
+      if (call.input.borderPreset != null)
+        op.borderPreset = String(call.input.borderPreset) as 'all' | 'none'
+      const updated = await window.slidesApi.editTableStyle(op)
+      if (!updated)
+        return fail(
+          t('aiFailTableStyle'),
+          `Operation failed (table ${sourceId} does not exist or is not of type table)`,
+        )
+      access.applySlide(idx, updated.slide)
+      return {
+        output: `Updated the style of table ${sourceId} on page ${idx + 1}.`,
+        mutated: true,
+        summary: t('aiSumTableStyle', { n: idx + 1 }),
+      }
+    }
+
     case 'edit_chart': {
-      const idx = Number(call.input.slideIndex)
+      const idx = slideIndexOf(call.input)
       const sourceId = String(call.input.sourceId ?? '')
       if (!slides[idx])
         return fail(t('aiFailChartEdit'), `slideIndex out of range (0-${slides.length - 1})`)
@@ -2934,18 +4330,14 @@ async function executeTool(
           t('aiFailSaveTemplate'),
           'The current deck has no Style Skill to save (generate a presentation with generate_deck first)',
         )
-      // Chrome skeleton from the current deck (title box, brand-image slot, accents,
-      // backgrounds) so pages generated from this template stay geometrically consistent
-      const layout = extractLayoutSkeleton(access.getSlides()) ?? undefined
       const r = await access.saveStyleTemplate(name, {
         topic: topicToSave,
         styleSkill: styleSkillToSave,
         createdAt: new Date().toISOString(),
-        ...(layout ? { layout } : {}),
       })
       if (!r.ok) return fail(t('aiFailSaveTemplate'), r.error ?? 'Save failed')
       return {
-        output: `Saved the style "${name}" as a template${layout ? ' with its layout skeleton (title/brand-image geometry is pinned for future pages)' : ''}; next time pass style_template:"${name}" to reuse it directly.`,
+        output: `Saved the style "${name}" as a template; next time pass style_template:"${name}" to reuse it directly.`,
         mutated: false,
         summary: t('aiSumSaveTemplate', { name }),
       }
@@ -2973,6 +4365,46 @@ async function executeTool(
         output: `Saved style templates (${templates.length}):\n${lines.join('\n')}\n\nPass style_template:"<template name>" to generate_deck to reuse that style directly.`,
         mutated: false,
         summary: t('aiSumListTemplates', { count: templates.length }),
+      }
+    }
+
+    case 'read_comments': {
+      const idx = slideIndexOf(call.input)
+      if (idx < 0 || idx >= slides.length)
+        return fail(t('aiFailReadComments'), `slideIndex out of range (0-${slides.length - 1})`)
+      if (!access.getComments)
+        return fail(t('aiFailReadComments'), 'comments are not available here')
+      const comments = await access.getComments(idx)
+      if (comments.length === 0) {
+        return {
+          output: `Slide ${idx + 1} has no comments.`,
+          mutated: false,
+          summary: t('aiSumReadComments', { n: idx + 1 }),
+        }
+      }
+      const lines = comments.map(
+        (c) => `- [${c.dt.slice(0, 16).replace('T', ' ')}] ${c.author}: ${c.text}`,
+      )
+      return {
+        output: `Comments on slide ${idx + 1} (${comments.length}):\n${lines.join('\n')}`,
+        mutated: false,
+        summary: t('aiSumReadComments', { n: idx + 1 }),
+      }
+    }
+
+    case 'add_comment': {
+      const idx = slideIndexOf(call.input)
+      if (idx < 0 || idx >= slides.length)
+        return fail(t('aiFailAddComment'), `slideIndex out of range (0-${slides.length - 1})`)
+      const text = String(call.input.text ?? '').trim()
+      if (!text) return fail(t('aiFailAddComment'), 'text must not be empty')
+      if (!access.addComment) return fail(t('aiFailAddComment'), 'comments are not available here')
+      const result = await access.addComment(idx, text)
+      if (!result) return fail(t('aiFailAddComment'), 'failed to add comment')
+      return {
+        output: `Added comment to slide ${idx + 1}.`,
+        mutated: true,
+        summary: t('aiSumAddComment', { n: idx + 1 }),
       }
     }
 

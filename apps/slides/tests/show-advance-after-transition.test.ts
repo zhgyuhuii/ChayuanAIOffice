@@ -54,6 +54,15 @@ function stubApi(transitionMs: number | null) {
           ? { transition: { variant: null, durationMs: transitionMs } }
           : {}),
       }),
+    // LOCAL: getTransitionSpec 为本地过渡规格读取（上游无此 API），展示层启动时预取；
+    // kind 须与 getTransition 的 echo 一致，否则 transitionPlay 判 none 会跳过过渡保持
+    getTransitionSpec: (i: number) =>
+      Promise.resolve(
+        i === 1 && transitionMs != null
+          ? { kind: 'vortex', durationMs: null }
+          : { kind: 'none', durationMs: null },
+      ),
+
     getAnimations: resolved([]),
     getShapeKeys: resolved([]),
     getSlideLinks: resolved([]),

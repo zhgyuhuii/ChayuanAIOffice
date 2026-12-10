@@ -530,11 +530,14 @@ describe('slide media IPC payload', () => {
     top.children = [{ ...top, id: 'inner' }]
     expect(slide().elements.some((e) => e.id === member.id)).toBe(false)
 
-    const data = call('slides:media-data', 0, member.id)
-    expect(data).toEqual({
-      kind: 'video',
-      dataUrl: `data:video/mp4;base64,${Buffer.from(clip).toString('base64')}`,
-    })
+    const data = call('slides:media-data', 0, member.id) as {
+      kind: string
+      url: string
+    }
+    // R49 媒体重构：payload 携带协议 URL（字节走 chaoffice-slide-media://，Range 可拖动），
+    // 不再内联 dataUrl——字节本身由上方 readSlideMedia(picture.dataUrl!) 链路另测
+    expect(data.kind).toBe('video')
+    expect(data.url).toMatch(/^chaoffice-slide-media:\/\/av\//)
     expect(call('slides:media-data', 0, top.id)).toBeNull()
     expect(call('slides:media-data', 0, 'nobody')).toBeNull()
   })

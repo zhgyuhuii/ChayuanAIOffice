@@ -89,7 +89,7 @@ describe('the show playing a video and a sound inside a group', () => {
     ;(window as unknown as { slidesApi: object }).slidesApi = {
       getMediaData: async (_slide: number, id: string) => {
         asked.push(id)
-        return { kind: id === 'sound' ? 'audio' : 'video', dataUrl: `data:,${id}` }
+        return { kind: id === 'sound' ? 'audio' : 'video', url: `data:,${id}` }
       },
     }
     host = document.createElement('div')
