@@ -21686,6 +21686,8 @@ span[data-ea-brackets='curly']::after {
 .giant-doc-editor .ProseMirror {
   outline: none;
   min-height: 120px;
+}
+
 /* ---- Table Design (Word's layout): style gallery, pen pickers, Border Painter ---- */
 .table-style-options .table-option-toggle.active {
   border-color: transparent;
