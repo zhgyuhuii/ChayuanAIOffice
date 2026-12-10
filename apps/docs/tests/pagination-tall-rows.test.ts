@@ -53,7 +53,7 @@ describe('rows at the foot of a page, as in Word', () => {
   })
 
   // before Word 2013 layout a row splits at any line, no widow/orphan
-  // control in its cells; GenOffice gates the in-cell rule on modernTableHeaders
+  // control in its cells; ChaAI Office gates the in-cell rule on modernTableHeaders
   it('before Word 2013 layout a lone first line of a cell stays at the page foot', () => {
     const lines: Array<[number, number]> = [
       [0, 20],

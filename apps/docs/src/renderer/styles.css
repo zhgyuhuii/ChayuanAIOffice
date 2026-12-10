@@ -1,4 +1,4 @@
-@import '@genoffice/ui/genspark-panel.css';
+@import '@chaoffice/ui/genspark-panel.css';
 
 /* Per-app accent (word-blue family) + docs-only tokens.
  * Chrome tokens (surface/text/border/…, AI panel --color-*) come from
