@@ -113,7 +113,9 @@ describe('media settings', () => {
       imageModel: 'gemini-3-pro-image',
       analysisModel: '',
     })
-    expect(media.providers.openai.imageModel).toBe('gpt-image-2.6-sunburst')
+    // LOCAL(V2 目录为准): an untouched provider pins no model — 上游把
+    // defaultImageModel 种进默认值，本地默认留空、目录只做退役 id 治愈
+    expect(media.providers.openai.imageModel).toBe('')
   })
 
   it('falls a saved image model that left the catalog back to the default', () => {
@@ -156,7 +158,8 @@ describe('media settings', () => {
     } as never)
     expect(media.providers.openai.apiKey).toBe('')
     expect(media.providers.openai.baseUrl).toBe('')
-    expect(media.providers.openai.imageModel).toBe('gpt-image-2.6-sunburst')
+    // LOCAL(V2 目录为准): non-string falls back to the untouched empty pin
+    expect(media.providers.openai.imageModel).toBe('')
   })
 
   it('activates a BYOK media provider per capability, only when usable and capable', () => {

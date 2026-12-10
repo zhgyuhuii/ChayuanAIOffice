@@ -12,13 +12,14 @@ import { jsonResponse, okResponse, sseStream } from './test-utils'
 afterEach(() => vi.unstubAllGlobals())
 
 describe('MiniMax text choices', () => {
-  it('defaults fresh settings to Flash without migrating saved model ids', () => {
-    expect(AI_PROVIDERS.find((p) => p.id === 'minimax')?.models).toEqual([
-      'MiniMax-M3.1-Flash',
-      'MiniMax-M4',
-      'MiniMax-M3',
-    ])
-    expect(defaultAiSettings().providers.minimax.model).toBe('MiniMax-M3.1-Flash')
+  // LOCAL(V2 目录为准): 上游把当前选择硬编码进 provider catalog 并以
+  // defaultModel 种默认值；本地 meta 只带展示元数据（providers.test.ts
+  // hygiene 守卫），默认模型留空交 V2 目录/用户选择，saved id 原样尊重不迁移。
+  it('pins no fresh default model and honors saved ids without migrating them', () => {
+    expect(Object.hasOwn(AI_PROVIDERS.find((p) => p.id === 'minimax') ?? {}, 'models')).toBe(
+      false,
+    )
+    expect(defaultAiSettings().providers.minimax.model).toBe('')
     for (const model of ['MiniMax-M4', 'MiniMax-M3', 'MiniMax-M2.7', 'private-model']) {
       const settings = resolveAiSettings(
         { provider: 'minimax', providers: { minimax: { apiKey: 'test-key', model } } } as never,
@@ -27,33 +28,18 @@ describe('MiniMax text choices', () => {
       expect(settings.providers.minimax.model).toBe(model)
       expect(activeProvider(settings)).toBe('minimax')
     }
-    expect(
-      AI_PROVIDERS.find((p) => p.id === 'atlascloud')?.models?.filter((id) =>
-        id.startsWith('minimaxai/'),
-      ),
-    ).toEqual(['minimaxai/minimax-m3'])
-    expect(
-      AI_PROVIDERS.find((p) => p.id === 'opencode-zen')?.models?.filter((id) =>
-        id.startsWith('minimax-'),
-      ),
-    ).toEqual(['minimax-m3.1-flash-free', 'minimax-m3'])
-    expect(
-      AI_PROVIDERS.find((p) => p.id === 'opencode-go')?.models?.filter((id) =>
-        id.startsWith('minimax-'),
-      ),
-    ).toEqual(['minimax-m3'])
+    for (const id of ['atlascloud', 'opencode-zen', 'opencode-go']) {
+      expect(Object.hasOwn(AI_PROVIDERS.find((p) => p.id === id) ?? {}, 'models')).toBe(false)
+    }
   })
 
   it.each([undefined, 'https://api.minimaxi.com/v1'])(
-    'serializes fresh and saved text requests at the actual fetch boundary (%s)',
+    'serializes saved text requests at the actual fetch boundary (%s)',
     async (baseUrl) => {
-      for (const saved of [
-        undefined,
-        'MiniMax-M4',
-        'MiniMax-M3',
-        'MiniMax-M2.7',
-        'private-model',
-      ]) {
+      // LOCAL(V2 目录为准): fresh settings pin no model → minimax 不满足可用
+      // 条件（需要 key+model），activeProvider 回落 chaoffice——上游「fresh 走
+      // 默认 Flash」的路径本地不存在，只验 saved 序列化。
+      for (const saved of ['MiniMax-M4', 'MiniMax-M3', 'MiniMax-M2.7', 'private-model']) {
         const fetchMock = vi
           .fn()
           .mockResolvedValue(jsonResponse({ choices: [{ message: { content: 'ok' } }] }))
@@ -62,15 +48,13 @@ describe('MiniMax text choices', () => {
         defaults.provider = 'minimax'
         defaults.providers.minimax.apiKey = 'test-key'
         defaults.providers.minimax.baseUrl = baseUrl
-        const settings = saved
-          ? resolveAiSettings(
-              {
-                provider: 'minimax',
-                providers: { minimax: { ...defaults.providers.minimax, model: saved } } as never,
-              },
-              defaults,
-            )
-          : defaults
+        const settings = resolveAiSettings(
+          {
+            provider: 'minimax',
+            providers: { minimax: { ...defaults.providers.minimax, model: saved } } as never,
+          },
+          defaults,
+        )
         const provider = activeProvider(settings)
         expect(
           await chatForProvider(provider, settings.providers[provider], 'system', 'hello'),
@@ -78,7 +62,7 @@ describe('MiniMax text choices', () => {
         const [url, init] = fetchMock.mock.calls[0]
         expect(url).toBe(`${baseUrl ?? 'https://api.minimax.io/v1'}/chat/completions`)
         const body = JSON.parse(init.body)
-        expect(body.model).toBe(saved ?? 'MiniMax-M3.1-Flash')
+        expect(body.model).toBe(saved)
         for (const field of ['thinking', 'reasoning_effort', 'service_tier', 'reasoning_split'])
           expect(body).not.toHaveProperty(field)
       }
@@ -133,7 +117,7 @@ describe('MiniMax text choices', () => {
   })
 
   it.each([undefined, 'https://api.minimaxi.com/v1'])(
-    'streams the default model with images and tool history intact (%s)',
+    'streams the saved model with images and tool history intact (%s)',
     async (baseUrl) => {
       const fetchMock = vi
         .fn()
@@ -150,6 +134,7 @@ describe('MiniMax text choices', () => {
       settings.provider = 'minimax'
       settings.providers.minimax.apiKey = 'test-key'
       settings.providers.minimax.baseUrl = baseUrl
+      settings.providers.minimax.model = 'MiniMax-M4'
       await streamForProvider(
         activeProvider(settings),
         settings.providers.minimax,
@@ -177,7 +162,7 @@ describe('MiniMax text choices', () => {
       const [url, init] = fetchMock.mock.calls[0]
       expect(url).toBe(`${baseUrl ?? 'https://api.minimax.io/v1'}/chat/completions`)
       const body = JSON.parse(init.body)
-      expect(body).toMatchObject({ model: 'MiniMax-M3.1-Flash', stream: true, max_tokens: 32768 })
+      expect(body).toMatchObject({ model: 'MiniMax-M4', stream: true, max_tokens: 32768 })
       expect(body.messages[1].content).toContainEqual({
         type: 'image_url',
         image_url: { url: 'data:image/png;base64,AQID' },
