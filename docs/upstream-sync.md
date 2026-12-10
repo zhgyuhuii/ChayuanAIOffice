@@ -847,7 +847,7 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 - **继承挂账**：① sheets Ribbon formatPainterActive/onOpenWorkbook 上游面板面（R47）；② i18n CJK 泄漏 ~340 处 main 存量（R47）；③ tools 品牌债四件（R41）；④ html AiPanel memo wrap 不做（本轮裁决：本地 dock 面非上游渲染热区，25MB 字节帽已够）。
 - **白板 e2e**：随 #3104 落库的 spec 装机冒烟阶段以 Playwright 验证。
 
-**R49 起点=0917fd54，终点=53229eda**（=upstream/main 当前，本轮完成后）。分支链：50 件 1:1 逐 pick+白板（7ab893b0d→91a103f86）+2 快照对账（74429f136/1a157fcf2）+版本（5d5f39313）+适配 7 件（eed6da960→516f7fda0）→ merge main=（merge 提交回填）。下轮 R50 起点=53229eda。
+**R49 起点=0917fd54，终点=53229eda**（=upstream/main 当前，本轮完成后）。分支链：50 件 1:1 逐 pick+白板（7ab893b0d→91a103f86）+2 快照对账（74429f136/1a157fcf2）+版本（5d5f39313）+适配 7 件（eed6da960→516f7fda0）→ merge main=**49db27853**。下轮 R50 起点=53229eda。
 
 
 ## 第四十八轮（2026-12-05，上游 8f303083..0917fd54 11 提交全吸收（11 件逐 pick），施工于 sync/48-upstream；区间无新 tag（describe=v0.14.96-14-g0917fd54），chaofficeUpstreamVersion 维持 0.14.96，六段 1.0.23.0.14.96 不动，本轮未打包 Z 不动）
