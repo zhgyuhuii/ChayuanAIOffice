@@ -2919,7 +2919,6 @@ function Ribbon({
   splitActive,
   pageLayoutView,
   showRuler,
-  zoomPercent,
   pageLayout,
   selectedChart,
   selectedImage,
@@ -8387,10 +8386,6 @@ function NumberFormatSelect({
   )
 }
 
-/// The Zoom group's percent box, as on Excel's View tab: type a percent and
-/// press Enter, or pick one of the presets. It shows the sheet's zoom while
-/// the user is not typing in it.
-const ZOOM_PRESETS = [400, 200, 150, 125, 100, 75, 50, 25] as const
 
 
 function RibbonGroup({

@@ -84,7 +84,6 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed'
 const MIN_ZOOM = 50
 const MAX_ZOOM = 200
 const ZOOM_STEP = 10
-const SOURCE_APPLY_DEBOUNCE_MS = 150
 const LINK_UNFOLLOWED_KEY = {
   unsaved: 'linkNeedsSave',
   fragment: 'linkFragmentMissing',

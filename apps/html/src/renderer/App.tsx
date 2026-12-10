@@ -1837,7 +1837,7 @@ export default function App() {
             disabled={status !== 'ready'}
             dirty={dirty}
             onInsertSkeleton={insertSkeleton}
-            canInsertSkeleton={canvasMode === 'edit' && isDocEmpty(textRef.current)}
+            canInsertSkeleton={canvasMode === 'edit' && docEmpty}
             onSave={() => void doSave('save')}
             onSaveAs={() => void doSave('saveAs')}
             onNameWithAi={() => void nameWithAi()}

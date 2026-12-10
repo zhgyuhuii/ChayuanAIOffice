@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, lazy, Suspense } from 'react'
+import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { createHtmlMediaSkill } from './media-skill'
 import type { ReactElement, ReactNode } from 'react'
 import { AgentLoop, composeSkills, withAttachedSkills } from '@chaoffice/agent-core'
