@@ -17,7 +17,7 @@
 | 上游 | `/Users/zyh/work/genoffice`（origin `git@github.com:genspark-ai/chaoffice.git`） |
 | 历史关系 | **无共同祖先**：本仓 `8d108c3` 为整树导入（2026-08-30），禁止一次性 merge（空树基准 → 两千个 add/add 冲突） |
 | 目标 | 全部拉齐到上游 HEAD `6d16796`（2026-09-07），本地全部功能改动保持不变 |
-| 状态 | **第四十八轮完成（2026-12-05，上游 8f303083..0917fd54 11 提交全吸收（11 件逐 pick），施工于 sync/48-upstream；sheets Excel 观感族 6 件+docs Zotero 引文大件+三修复；区间无新 tag，chaofficeUpstreamVersion 维持 0.14.96、六段 1.0.23.0.14.96 不动；并行 chaMind 会话继续同工作区活跃施工，本轮提交零 chamind 文件——详见 §R48 小节**；历史轮次见 §5 进度表与各轮小节 |
+| 状态 | **第四十九轮完成（2026-12-11，上游 0917fd54..53229eda（=tag v0.14.625）52 提交全吸收（50 件 1:1 逐 pick 含白板大件+2 快照节点对账吸收），施工于 sync/49-upstream；html 性能族+pdf 打印/文本块大波+docs Table Design 双大件+白板第九编辑器 #3104；终点含新 tag v0.14.559/v0.14.625，chaofficeUpstreamVersion 0.14.96→0.14.625、六段 1.0.25.0.14.625（本轮未打包 Z 不动）——详见 §R49 小节**；历史轮次见 §5 进度表与各轮小节 |
 
 ## 2. 基准定位（调研结论，已核实）
 
@@ -785,6 +785,68 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 | html file-video/voice.png | 本地面板未用（99e9c2897 恢复面内），上游 html AiPanel 用 | 收敛 attachment echo 到共享件时自然消费 |
 
 **R41 起点=0ac588ff**（v0.12.852-28-g0ac588ff）。
+
+
+## 第四十九轮（2026-12-08..12-11，上游 0917fd54..53229eda（=tag v0.14.625）52 提交全吸收（50 件 1:1 逐 pick 含白板大件+2 快照节点对账吸收），施工于 sync/49-upstream；终点含新 tag v0.14.559（=快照 12-08 处）与 v0.14.625（=快照 12-09 处），chaofficeUpstreamVersion 0.14.96→0.14.625，六段 1.0.25.0.14.625——自有版本本轮已至 1.0.25 已打包，本轮未发新包 Z 不动）
+
+> 上游 52 提交=**html 性能族 5 件**（#3128 parse-map/patching/preview O(E*N) 消除/#3131 inspector 抖动与 React 渲染循环/#3129 主进程 preview 服务+资产 GC+异步读/#3130 base64 折叠+SourceEditor 大文档模式/#3136 源码 Find/Replace ASCII 快路径+SearchQuery 精确等价）+ **pdf 三件套**（#3090 打印对话框 booklet/poster/多页/预览/Page Setup/手动双面+#3123 编辑文本保字面字重表格+#3124 文本块 box 化拾取/移动/宽度把手）+ **docs Table Design 双大件**（#2948 Word 内建表样式库按 Word 解析/#3061 Borders 组+Border Painter 布局）+ docs 排版修复族（#3111 表宽与页脚行/#3113 混排分栏断段与翻页/#3115 行内图片拖入文本+Option 拖拷贝/#3118 断字/页底/kerning 英文排版/#3117 缺字体提示只报实际绘制面/#3110 Track Changes 图替换接受+显示/#3088 Focus 完句提亮/#3052 注音默认读音自填/#3047 Windows Han 字面字体）+ **sheets 十一件**（#3080 滚动拇指按已用范围/#3082 右键菜单 macOS 音高+子菜单即换/#3073 View tab Excel 布局+Page Layout/Split/#3053 表格筛选条件往返/#3054 重建清死会话位/#3101 Queries&Connections web query 刷新/#3119 无值单元格读空/#3121 打印只记打印区内合并格/#3105 透视数字强制滤纯空白/#3137 fx 对话框范围拾取/#3149 选区 Ask AI 可关闭）+ **slides**（#3084 ribbon PowerPoint 序收缩折叠/#3050 右键 View Picture 开图片查看器/#3068 PDF 导出保持 JPEG/#3064 主题色阶存主题链接色；**快照携带动画 XML 写入编码两改**：unbuilt grpAttr 省 grpId+变体 presetSubtype 移入 variant def）+ **markdown 两件**（#3051 阅读器选页+PDF 按页打印/#3062 modifier 点击导航修复）+ **shell 六件**（#3085 平台 tab 键+Win Ctrl+W+Mac ⇧⌘H/#3086 ⌘=Mac 命令键/#3100 MCP HTTP 描述点名三编辑器/#3109 备用 Sheets 视图不抢焦点/#3126 关窗收渲染器/#3142 渲染器死亡报告可重开）+ **ui 一件**（#3083 全 ribbon 凸卡灰底 chrome）+ 其余（#3092 字体 face 缓存按内容键/#3093 hwp 全透明 BMP alpha mask/#3096 表格单元格段落属性修订持久化/#3097 域结果删除保留修订/#3116 removeDateAndTime 存盘+内联内容控件/#3148 MiniMax M4+reasoning levels）+ **白板大件 #3104**（apps/whiteboard 第九编辑器：@chaoffice/whiteboard，Genspark 共享聊天+gsk 登录态接本地 chaoffice auth 链，TabKind+23 语 newWhiteboard+.whiteboard 文件关联 application/x-chaoffice-whiteboard+根 package.json build/test/typecheck/dev 四链接入）。
+
+### 施工形态
+
+- 分支 sync/49-upstream 自 main=ecf96b569 切出。吸收形态=**快照前 33 件逐 pick（#3080→#3116）→ 快照 #3132（12-08）对账吸收（110 文件未暂存对账+3 shell 冲突）→ 快照后 13 件逐 pick（#3128→#3124）→ 快照 #3144（12-09）对账吸收 → 白板 #3104+3 件逐 pick（#3148/#3149/#3142）**。快照节点为对账性质（内容已被逐 pick 覆盖，收版本/杂项+兜漏网面）。
+- 本地适配件 7 个：版本 5d5f39313（chaofficeUpstreamVersion 0.14.625）/ai-provider minimax 测试 eed6da960/styles.css 熔坏修复 2dc06ab12/**动画编码适配 16436faa6**（读端 writtenHere 回写比对+写端 variant subtype 回上游派生+测试词汇 leftUp 重定基）/**slides 断线补全 5ca639415**（MorphStage 块/pathDraw 挂载/stroke 深迭代+死代码清理）/**pdf 把手接线 efebca54b**（resizeView/handle 侧把手/rv.rect）/**shell 白板路由 9aa459029**（routeDocumentPath whiteboard 分支+Home NEW_ITEMS 7 行恢复+builder 缺逗号）/**lint 收口 516f7fda0**（全仓 0 error+chamind 基线两处）。分支总面 1050 文件 +95,414/−14,392（slides 279/docs 121/sheets 113/pptx-engine 66/html 57/shell 56/pdf 55/e2e 54/whiteboard 23…）。
+- 品牌重放：逐 pick 33 件的新文件曾漏重放（kerning.ts/table-border-pens.tsx 等）→ **按分支全量重扫兜住**（main...HEAD 三点 diff 全文件口径）；白板 standalone-ai auth 对接本地 chaoffice 链（ensureChaofficeLogin/chaofficeApiKey/loadChaofficeAuth 族），provider id 'genspark'→'chaoffice'；`genoffice#NNNN` 判例延续（合法溯源不重放）。
+
+### 《冲突与裁决清单》（合并门禁规则 v2 三栏，供事后审计）
+
+| 上游意图 | 本地状态 | 裁决 |
+|---|---|---|
+| #3142 openPath 状态回执协议（'refused'/'missing'） | 本地 openPath 带 dock 形参+remote 物化保留 | hunk 融合：openDocumentPath 加 dock 透传形参（dock=false），回执协议嫁接进融合版（融合时补 opened 常量定义修复未定义引用） |
+| #3104 shell 三面（tab keys/菜单/TabKind） | 本地 TabKind 已有 'chamind'；菜单=buildHomeMenu | keep-both：TabKind=…chamind,whiteboard…（第九编辑器并存）；applyMenuFor 加 case whiteboard；untitled 链加 case；routeDocumentPath whiteboard 分支本轮 9aa459029 补全（快照吸收漏网） |
+| #3085/#3086 markdown modifier gate+isCommandKey | 本地 Alt+Shift+F 格式化链+IS_MAC_PLATFORM | import union 双保留；上游 modifier gate 嫁接进本地键处理；SOURCE_APPLY_DEBOUNCE_MS 随上游删除 |
+| #2948/#3061 docs Table Design 双大件 | 本地 TableDesignPane 改版过 | 取上游快照版+本地词条面保留（与 slides AnimationPane 同族处理） |
+| #3124 pdf 文本块 box 化 | 本地 pdf App 块渲染区 keep-HEAD 掉把手件 | efebca54b 接回：resizeView 派生+handle('l'/'r') 侧把手+rv.rect 覆盖 blockDrawRect+is-picked；删 4 个未用 seed-looks import |
+| #3084 slides AnimationPane 多选版 | 本地 WPS 效果词条版（EFFECT_KEY 15 入场+5 退出） | 取上游多选骨架+回植本地效果族与 onToggleRewind；App 接线 selAnims/selectAnimRows/key |
+| 动画 XML 编码两改（快照携带） | 本地读端 guard+写端 animVariantSubtype 覆盖按旧编码 | 16436faa6：读端 guard 补 writtenHere() 回写比对（不再单看 grpId）；写端 presetParXml/effectParXml 回上游派生（删本地覆盖）；测试 strips 词汇随上游 'upLeft'→'leftUp' |
+| strings.ts ×24 语冲突（newWhiteboard 等） | 本地 A区/B区组织（上游键 strings.ts+本地键 i18n-local-strings spread） | 脚本合并：保 A区头+import WHITEBOARD_NAME+各语节追加 theirs 新键 |
+| SettingsModal ×6 冲突（上游 login pane 等） | 本地 ModelDefaultsPage/CapabilitySettingsPage 改名+微信头像链 | 全保本地+嫁接上游意图；上游 login pane 共享区重复 email 行不采 |
+| Home NEW_ITEMS（快照 keep-HEAD） | 本地 7 行新建列 | 快照削到 1 行=静默回归 → 9aa459029 按 main 基线恢复 7 行（核过 #3104 原文件：上游 NEW_ITEMS 无白板行） |
+| html App/AiPanel（#3128..#3131 性能族） | 本地 renderPanel dock 架构（非上游单面） | App keep-HEAD+pane-source props union（onBeforeReplace/visible）；AiPanel 只移植 trimSnapshots 25MB 字节帽（memo wrap 不做——本地 dock 面非上游渲染热区，挂账）；instrument.ts/preview-document.ts 取上游整文件（TagRange `.end` 修正） |
+| electron-builder 文件关联 | 本地 chamind 关联+品牌化 cli 路径 | keep-both（chamind+whiteboard 双列+白板 mimeType application/x-chaoffice-whiteboard）；xmind 条目缺 `},` 修复（Parsing error 根因） |
+| i18n app shards ×21（base64Badge/base64Tooltip） | 本地 23 shard 与上游同构 | union 并入 |
+| #3148 模型选择进 chat catalog（openai/minimax models+defaultModel 数据行+以 defaultModel 种 fresh 默认） | 本地 R28 settings-v2 政策（d9316f0d8）：chat meta 只带展示元数据（providers.test.ts hygiene 守卫）、默认模型留空交 V2 目录/用户选择；media meta 的 imageModels 目录模式 main 已有（MiniMax image-01）不受影响 | 9dba9276a：撤 chat meta 两处数据行恢复 hygiene 绿；media.test 两断言恢复 main 本地口径（untouched pins no model——#3148 新增退役 id 治愈测试兼容保留）；minimax-text 三用例本地语义化（fresh 不种默认/只验 saved 序列化/流式改 saved model） |
+
+### adapted 清单
+
+- **standalone-ai.ts（白板）**：imports 改本地 auth 族（chaofficeApiKey/ensureChaofficeLogin/loadChaofficeAuth/reloadChaofficeAuth/setChaOfficeLoginOpener）；noteGskCallFailure→reloadChaofficeAuth；providers 键 'genspark'→'chaoffice'。
+- **slides-skill.ts**：Genspark→ChaAI Office cloud 四处工具描述。
+- **docx.ts（cli）**：本地 executeTool 多 getImageSource 形参 → 调用点双 undefined；id 前缀 genoffice→chaoffice。
+- **mcp tools.ts**：本地 ParamSpec 无 typed 属性 → 删 'docs-ops'。
+- **slides.ts（cli）**：本地无 slides shorthand → deckAuditDetail helper。
+- **ai-provider tests**：minimax-text providers 偏记录 `as never`+models 可选链（本地 V2 目录口径）。
+
+### 施工事故
+
+1. **styles.css 熔坏第 2 犯（R47 同款）**：快照 keep-HEAD 断面 `.giant-doc-editor .ProseMirror` 块缺 `}`（build:web 兜 21686 Unclosed block）→ 2dc06ab12 补闭合。再证 **build:web 是唯一 CSS 门**（typecheck/vitest 均不编译 CSS）。
+2. **动画 5 测试失败=编码错配非功能丢失**：全链测试 ROOT-TEST-EXIT=1 兜出。以 upstream 同测试通过为 oracle，probe 实证快照 subtype=2 vs 本地 def.sub=5 → 16436faa6 修复后 pptx-engine 2746 全绿。教训：**快照改编码层时，本地适配层必须随动重定基，不能按旧编码判读**。
+3. **逐 pick 新文件品牌重放漏扫**：单件 pick 时重放只扫了冲突面，33 个 pick 引入的新文件 @genoffice 残留 → 按分支全量重扫兜住。教训：**逐 pick 轮的重放验收必须以分支全量（三点 diff）为口径，不能以冲突文件清单为口径**。
+4. **Home NEW_ITEMS 7 行削 1 行**：快照 keep-HEAD 静默回归（main 7 行→1 行），grep 对账 main 兜住。教训：**keep-HEAD 裁决后的 UI 清单类回归，用 main 基线 grep 对账最便宜**。
+5. **后台 cargo cd 不生效**（后台 exit 不可信教训重演）：`cd x && cargo test` 后台跑出 0 tests → `cargo test --manifest-path <绝对路径>` 重跑 350+9 全绿。**后台长命令一律绝对路径+exit 标记**。
+6. **vitest probe `--root /` 全盘扫描挂起**（180s 超时）→ 改包内 tests/zz-probe.test.ts 姿势，跑完即删。
+7. **typecheck 断裂四处**（快照对账遗留）：kerning.ts 等未重放件+slides.ts shorthand+docx.ts executeTool 形参错位+mcp tools typed 属性 → 逐个兜住后全链 0。
+8. **ai-provider 8 测试失败首轮漏诊**：动画 5 失败修复复验时只重跑了 pptx-engine；ai-provider 的 8 失败（#3148 目录种子 vs 本地 V2 政策，见裁决清单末行）在下次全链 ROOT-TEST-EXIT=1 才兜出——且链式 && 门在 ai-provider 中止后，其后的 19 个工作区两轮都没跑到。教训：**链式测试门中止点的下游工作区等于从未验证，修复后必须整链重跑，不能只复验失败包**。
+
+### 门禁终态
+
+（R49 复验：lint **0 error** 6 warning（chamind 基线两处顺手收口进 516f7fda0）；**typecheck 全链 42 工作区 exit 0**；cargo 350+9 全绿；check:* 五门绿；build:web exit 0（CSS 唯一门）；根测试链复验数字回填于此。）
+
+### 并行会话与挂账
+
+- 本轮无并行会话（chaMind R48x 已收敛；standard-theme.ts lint 2 error=chamind 基线存量 R48x 引入未过门，本轮顺手收口）。
+- **继承挂账**：① sheets Ribbon formatPainterActive/onOpenWorkbook 上游面板面（R47）；② i18n CJK 泄漏 ~340 处 main 存量（R47）；③ tools 品牌债四件（R41）；④ html AiPanel memo wrap 不做（本轮裁决：本地 dock 面非上游渲染热区，25MB 字节帽已够）。
+- **白板 e2e**：随 #3104 落库的 spec 装机冒烟阶段以 Playwright 验证。
+
+**R49 起点=0917fd54，终点=53229eda**（=upstream/main 当前，本轮完成后）。分支链：50 件 1:1 逐 pick+白板（7ab893b0d→91a103f86）+2 快照对账（74429f136/1a157fcf2）+版本（5d5f39313）+适配 7 件（eed6da960→516f7fda0）→ merge main=（merge 提交回填）。下轮 R50 起点=53229eda。
 
 
 ## 第四十八轮（2026-12-05，上游 8f303083..0917fd54 11 提交全吸收（11 件逐 pick），施工于 sync/48-upstream；区间无新 tag（describe=v0.14.96-14-g0917fd54），chaofficeUpstreamVersion 维持 0.14.96，六段 1.0.23.0.14.96 不动，本轮未打包 Z 不动）
@@ -1616,6 +1678,7 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 | 标识符 `genoffice` CLI/slug | `chaoffice`（CLI bin/产物名）/`chaoffice`（MCP 服务器名、外部客户端 mcpServers 键、appId/executableName/deb/rpm 包名） | CLI bin 名保留 chaoffice 防破坏脚本 |
 | 豁免：`GENOFFICE_*` 环境变量 | 不改 | 既有约定 |
 | 豁免：`genspark.ai` URL 值与 host 匹配串 | 不改 | 改=断功能 |
+| ai provider id `'genspark'`（白板 standalone-ai 等） | `'chaoffice'`（providers 键+引用面） | R49 #3104 起：上游后续凡引用该 provider id 的改动须重放到 'chaoffice'（#3148 同族已重放） |
 | 豁免：`ChaOfficePoppins-*`/`ChaOfficeUIKanaJP-*`/`ChaOffice Grid Strut` 等字体族名、`@chaoffice/*` 包作用域、`window.chaOffice` 桥名、i18n 键名（`*ChaOffice*` 驼峰键） | 不改 | 内部标识符/二进制绑定，非用户可见 |
 
 ## 10. 裁定记录（施工中追加）
