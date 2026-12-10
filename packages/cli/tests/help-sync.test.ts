@@ -96,10 +96,6 @@ const README_FENCE_OPTION_OMISSIONS = new Set([
   'ref',
   'model',
   'block',
-  // adapted: 91a9ae18 `--stage` belongs to `chaoffice slides prompt`, a developer
-  // tool that prints the system/user text of a generation request; the README
-  // does not demo it and `chaoffice help slides` stays the complete reference
-  'stage',
 ])
 
 /**
