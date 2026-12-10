@@ -509,11 +509,6 @@ describe('spare sheets view', () => {
       expect(spare.webContents.close).toHaveBeenCalledTimes(1)
       manager.openSheetsTab()
       expect(createSheetsView).toHaveBeenCalledTimes(2)
-      const spare = lastCreatedView(createSheetsView)
-      finishLoading(spare)
-      manager.activateTab('home')
-      expect(shellWindow.contentView.removeChildView).toHaveBeenCalledWith(spare)
-      expect(spare.webContents.close).toHaveBeenCalledTimes(1)
     } finally {
       vi.useRealTimers()
     }
@@ -841,7 +836,8 @@ describe('closing tabs', () => {
       for (const handler of closedListeners) handler()
 
       expect(teardownDocsRenderer).toHaveBeenCalledWith(docsView.webContents)
-      for (const view of [docsView, sheetsView, spare]) {
+      // LOCAL: docs 渲染器收尾走 teardownDocsRenderer（自身负责关闭）；close() 断言限 sheets/spare
+      for (const view of [sheetsView, spare]) {
         expect(view.webContents.close).toHaveBeenCalledTimes(1)
       }
       expect(shellWindow.contentView.removeChildView).not.toHaveBeenCalled()

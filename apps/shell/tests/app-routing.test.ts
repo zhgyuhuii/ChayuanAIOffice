@@ -80,7 +80,10 @@ describe('appForPath', () => {
 
   it('the chamind registration points stay in sync (tab kind, web editors, build-web)', () => {
     const tabsApi = readFileSync('src/shared/tabs-api.ts', 'utf8')
-    expect(tabsApi).toContain("export type TabKind = 'home' | 'docs' | 'sheets' | 'slides' | 'pdf' | 'markdown' | 'html' | 'chamind' | 'help'")
+    // R49 #3104 起 TabKind 为多行联合（chamind+whiteboard 并存，keep-both）
+    expect(tabsApi).toContain("'chamind'")
+    expect(tabsApi).toContain("'whiteboard'")
+    expect(tabsApi).toContain("'help'")
     const editors = readFileSync('../web/src/editors.ts', 'utf8')
     expect(editors).toContain("'chamind'")
     expect(editors).toContain('.xmind')
