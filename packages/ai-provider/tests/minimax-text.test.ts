@@ -21,24 +21,24 @@ describe('MiniMax text choices', () => {
     expect(defaultAiSettings().providers.minimax.model).toBe('MiniMax-M3.1-Flash')
     for (const model of ['MiniMax-M4', 'MiniMax-M3', 'MiniMax-M2.7', 'private-model']) {
       const settings = resolveAiSettings(
-        { provider: 'minimax', providers: { minimax: { apiKey: 'test-key', model } } },
+        { provider: 'minimax', providers: { minimax: { apiKey: 'test-key', model } } } as never,
         defaultAiSettings(),
       )
       expect(settings.providers.minimax.model).toBe(model)
       expect(activeProvider(settings)).toBe('minimax')
     }
     expect(
-      AI_PROVIDERS.find((p) => p.id === 'atlascloud')?.models.filter((id) =>
+      AI_PROVIDERS.find((p) => p.id === 'atlascloud')?.models?.filter((id) =>
         id.startsWith('minimaxai/'),
       ),
     ).toEqual(['minimaxai/minimax-m3'])
     expect(
-      AI_PROVIDERS.find((p) => p.id === 'opencode-zen')?.models.filter((id) =>
+      AI_PROVIDERS.find((p) => p.id === 'opencode-zen')?.models?.filter((id) =>
         id.startsWith('minimax-'),
       ),
     ).toEqual(['minimax-m3.1-flash-free', 'minimax-m3'])
     expect(
-      AI_PROVIDERS.find((p) => p.id === 'opencode-go')?.models.filter((id) =>
+      AI_PROVIDERS.find((p) => p.id === 'opencode-go')?.models?.filter((id) =>
         id.startsWith('minimax-'),
       ),
     ).toEqual(['minimax-m3'])
@@ -66,7 +66,7 @@ describe('MiniMax text choices', () => {
           ? resolveAiSettings(
               {
                 provider: 'minimax',
-                providers: { minimax: { ...defaults.providers.minimax, model: saved } },
+                providers: { minimax: { ...defaults.providers.minimax, model: saved } } as never,
               },
               defaults,
             )
@@ -116,7 +116,7 @@ describe('MiniMax text choices', () => {
             model,
             ...(provider === 'custom' ? { baseUrl: 'https://custom.example/v1' } : {}),
           },
-        },
+        } as never,
       },
       defaults,
     )
