@@ -839,7 +839,7 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 
 ### 门禁终态
 
-（R49 复验：lint **0 error** 6 warning（chamind 基线两处顺手收口进 516f7fda0）；**typecheck 全链 42 工作区 exit 0**；cargo 350+9 全绿；check:* 五门绿；build:web exit 0（CSS 唯一门）；根测试链复验数字回填于此。）
+（R49 复验终态：lint **0 error** 6 warning（chamind 基线两处顺手收口进 516f7fda0）；**typecheck 全链 exit 0**；cargo 350+9 全绿；check:* 五门绿；build:web exit 0（CSS 唯一门）；**根测试链 42 工作区 ROOT-TEST-EXIT=0，35,516 passed / 0 failed / 50 skipped**（R48 基线 33,816+50；本轮上游净增用例+白板+重建面）。八门全绿。）
 
 ### 并行会话与挂账
 
