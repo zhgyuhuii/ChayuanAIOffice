@@ -34,7 +34,12 @@ import { MessageActions } from '@chaoffice/ui'
 import type { DockChrome } from '@chaoffice/ui'
 import { AssistantTab, IconAiKeyPoints, IconAiSummarize } from './AssistantTab'
 import { AssistantLibraryBrowser } from '@chaoffice/ui/assistant-library'
-import { defaultSettingsV2, pickImageModel } from '@chaoffice/ai-provider/browser'
+import {
+  defaultSettingsV2,
+  pickImageModel,
+  resolveModelCapabilities,
+  type AiProtocol,
+} from '@chaoffice/ai-provider/browser'
 import { pdfModelBridge } from './model-bridge'
 import { aiLangDirective, t as tGlobal, useI18n } from '../i18n/locale'
 import { Markdown } from '@chaoffice/ui'
@@ -409,6 +414,14 @@ function AiConversationBody({
   const langRef = useRef(lang)
   langRef.current = lang
   const apiRef = useRef(api)
+  /** "Selection only" (#3161): off by default; a send with a selection then carries only that selection */
+  const [selectionOnly, setSelectionOnly] = useState(false)
+  const selectionOnlyRef = useRef(selectionOnly)
+  selectionOnlyRef.current = selectionOnly
+  /** the run about to start is limited to the selection; read by the skill as its context is built */
+  const scopedRunRef = useRef(false)
+  /** the run about to start carries the region's picture */
+  const pictureSentRef = useRef(false)
   apiRef.current = api
   const onRunDoneRef = useRef(onRunDone)
   onRunDoneRef.current = onRunDone
@@ -466,6 +479,9 @@ function AiConversationBody({
       readOnly: () => apiRef.current.readOnly(),
       ocrText: (idx) => apiRef.current.ocrText(idx),
       selection: () => apiRef.current.selection(),
+      selectionOnly: () => scopedRunRef.current,
+      regionPictureSent: () => pictureSentRef.current,
+      regionImage: () => apiRef.current.regionImage?.() ?? null,
       pendingSummary: () => apiRef.current.pendingSummary(),
       outline: () => apiRef.current.outline(),
       searchIndex: () => apiRef.current.searchIndex(),
@@ -690,7 +706,41 @@ function AiConversationBody({
         const kbInstruction = await kb.augment(await withSkillBodies(instruction, sentSkills))
         if (kb.lastCitations.current.length > 0)
           patchLast({ kbCitations: kb.lastCitations.current })
-        await loop.run(kbInstruction)
+        // decided in the same tick the skill builds its context, from the same scope
+        const sel = apiRef.current.selection()
+        const scoped = !!sel && (sel.text.trim().length > 0 || !!sel.region)
+        scopedRunRef.current = selectionOnlyRef.current && scoped
+        // a region with no text goes as a picture, when the model can see one
+        // (LOCAL V2: 视觉判定走 resolveModelCapabilities 能力矩阵,替代上游
+        //  endpointSupportsVision 的旧 {provider,providers} 形参)
+        const cm = settingsRef.current?.currentModel
+        const cmProfile = cm
+          ? settingsRef.current?.profiles.find((p) => p.id === cm.profileId)
+          : undefined
+        const protocolMap: Record<string, AiProtocol> = {
+          'anthropic-messages': 'anthropic',
+          'openai-completions': 'openai-compatible',
+          'openai-responses': 'openai-responses',
+          'gemini-native': 'gemini',
+        }
+        const caps =
+          cm && cmProfile
+            ? resolveModelCapabilities({
+                vendorId: cmProfile.vendorId ?? cmProfile.id,
+                protocol: protocolMap[cmProfile.protocol] ?? 'openai-compatible',
+                modelId: cm.modelId,
+              })
+            : null
+        const picture = sel?.region ? (apiRef.current.regionImage?.() ?? null) : null
+        const send = picture !== null && (caps?.vision === true)
+        pictureSentRef.current = send
+        // LOCAL: media 占第三参，options 走第四参
+        await loop.run(
+          kbInstruction,
+          send ? [{ base64: picture, mime: 'image/png' }] : undefined,
+          undefined,
+          scopedRunRef.current ? { isolated: true } : undefined,
+        )
       } catch (err) {
         patchLast({
           streaming: false,
@@ -799,18 +849,28 @@ function AiConversationBody({
 
   // scope chip data, read per render (App re-renders on every selection change)
   const scopeSel = api.selection()
-  const hasScopeSelection = !!scopeSel && scopeSel.text.trim().length > 0
+  const hasScopeSelection = !!scopeSel && (scopeSel.text.trim().length > 0 || !!scopeSel.region)
+
+  /** the chip's words: a text selection's page and size, or the region's page */
+  const scopeLabel = (sel: NonNullable<ReturnType<PdfAppDeps['selection']>>): string => {
+    const page = sel.lastPage > sel.page ? `${sel.page}-${sel.lastPage}` : sel.page
+    if (sel.region)
+      return t('aiRegionChip', { page }) + (sel.region.picture ? t('aiRegionPicture') : '')
+    return t('aiScopeSelection', { page, words: countWords(sel.text) })
+  }
 
   const selectionScopeQuote = (): AiScopeQuoteData | undefined => {
     const sel = api.selection()
     const text = sel?.text.replace(/\s+/g, ' ').trim() ?? ''
-    if (!sel || !text) return undefined
+    if (!sel || (!text && !sel.region)) return undefined
     return {
-      label: t('aiScopeSelection', {
-        page: sel.lastPage > sel.page ? `${sel.page}-${sel.lastPage}` : sel.page,
-        words: countWords(text),
-      }),
-      text: text.length > SCOPE_TEXT_MAX ? `${text.slice(0, SCOPE_TEXT_MAX)}…` : text,
+      label:
+        selectionOnlyRef.current && !sel.region
+          ? t('aiScopeOnlyQuote', { words: countWords(text) })
+          : scopeLabel(sel),
+      ...(text
+        ? { text: text.length > SCOPE_TEXT_MAX ? `${text.slice(0, SCOPE_TEXT_MAX)}…` : text }
+        : {}),
     }
   }
 
@@ -1011,13 +1071,7 @@ function AiConversationBody({
                         aria-expanded={scopePreviewOpen}
                         data-tip={t('aiScopeSelectionTip')}
                       >
-                        {t('aiScopeSelection', {
-                          page:
-                            scopeSel!.lastPage > scopeSel!.page
-                              ? `${scopeSel!.page}-${scopeSel!.lastPage}`
-                              : scopeSel!.page,
-                          words: countWords(scopeSel!.text),
-                        })}
+                        {scopeLabel(scopeSel!)}
                       </button>
                       <button
                         className="ai-scope-clear"
@@ -1039,7 +1093,17 @@ function AiConversationBody({
                         </svg>
                       </button>
                     </span>
-                    {scopePreviewOpen && (
+                    <button
+                      type="button"
+                      className={`ai-scope-only-btn${selectionOnly ? ' on' : ''}`}
+                      onClick={() => setSelectionOnly((v) => !v)}
+                      aria-pressed={selectionOnly}
+                      data-tip={t(selectionOnly ? 'aiScopeOnlyOnTitle' : 'aiScopeOnlyOffTitle')}
+                    >
+                      <span className="ai-scope-only-dot" aria-hidden />
+                      <span>{t('aiScopeOnly')}</span>
+                    </button>
+                    {scopePreviewOpen && scopeSel!.text.trim() && (
                       <div className="ai-scope-preview">
                         {scopeSel!.text.length > 400
                           ? `${scopeSel!.text.slice(0, 400)}…`
