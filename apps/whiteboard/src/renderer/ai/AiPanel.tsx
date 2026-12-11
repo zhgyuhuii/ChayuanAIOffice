@@ -142,7 +142,7 @@ export function AiPanel({
       await api.gskLogin()
     } catch {
       setWaitingForLogin(false)
-      setError(t('Could not open Genspark sign-in.', '无法打开 Genspark 登录。'))
+      setError(t('Could not open sign-in.', '无法打开登录窗口。'))
     }
   }
 
@@ -164,8 +164,8 @@ export function AiPanel({
     const fail = (message: string, needsLogin = false) =>
       setFailed({ ...request, error: message, needsLogin })
     const signInMessage = t(
-      'You are signed out of Genspark. Sign in below, then retry.',
-      '未登录 Genspark。请点击下方「登录 Genspark」，完成登录后重试。',
+      'You are signed out. Sign in below, then retry.',
+      '未登录。请点击下方「登录」，完成登录后重试。',
     )
     try {
       const settings = await api.getSettings()
@@ -180,10 +180,10 @@ export function AiPanel({
         start: api.stream,
         cancel: (requestId) => void api.cancel(requestId).catch(() => {}),
         getSettings: () => settings,
-        unknownErrorText: () =>
-          t('Genspark could not complete the request.', 'Genspark 未能完成请求。'),
-        timeoutErrorText: () => t('Genspark did not respond in time.', 'Genspark 响应超时。'),
-        creditsErrorText: () => t('Your Genspark credits are exhausted.', 'Genspark 积分已用完。'),
+        unknownErrorText: () => t('AI could not complete the request.', 'AI 未能完成请求。'),
+        timeoutErrorText: () => t('AI did not respond in time.', 'AI 响应超时。'),
+        creditsErrorText: () =>
+          t('Out of credits — top up at genspark.ai', '积分不足，请前往 genspark.ai 充值'),
       })
       const result = await streamText({
         transport,
@@ -203,8 +203,8 @@ export function AiPanel({
           fail(
             result.error ??
               t(
-                'Genspark returned an incomplete reply. Try a smaller request.',
-                'Genspark 返回不完整，请试试范围更小的请求。',
+                'The reply was incomplete. Try a smaller request.',
+                '返回不完整，请试试范围更小的请求。',
               ),
           )
         return
@@ -213,7 +213,7 @@ export function AiPanel({
       setHistory((last) => [...last, { prompt, reply }])
     } catch {
       if (!controller.signal.aborted)
-        fail(t('Could not read the Genspark reply. Try again.', '无法读取 Genspark 回复，请重试。'))
+        fail(t('Could not read the reply. Try again.', '无法读取回复，请重试。'))
     } finally {
       if (run.current === controller) {
         run.current = null
@@ -245,8 +245,8 @@ export function AiPanel({
       className="whiteboard-ai"
       data-side={side}
       hidden={!open}
-      title="Genspark"
-      aria-label="Genspark AI"
+      title={t('AI Assistant', 'AI 助手')}
+      aria-label={t('AI Assistant', 'AI 助手')}
       actions={
         <>
           <AiPanelSideButton lang={lang} onMove={api.setPanelSide} />
@@ -285,8 +285,8 @@ export function AiPanel({
                 )}
                 <br />
                 {t(
-                  'Genspark can help you brainstorm and organize.',
-                  'Genspark 可以帮你发散想法和整理白板。',
+                  'AI can help you brainstorm and organize.',
+                  'AI 可以帮你发散想法和整理白板。',
                 )}
               </>
             }
@@ -381,7 +381,7 @@ export function AiPanel({
                 <GensparkLoginButton disabled={waitingForLogin} onClick={() => void login()}>
                   {waitingForLogin
                     ? t('Waiting for sign-in…', '等待登录…')
-                    : t('Sign in to Genspark', '登录 Genspark')}
+                    : t('Sign in', '登录')}
                 </GensparkLoginButton>
               )}
               <div className="ai-msg-toolbar">
@@ -413,7 +413,7 @@ export function AiPanel({
             'Describe what to create or ask a question',
             '描述白板创作要求，或直接提问',
           )}
-          ariaLabel={t('Ask Genspark', '问问 Genspark')}
+          ariaLabel={t('Ask AI', '问问 AI')}
           hintIdle={t('Enter to send', '回车发送')}
           hintBusy={t('Generating', '生成中')}
           sendLabel={t('Send', '发送')}

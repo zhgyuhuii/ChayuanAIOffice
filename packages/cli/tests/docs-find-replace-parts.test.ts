@@ -311,7 +311,7 @@ it('refuses what it cannot do instead of skipping it', async () => {
     'after',
   )
   expect(after.result.code).toBe(1)
-  expect(after.result.json().message).toContain('separate `genoffice docs apply` runs')
+  expect(after.result.json().message).toContain('separate `chaoffice docs apply` runs')
   const beforeOp = await apply(
     dir,
     input,
@@ -319,7 +319,7 @@ it('refuses what it cannot do instead of skipping it', async () => {
     'before',
   )
   expect(beforeOp.result.code).toBe(1)
-  expect(beforeOp.result.json().message).toContain('separate `genoffice docs apply` runs')
+  expect(beforeOp.result.json().message).toContain('separate `chaoffice docs apply` runs')
 })
 
 it('a header whose relationship target is written ./header1.xml is reached', async () => {

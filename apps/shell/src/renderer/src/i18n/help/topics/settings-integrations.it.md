@@ -47,10 +47,10 @@ Le impostazioni possono registrare ChaOffice come gestore dei file .docx / .xlsx
 - Aiuto ▸ Note sul software di terze parti: l'elenco completo delle licenze open source incluso nell'app.
 - Aiuto ▸ Controlla aggiornamenti…: avvia un controllo manuale; se c'è una versione più recente ti propone di installarla.
 
-## Accesso a Genspark
+## Accesso a ChaAI Office
 
 - Il punto d'ingresso per l'accesso (nelle impostazioni o nell'elenco dei progetti cloud) usa un flusso con **codice dispositivo**: ChaOffice mostra un codice e apre la pagina di accesso nel browser; una volta completato, l'operazione prosegue automaticamente.
-- L'accesso serve soltanto per: l'elenco dei progetti cloud e i modelli ospitati da Genspark. Senza di esso ogni funzione locale e i modelli personalizzati continuano a funzionare.
+- L'accesso serve soltanto per: l'elenco dei progetti cloud e i modelli ospitati da ChaAI Office. Senza di esso ogni funzione locale e i modelli personalizzati continuano a funzionare.
 - La disconnessione si fa con un clic nelle impostazioni.
 
 ## Integrazione MCP (per utenti avanzati / client IA)

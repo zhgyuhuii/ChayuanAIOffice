@@ -1,6 +1,6 @@
 # Giriş ekranı: dosyalarınızın yaşadığı yer
 
-Giriş, GenOffice'in başlangıç sayfasıdır: solda bir gezinti kenar çubuğu, sağda dosya listeleri ve hızlı oluşturma kartları.
+Giriş, ChaOffice'in başlangıç sayfasıdır: solda bir gezinti kenar çubuğu, sağda dosya listeleri ve hızlı oluşturma kartları.
 
 ![Giriş ekranı](img/home-screen.png)
 
@@ -36,7 +36,7 @@ Bir seçim oluşturmak için bir satırdaki onay kutusunu işaretleyin veya ⌘/
 Üstteki arama kutusu aynı anda iki şeyi eşleştirir:
 
 - **Dosya adları**: ada göre hızlı süzme.
-- **Dosya içerikleri**: GenOffice dosyalarınızı arka planda dizinler (docx/xlsx/pptx/pdf/md/html içindeki metin), böylece gövde metni aramak da dosya bulur. Kapsam ve anahtarlar arama ayarlarındadır.
+- **Dosya içerikleri**: ChaOffice dosyalarınızı arka planda dizinler (docx/xlsx/pptx/pdf/md/html içindeki metin), böylece gövde metni aramak da dosya bulur. Kapsam ve anahtarlar arama ayarlarındadır.
 
 ## Hızlı başlangıç kartları
 
@@ -66,6 +66,6 @@ Her kartın yaptığı:
 
 ## Bulut projeleri (ChaAI Office Projeleri)
 
-- İlk kullanım ChaAI Office hesabınızda oturum açmayı gerektirir (cihaz kodu akışı: GenOffice bir kod gösterir, oturum açmayı tarayıcıda tamamlarsınız).
+- İlk kullanım ChaAI Office hesabınızda oturum açmayı gerektirir (cihaz kodu akışı: ChaOffice bir kod gösterir, oturum açmayı tarayıcıda tamamlarsınız).
 - Proje listesi web ile eşitlenir; Tarayıcıda aç, devam etmek için oraya atlar.
 - Oturum açmamak yerel özelliklerin hiçbirini etkilemez.

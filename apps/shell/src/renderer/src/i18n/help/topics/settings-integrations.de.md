@@ -47,10 +47,10 @@ Die Einstellungen können ChaOffice als Programm für .docx / .xlsx / .pptx / .p
 - Hilfe ▸ Hinweise zu Drittanbietersoftware: das vollständige Verzeichnis der mitgelieferten Open-Source-Lizenzen.
 - Hilfe ▸ Nach Updates suchen: löst eine manuelle Prüfung aus; bei einer neueren Version werden Sie zur Installation aufgefordert.
 
-## Bei Genspark anmelden
+## Bei ChaAI Office anmelden
 
 - Der Anmeldeeinstieg (Einstellungen oder Liste der Cloud-Projekte) nutzt ein **Gerätecode**-Verfahren: ChaOffice zeigt einen Code und öffnet die Anmeldung im Browser; danach geht es automatisch weiter.
-- Die Anmeldung wird nur genutzt für: die Liste der Cloud-Projekte und die gehosteten Modelle von Genspark. Ohne sie funktionieren alle lokalen Funktionen und benutzerdefinierten Modelle weiter.
+- Die Anmeldung wird nur genutzt für: die Liste der Cloud-Projekte und die gehosteten Modelle von ChaAI Office. Ohne sie funktionieren alle lokalen Funktionen und benutzerdefinierten Modelle weiter.
 - Das Abmelden ist in den Einstellungen ein Klick.
 
 ## MCP-Integration (für erfahrene Anwender / KI-Clients)

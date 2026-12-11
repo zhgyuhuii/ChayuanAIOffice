@@ -237,7 +237,7 @@ function validateTarget(target: unknown, where: string): string | null {
     }
   }
   if (tg.scope !== undefined && tg.scope !== 'selection' && tg.scope !== 'document') {
-    return `${where}: scope ${JSON.stringify(tg.scope)} is not available in this editor, which edits body blocks ("selection" or "document"); headers, footers and comments are reached by findReplace in \`genoffice docs apply\` on a saved file`
+    return `${where}: scope ${JSON.stringify(tg.scope)} is not available in this editor, which edits body blocks ("selection" or "document"); headers, footers and comments are reached by findReplace in \`chaoffice docs apply\` on a saved file`
   }
   const hasCondition =
     tg.nodeType !== undefined ||

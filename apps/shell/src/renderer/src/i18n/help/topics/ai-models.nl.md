@@ -6,7 +6,7 @@ Modellen en sleutels stel je in Instellingen in (de accountregel linksonder op S
 
 ![Het venster Instellingen](img/settings-general.png)
 
-- **Genspark gehost**: meld je aan (flow met apparaatcode) en je kunt ermee aan de slag — nul configuratie.
+- **ChaAI Office gehost**: meld je aan (flow met apparaatcode) en je kunt ermee aan de slag — nul configuratie.
 - **Eigen eindpunten (BYOK)**: Instellingen ▸ AI-model vraagt een basis-URL en een API-sleutel per protocol — OpenAI-compatibel, Anthropic, Gemini, DeepSeek, DashScope (qwen) en meer. Sleutels worden opgeslagen in het instellingenbestand van de app op deze machine en alleen in aanvraagheaders verzonden. Atlas Cloud behoort tot de ingebouwde protocollen.
 - Per functie kun je een ander model kiezen: chat/genereren, afbeeldingen genereren, afbeeldingsanalyse.
 - **MiniMax H3-Image** en **MiniMax H3-Image Highspeed** zijn beschikbaar voor het genereren van afbeeldingen naast image-01 (tot 16 referentieafbeeldingen per bewerking).

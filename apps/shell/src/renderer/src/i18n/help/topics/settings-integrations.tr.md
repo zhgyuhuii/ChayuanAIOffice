@@ -47,11 +47,11 @@ Ayarlar, ChaOffice'i .docx / .xlsx / .pptx / .pdf ve benzerleri için işleyici 
 - Yardım ▸ Üçüncü taraf bildirimleri: uygulamayla gönderilen tam açık kaynak lisans envanteri.
 - Yardım ▸ Güncellemeleri denetle: elle denetimi tetikler; daha yeni bir sürüm yükleme ister.
 
-## Genspark oturum açma
+## ChaAI Office oturum açma
 
 - Oturum açma girişi (ayarlar veya bulut proje listesi) bir **cihaz kodu** akışı kullanır: ChaOffice bir kod gösterir ve tarayıcıda oturum açma sayfasını açar; tamamlandığında otomatik olarak devam eder.
 - Oturum açma yalnızca şunlar için kullanılır: bulut proje listesi ve ChaAI Office'ın barındırılan modelleri. Onsuz her yerel özellik ve özel modeller çalışmaya devam eder.
-- Oturumu kapatma önce onay ister, ardından Genspark hesabına bağlı tüm AI özelliklerinden (bulut projeleri ve barındırılan modeller) çıkış yapar; yerel özellikler çalışmaya devam eder.
+- Oturumu kapatma önce onay ister, ardından ChaAI Office hesabına bağlı tüm AI özelliklerinden (bulut projeleri ve barındırılan modeller) çıkış yapar; yerel özellikler çalışmaya devam eder.
 
 ## MCP tümleştirmesi (ileri düzey kullanıcılar / AI istemcileri için)
 

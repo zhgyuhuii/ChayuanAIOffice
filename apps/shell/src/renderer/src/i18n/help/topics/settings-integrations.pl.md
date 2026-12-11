@@ -47,10 +47,10 @@ Ustawienia mogą zarejestrować ChaOffice jako obsługę plików .docx / .xlsx /
 - Pomoc ▸ Informacje o oprogramowaniu innych firm: pełny wykaz licencji open source dołączony do aplikacji.
 - Pomoc ▸ Sprawdź aktualizacje…: uruchamia ręczne sprawdzenie; nowsza wersja wyświetla monit o instalacji.
 
-## Logowanie do Genspark
+## Logowanie do ChaAI Office
 
 - Punkt logowania (w ustawieniach lub na liście projektów w chmurze) korzysta z przepływu z **kodem urządzenia**: ChaOffice pokazuje kod i otwiera stronę logowania w przeglądarce; po zakończeniu proces przebiega dalej automatycznie.
-- Logowanie służy wyłącznie do: listy projektów w chmurze i modeli hostowanych przez Genspark. Bez niego wszystkie funkcje lokalne i modele niestandardowe działają dalej.
+- Logowanie służy wyłącznie do: listy projektów w chmurze i modeli hostowanych przez ChaAI Office. Bez niego wszystkie funkcje lokalne i modele niestandardowe działają dalej.
 - Wylogowanie to jedno kliknięcie w ustawieniach.
 
 ## Integracja MCP (dla zaawansowanych użytkowników i klientów AI)

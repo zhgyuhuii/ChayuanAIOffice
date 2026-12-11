@@ -47,10 +47,10 @@ As Configurações podem registrar o ChaOffice como o aplicativo que abre arquiv
 - Ajuda ▸ Avisos de software de terceiros: o inventário completo das licenças de código aberto que acompanha o aplicativo.
 - Ajuda ▸ Procurar atualizações…: inicia uma verificação manual; e se houver uma versão mais recente, o ChaOffice propõe a instalação.
 
-## Entrar na Genspark
+## Entrar na ChaAI Office
 
 - O acesso (nas Configurações ou na lista de projetos na nuvem) usa um fluxo de **código de dispositivo**: o ChaOffice mostra um código e abre o início de sessão no navegador; e a partir daí o processo prossegue sozinho.
-- O início de sessão serve apenas para: a lista de projetos na nuvem e os modelos hospedados da Genspark. Sem ele, todas as funcionalidades locais e os modelos personalizados continuam a funcionar.
+- O início de sessão serve apenas para: a lista de projetos na nuvem e os modelos hospedados da ChaAI Office. Sem ele, todas as funcionalidades locais e os modelos personalizados continuam a funcionar.
 - Terminar sessão é um clique nas Configurações.
 
 ## Integração MCP (para usuários avançados / clientes de IA)

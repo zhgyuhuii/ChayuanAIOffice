@@ -94,6 +94,16 @@ describe('appForPath', () => {
     expect(home).toContain('.xmind')
   })
 
+  it('the whiteboard Home new-row stays wired (R50 后补入口: API 链在,缺的只是这一行)', () => {
+    const home = readFileSync('../shell/src/renderer/src/Home.tsx', 'utf8')
+    expect(home).toContain('newWhiteboard')
+    expect(home).toContain("ext: 'whiteboard'")
+    // 瓦片单一事实源必须接 .whiteboard（TabBar/FileBadge/Home 同源），
+    // 否则 tab 条与文件列表回落灰底兜底瓦片（R50 图标不一致修复）
+    const badge = readFileSync('../../packages/ui/src/file-tiles/badge.tsx', 'utf8')
+    expect(badge).toContain('whiteboard: iconWhiteboard')
+  })
+
   it('is case-insensitive, because the filesystem is', () => {
     expect(appForPath('/x/NOTES.MD')).toBe('markdown')
     expect(appForPath('/x/DATA.JSON')).toBe('markdown')

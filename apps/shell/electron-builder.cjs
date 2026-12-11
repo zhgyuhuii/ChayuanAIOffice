@@ -712,6 +712,7 @@ const FILE_ASSOCIATIONS = [
     ext: 'whiteboard',
     name: 'AI WHITEBOARD Document',
     role: 'Editor',
+    icon: 'whiteboard',
     mimeType: 'application/x-chaoffice-whiteboard',
   },
 ]

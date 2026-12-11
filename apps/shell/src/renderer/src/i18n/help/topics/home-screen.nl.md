@@ -9,7 +9,7 @@ Start is de beginpagina van ChaAI Office: een navigatiebalk links, bestandslijst
 - **Recent**: bestanden die je onlangs hebt geopend. Elke rij draagt zijn moment — vandaag, gisteren of de datum.
 - **Favorieten**: bestanden die je hebt gemarkeerd. Beweeg over een bestandsrij en klik op de ster om het toe te voegen of te verwijderen. **Naar groep verplaatsen** in het ⋯-menu sorteert bestanden met ster in genoemde groepen; de Sterren-weergave filtert erop.
 - **Ask AI**: het kennisbank-paneel — stel vragen en krijg antwoorden met citaten uit uw bestanden met ster (zie beneden).
-- **Genspark Projects**: na het aanmelden bij je Genspark-account zie je de projecten die je op het web met Genspark AI hebt gemaakt; klik er een aan om in de browser verder te bewerken. Zoeken, sorteren op tijd, vernieuwen en meer laden worden ondersteund.
+- **ChaAI Office Projects**: na het aanmelden bij je ChaAI Office-account zie je de projecten die je op het web met ChaAI Office AI hebt gemaakt; klik er een aan om in de browser verder te bewerken. Zoeken, sorteren op tijd, vernieuwen en meer laden worden ondersteund.
 - **Mappen**: de mappen die je met **Map toevoegen…** aan de zijbalk toevoegt, of er vanuit je bestandsverkenner naartoe sleep. Elke map wordt een hoofdmap die je kunt openen, er submappen in kunt aanmaken, hernoemen en verwijderen; een map die offline gaat wordt als niet beschikbaar getoond en kan van de lijst worden gehaald. **Nieuwe map** maakt er nog een.
 
 Er is hier geen Prullenbak-item. Verwijderde bestanden belanden in de prullenbak van het systeem, en ze herstellen is zaak van het besturingssysteem.
@@ -60,12 +60,12 @@ Wat elke kaart doet:
 
 - Zet eerst een ster bij bestanden (elk type dat de app leest); de kop van het paneel telt het corpus, en een lege kennisbank vraagt u eerst een ster te zetten.
 - Antwoorden citeren de bronbestanden; klik op een citaat om het bestand in zijn editor te openen.
-- Vereist aanmelding bij Genspark. Het gesprek leeft alleen in het geheugen — de app sluiten beëindigt het.
+- Vereist aanmelding bij ChaAI Office. Het gesprek leeft alleen in het geheugen — de app sluiten beëindigt het.
 - Zoeken draait op de lokale bestandsindex, zoals bij Start; verdwenen bestanden vallen geruisloos uit het corpus.
 - Groepen organiseren alleen de Sterren-lijst — de kennisbank beslaat altijd alle bestanden met ster.
 
-## Cloudprojecten (Genspark Projects)
+## Cloudprojecten (ChaAI Office Projects)
 
-- Voor het eerste gebruik moet je je aanmelden bij je Genspark-account (flow met apparaatcode: ChaAI Office toont een code en jij rondt het aanmelden in de browser af).
+- Voor het eerste gebruik moet je je aanmelden bij je ChaAI Office-account (flow met apparaatcode: ChaAI Office toont een code en jij rondt het aanmelden in de browser af).
 - De projectlijst synchroniseert met het web; Openen in browser springt daarheen om verder te gaan.
 - Niet aanmelden heeft geen invloed op een enkele lokale functie.

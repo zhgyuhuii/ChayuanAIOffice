@@ -1941,6 +1941,11 @@ export function Home() {
     void window.chaOffice.newChamind(newFileOpts())
   }
 
+  // LOCAL(R50 后补): Home 新建白板行（上游 #3104 编辑器早已接线，仅缺此入口）
+  const handleNewWhiteboard = () => {
+    void window.chaOffice.newWhiteboard(newFileOpts())
+  }
+
   const handleNewPdf = () => {
     void window.chaOffice.newPdf(newFileOpts())
   }
@@ -1951,6 +1956,8 @@ export function Home() {
     { ext: 'pptx', title: t('newSlide'), sub: '.pptx', action: handleNewSlide },
     { ext: 'md', title: t('newMarkdown'), sub: '.md', action: handleNewMarkdown },
     { ext: 'html', title: t('newHtml'), sub: '.html', action: handleNewHtml },
+    // LOCAL(R50 后补): 白板行（.whiteboard，序随原生菜单 html 之后）
+    { ext: 'whiteboard', title: t('newWhiteboard'), sub: '.whiteboard', action: handleNewWhiteboard },
     // LOCAL(2026-12-03, main@3ac661d35): 导图行（chaMind，.xmind）
     { ext: 'xmind', title: t('newChamind'), sub: '.xmind', action: handleNewChamind },
     { ext: 'pdf', title: t('newPdf'), sub: '.pdf', action: handleNewPdf },

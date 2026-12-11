@@ -47,10 +47,10 @@ Tetapan boleh mendaftar ChaOffice sebagai aplikasi yang mengendalikan fail .docx
 - Bantuan ▸ Notis Perisian Pihak Kedua memaparkan senarai penuh lesen perisian sumber terbuka yang disertakan dengan aplikasi.
 - Bantuan ▸ Semak Kemas Kini memulakan pemeriksaan secara manual. Jika terdapat versi yang lebih baharu, aplikasi akan meminta anda memasangnya.
 
-## Log masuk ke Genspark
+## Log masuk ke ChaAI Office
 
 - Kemasukan log masuk, sama ada melalui tetapan atau senarai projek awan, menggunakan aliran **kod peranti**. ChaOffice memaparkan kod tersebut dan membuka halaman log masuk dalam pelayar, dan aliran ini akan diteruskan secara automatik selepas selesai.
-- Log masuk hanya digunakan untuk dua perkara, iaitu senarai projek awan dan model yang dihoskan oleh Genspark. Tanpa log masuk, setiap fungsi setempat dan model tersuai akan terus berfungsi.
+- Log masuk hanya digunakan untuk dua perkara, iaitu senarai projek awan dan model yang dihoskan oleh ChaAI Office. Tanpa log masuk, setiap fungsi setempat dan model tersuai akan terus berfungsi.
 - Log keluar boleh dilakukan dengan satu klik dalam tetapan.
 
 ## Integrasi MCP

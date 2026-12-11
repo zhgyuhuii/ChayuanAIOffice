@@ -47,10 +47,10 @@ Nastavení může zaregistrovat ChaOffice jako aplikaci pro soubory .docx / .xls
 - Nápověda ▸ Informace o softwaru třetích stran: úplný přehled licencí open source dodávaných s aplikací.
 - Nápověda ▸ Zkontrolovat aktualizace…: spustí ruční kontrolu; novější verze vyzve k instalaci.
 
-## Přihlášení ke Genspark
+## Přihlášení ke ChaAI Office
 
 - Místo přihlášení (v nastavení nebo v seznamu cloudových projektů) používá postup s **kódem zařízení**: ChaOffice zobrazí kód a otevře přihlašovací stránku v prohlížeči; po dokončení postup pokračuje automaticky.
-- Přihlášení slouží pouze k: seznamu cloudových projektů a modelům hostovaným Gensparkem. Bez něj fungují dál všechny místní funkce i vlastní modely.
+- Přihlášení slouží pouze k: seznamu cloudových projektů a modelům hostovaným ChaAI Officeem. Bez něj fungují dál všechny místní funkce i vlastní modely.
 - Odhlášení je jedno kliknutí v nastavení.
 
 ## Integrace MCP (pro pokročilé uživatele a klienty AI)

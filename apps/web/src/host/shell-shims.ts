@@ -306,12 +306,9 @@ const NEW_MENU: Array<{ label: string; kind: TabKind }> = [
   { label: '新建 PowerPoint 演示', kind: 'slides' },
   { label: '新建 PDF', kind: 'pdf' },
   { label: '新建 Markdown', kind: 'markdown' },
+  { label: '新建 HTML', kind: 'html' },
+  { label: '新建导图', kind: 'chamind' },
 ]
-
-// ── 统一外链出口：实现在 ./open-external.ts，四个「打开浏览器」通道都汇过去 ──
-// 与 shell main 的 GENTEAM_URL / CREDIT_USAGE_URL 同值（main 侧未导出共享常量）
-const GENTEAM_URL = 'https://genspark.ai/join'
-const CREDIT_USAGE_URL = 'https://www.genspark.ai/credit-usage'
 
 // ── install ─────────────────────────────────────────────────────────────────
 
@@ -433,6 +430,10 @@ export function installShellShims(): void {
     // 空白页（2026-12-06 修复：dsh 形态 Home「新建导图」此前因 shim 缺
     // newChamind 而静默失败，报 TypeError: newChamind is not a function）
     newChamind: async () => tabManager.openEditor('chamind', { newBlank: true }),
+    // whiteboard（.whiteboard 白板）：web/dsh 尚未随包白板编辑器（build-web
+    // EDITORS 未含 whiteboard）——Home 新建行走降级面（R50 后补 Home 行时
+    // 同步兜住，避免重蹈 newChamind 的 TypeError 覆辙）
+    newWhiteboard: async () => degraded('chaOffice.newWhiteboard'),
 
     // ── home folder tree (upstream 7036122): no local filesystem here — the
     // tree renders empty and the mutating actions degrade. folderRoots MUST
@@ -807,8 +808,6 @@ export function installShellShims(): void {
     feedbackUpload: async () => degraded('chaOffice.feedbackUpload'),
     feedbackSubmit: async () => degraded('chaOffice.feedbackSubmit'),
     openExternal: (url: string) => openExternalUrl(url),
-    openGenTeam: () => openExternalUrl(GENTEAM_URL),
-    openCreditUsage: () => openExternalUrl(CREDIT_USAGE_URL),
     // attachment pickers/readers need real file access (FS-Access landing TBD);
     // null = user cancelled, ok:false = unreadable, matching the desktop shapes
     // attachments over FS Access (multi-select picker with <input multiple>

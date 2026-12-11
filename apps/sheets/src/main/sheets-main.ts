@@ -5745,8 +5745,11 @@ async function applyMainProcessProxy(): Promise<void> {
   try {
     await app.whenReady()
     // PAC/rule proxies answer per-host: probe the host the login flow, the
-    // ChaOffice LLM proxy and the chaoffice CLI actually target
-    const resolved = await electronSession.defaultSession.resolveProxy('https://www.genspark.ai/')
+    // ChaOffice LLM proxy and the chaoffice CLI actually target (the same
+    // base url chaoffice-auth reads)
+    const resolved = await electronSession.defaultSession.resolveProxy(
+      process.env.GSK_BASE_URL || 'https://www.genspark.ai/',
+    )
     const m = /PROXY\s+([^;]+)/i.exec(resolved || '')
     if (m?.[1]) {
       await setDispatcher(`http://${m[1].trim()}`)

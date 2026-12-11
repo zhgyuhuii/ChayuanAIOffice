@@ -1,6 +1,7 @@
 import './dev-identity'
 // 上游 #3104: AI WHITEBOARD
 import { WHITEBOARD_NAME } from '../../../whiteboard/src/shared/name'
+import { AI_CHANNELS as WHITEBOARD_AI_CHANNELS } from '../../../whiteboard/src/shared/api'
 import { execSync } from 'node:child_process'
 import { startSiteSync } from './site-sync'
 import { randomUUID } from 'node:crypto'
@@ -72,6 +73,10 @@ import {
 } from '../../../whiteboard/src/main/whiteboard-main'
 import menuHtmlIcon1x from './assets/menu-html.png?asset'
 import menuHtmlIcon2x from './assets/menu-html@2x.png?asset'
+import menuMindIcon1x from './assets/menu-mind.png?asset'
+import menuMindIcon2x from './assets/menu-mind@2x.png?asset'
+import menuWhiteboardIcon1x from './assets/menu-whiteboard.png?asset'
+import menuWhiteboardIcon2x from './assets/menu-whiteboard@2x.png?asset'
 import menuHomeIcon1x from './assets/menu-home.png?asset'
 import menuHomeIcon2x from './assets/menu-home@2x.png?asset'
 import appIconPath from './assets/app-icon.png?asset'
@@ -975,16 +980,6 @@ function initAnalytics(): void {
     // analytics must never block startup
   }
 }
-
-// ---- first-run onboarding ----
-// The GenTeam community page opened from the onboarding's second slide.
-// Stable short link served by the genspark.ai site; it 302s to the tokened
-// invite link, which stays out of this repo and rotates server-side.
-const GENTEAM_URL = 'https://genspark.ai/join'
-
-// ChaOffice credit-usage page opened from the account menu's credits row.
-// Kept main-side so the renderer never supplies the URL.
-const CREDIT_USAGE_URL = 'https://www.genspark.ai/credit-usage'
 
 // ---- "star us on GitHub" prompt (see star-prompt.ts for the rules) ----
 
@@ -6376,6 +6371,8 @@ function newWhiteboardTab(opts?: NewFileOpts): void {
   try {
     rememberPendingDir('whiteboard', opts)
     tabManager?.openWhiteboardTab(undefined, newFileDir('whiteboard'))
+    // LOCAL(R50 后补 Home 行): file_new 遥测与其余新建入口同款
+    analytics.track('file_new', { kind: 'whiteboard' })
   } catch (err) {
     surfaceNewTabError(err)
   }
@@ -7651,18 +7648,6 @@ function registerHomeIpc(): void {
     return picked
   })
 
-  ipcMain.handle(HOME_CHANNELS.openGenTeam, () => {
-    shell.openExternal(GENTEAM_URL).catch(() => {
-      // no browser handler available; nothing actionable for the user here
-    })
-  })
-
-  ipcMain.handle(HOME_CHANNELS.openCreditUsage, () => {
-    shell.openExternal(CREDIT_USAGE_URL).catch(() => {
-      // no browser handler available; nothing actionable for the user here
-    })
-  })
-
   ipcMain.handle(HOME_CHANNELS.openGitHubRepo, () => {
     shell.openExternal(GITHUB_REPO_URL).catch(() => {
       // no browser handler available; nothing actionable for the user here
@@ -7843,6 +7828,8 @@ interface MenuIconSet {
   pdf: NativeImage
   md: NativeImage
   html: NativeImage
+  mind: NativeImage
+  whiteboard: NativeImage
   home: NativeImage
 }
 let menuIconCache: MenuIconSet | null = null
@@ -7854,6 +7841,8 @@ function menuIcons(): MenuIconSet {
     pdf: loadMenuIcon(menuPdfIcon1x, menuPdfIcon2x),
     md: loadMenuIcon(menuMdIcon1x, menuMdIcon2x),
     html: loadMenuIcon(menuHtmlIcon1x, menuHtmlIcon2x),
+    mind: loadMenuIcon(menuMindIcon1x, menuMindIcon2x),
+    whiteboard: loadMenuIcon(menuWhiteboardIcon1x, menuWhiteboardIcon2x),
     home: loadMenuIcon(menuHomeIcon1x, menuHomeIcon2x),
   }
   return menuIconCache
@@ -7862,14 +7851,14 @@ function menuIcons(): MenuIconSet {
 const TAB_MENU_ICON: Record<TabKind, keyof MenuIconSet> = {
   home: 'home',
   docs: 'docx',
-  // LOCAL(2026-12-03, main@3ac661d35): chaMind 复用 html 图标
-  chamind: 'html',
+  // LOCAL(2026-12-03, main@3ac661d35)：曾复用 html 图标；file-tiles 出 mind 瓦片后对齐 tab 条
+  chamind: 'mind',
   sheets: 'xlsx',
   slides: 'pptx',
   pdf: 'pdf',
   markdown: 'md',
   html: 'html',
-  whiteboard: 'home',
+  whiteboard: 'whiteboard',
   help: 'home',
 }
 
@@ -8593,11 +8582,15 @@ function registerTabsIpc(): void {
         icon: menuIcons().html,
         click: () => newHtmlTab(),
       },
-      { label: WHITEBOARD_NAME, click: () => newWhiteboardTab() },
       {
-        // LOCAL(2026-12-03, main@3ac661d35): 新建导图入口
+        label: WHITEBOARD_NAME,
+        icon: menuIcons().whiteboard,
+        click: () => newWhiteboardTab(),
+      },
+      {
+        // LOCAL(2026-12-03, main@3ac661d35): 新建导图入口（曾复用 html 图标，mind 瓦片就位后对齐）
         label: tm('menuNewChamind'),
-        icon: menuIcons().html,
+        icon: menuIcons().mind,
         click: () => newChamindTab(),
       },
       {
@@ -9774,8 +9767,11 @@ async function installMainProcessProxy(): Promise<void> {
   if (!proxyUrl) {
     try {
       // PAC/rule proxies answer per-host: probe the host the login flow, the
-      // ChaOffice LLM proxy and the chaoffice CLI actually target
-      const resolved = await session.defaultSession.resolveProxy('https://www.genspark.ai/')
+      // ChaOffice LLM proxy and the chaoffice CLI actually target (the same
+      // base url chaoffice-auth reads)
+      const resolved = await session.defaultSession.resolveProxy(
+        process.env.GSK_BASE_URL || 'https://www.genspark.ai/',
+      )
       const m = /PROXY\s+([^;\s]+)/.exec(resolved)
       if (m) proxyUrl = `http://${m[1]}`
     } catch {
@@ -9969,6 +9965,14 @@ app.whenReady().then(async () => {
     },
   })
   registerWhiteboardIpc()
+  // LOCAL(R50 审查轮): whiteboard AI 登录态两通道——stream/get-settings/cancel/
+  // settings-changed 由 ai-host registerAiIpc() 全局注册，唯 status/login 是白板
+  // 专属通道名（standalone-ai 只在独立开发态注册）。shell 内缺注册时面板永远探
+  // 不到登录态（refreshStatus 静默 undefined）、登录按钮必报「无法打开登录窗口」。
+  ipcMain.handle(WHITEBOARD_AI_CHANNELS.status, () => ({ loggedIn: !!loadChaofficeAuth() }))
+  ipcMain.handle(WHITEBOARD_AI_CHANNELS.login, ({ sender, senderFrame }) => {
+    if (senderFrame === sender.mainFrame) ensureChaofficeLogin((url) => void shell.openExternal(url))
+  })
   // the editors take the ceiling before anything can be opened: the headless
   // export opens documents too
   setDelimitedImportLimit(currentCsvImportLimitMb() * 1024 * 1024)

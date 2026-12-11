@@ -18,7 +18,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const assetDir = join(root, 'packages/ui/src/file-tiles')
 const outDir = join(root, 'apps/shell/src/main/assets')
 
-// the six document kinds the "+" menu and the per-tab context menu offer
+// the document kinds the "+" menu and the per-tab context menu offer
 // (the home entry keeps the brand logo tile, not a file-type glyph)
 const TYPES = {
   docx: 'file-docx.svg',
@@ -27,6 +27,8 @@ const TYPES = {
   pdf: 'file-pdf.svg',
   md: 'file-md.svg',
   html: 'file-html.svg',
+  mind: 'file-mind.svg',
+  whiteboard: 'file-whiteboard.svg',
 }
 
 // fresh page per frame — see gen-file-association-icons.mjs for the stale-

@@ -48,7 +48,7 @@ const IMAGE_SOURCE_DIRECTIVE: Record<AiImageSource, string> = {
 }
 
 const MEDIA_ANALYSIS_OFF_NOTE =
-  '\n\nNote: analyze_media is currently unavailable (no media provider: signed out of Genspark or cloud tools off, and no media API key in Settings). You cannot see what a picture inside the document shows — tell the user that instead of guessing at its content.'
+  '\n\nNote: analyze_media is currently unavailable (no media provider: signed out of the cloud account or cloud tools off, and no media API key in Settings). You cannot see what a picture inside the document shows — tell the user that instead of guessing at its content.'
 
 /**
  * The tool subset advertised in degraded (no-FC) mode: the reader plus the main

@@ -1,6 +1,6 @@
 /**
- * 统一外链出口：openExternal / openGitHubRepo / openGenTeam / openCreditUsage
- * 等「打开浏览器」类通道共用这一处。网页宿主没有主进程，按嵌入环境分两档：
+ * 统一外链出口：openExternal / openGitHubRepo 等「打开浏览器」类通道共用这一处。
+ * 网页宿主没有主进程，按嵌入环境分两档：
  *   1. 察元OS 内嵌（本页是 dsh 页的同源 iframe）：沿 window→parent→top 找宿主
  *      dsh 页注入的 chatop 桌面桥（chatopDesktop.openExternal → Electron
  *      shell.openExternal，http(s) 校验在宿主主进程）；

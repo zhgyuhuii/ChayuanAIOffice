@@ -54,8 +54,31 @@
 2. **#3175/#3159 交互链**：Univer 编辑器对 trusted Input.insertText 存在焦点时序（首字符后焦点漂移）——**可靠配方=DOM native setter 灌初值+trusted Backspace 走真实删除处理器**（本报告 #3183 即此配方）；fx 对话框链留 e2e 覆盖。
 3. **CDP 目标纪律**：截断 target id（12 位前缀）会得到 ws 500/「No target」——必须用 /json/list 全 id；新建 tab 的 WebContentsView 附加需 1-2s 稳定窗口；隐藏 tab 需先经 Home DOM 激活（tab 点击用 pointerdown→mousedown→mouseup→click 全序列）。
 4. **测试痕迹清理**：recents 8 条测试条目 removeRecent 归零、星标夹 unstarPaths 归零、~/Documents/ChayuanAIOffice/r50-* 夹件已删、stayOnHome 恢复 false、测试 electron 已 pkill。
-5. **挂账观察**：whiteboard AI 面板可见品牌「Genspark AI」+GensparkMark 图标（apps/whiteboard/src/renderer/App.tsx:1023-1031）——R49 白板大件引入的上游可见品牌，非本轮回归；是否随 chaoffice 品牌重绘待用户裁定（同 R24「上游官方改名」收敛条件模式）。
+5. **挂账观察（已结，2026-12-12 审查修复轮）**：whiteboard AI 面板可见品牌「Genspark AI」+GensparkMark 图标——用户拍板「品牌改察元」后随审查轮全量修复，见下节。
+
+## 审查修复轮（2026-12-12，用户令：收割完整性复审+品牌+图标+白板入口逐项修复）
+
+**收割完整性**：13 提交逐项对账——102 个触碰文件全在 HEAD，13 项核心逻辑符号逐一验真（2 处初判缺失均为 grep 转义假阴性，#3180 ° 全在、#3159 `[RrCc]` 全在）；适配件 2（#3162 discovery.providerId/#3164 四参 run）+e2e 桥名补漏（56ee7362d）在位。
+
+**品牌修复（用户可见面清零；功能端点/协议头/存储键/工具 id 依既定政策保留）**：
+- whiteboard：AI 面板 9 处文案（面板标题 Genspark→AI 助手、登录/超时/积分/未知错误全去品）+ 察元 AI 开关 title + standalone 提示词；
+- packages/ui `GensparkMark`：**真 Genspark logo 路径→察元星标**（换视觉留名，sheets/markdown 同判例）——whiteboard 面板头+工具栏即刻换装；
+- shell 帮助文档 22 语×4 主题：Genspark→ChaAI Office（62+ 处）；tr 语整批 GenOffice→ChaOffice（19 处）+ install.tr release 链改本仓；
+- docs AI 提示词/CLI 面字符串：`genoffice docs apply` 等陈旧 CLI 名→`chaoffice`（cli-skill/guide/docx-story-text/skills-skill/ops 共 12 处+测试同步）；
+- 死代码摘除：GENTEAM/credit-usage 四站点（shell main+preload+shared api+web shim）——上游社区页/账单页，无任何调用方；
+- resolveProxy 探测 3 处（shell/sheets/slides main）改读 `GSK_BASE_URL`（与 chaoffice-auth 同源，默认回退不变）。
+
+**图标统一（白板/导图瓦片三处收口）**：
+- badge.tsx 权威映射补 `whiteboard`（此前 TabBar 白板 tab 走 FileBadge→灰底兜底、DockPane 却是真瓦片的不一致）；
+- OS 关联生成器+electron-builder `.whiteboard` 条目补 `icon:'whiteboard'`（.xmind 同款判例），whiteboard.icns/.ico 已生成；
+- 原生菜单图标补 mind+whiteboard（chamind 曾复用 html、whiteboard 曾错用 home logo），TAB_MENU_ICON/新建菜单/+菜单全对齐。
+
+**白板入口（用户令：左上角新建列与文档编辑器并列）**：Home NEW_ITEMS 插行（HTML→**AI WHITEBOARD (.whiteboard)**→导图→PDF，序随原生菜单），handler 走既有 `newWhiteboard` 桥全链（shared/preload/main 皆在，此前只缺这一行）；FileTypeIcon B 区补 square-pen 白板字形（导图行同步补 waypoints 字形，曾落泛型 FileText）；app-routing 测试加 whiteboard 接线守卫。web 壳 NEW_MENU 同步补 html/chamind 两行（同构建已支持）+ newWhiteboard 走 degraded 兜底（防 newChamind TypeError 判例重演）；whiteboard web 化另行挂账。
+
+**白板 AI 通道缺口（本轮新发现，smoke 轮方法盲区）**：electron 主进程日志抓到 `No handler registered for 'ai:gsk-status'`——whiteboard 12 条 AI 通道中，stream/get-settings/cancel/settings-changed/open-model-settings 等 10 条由 ai-host `registerAiIpc()` 全局覆盖，唯 `ai:gsk-status`/`ai:gsk-login` 是白板专属通道名且只在 standalone-ai（独立开发态）注册，shell 内从未注册→面板永远探不到登录态（refreshStatus 静默 undefined）+登录按钮必报「无法打开登录窗口」。已在 shell main registerWhiteboardIpc() 旁补注册两通道（loadChaofficeAuth/ensureChaofficeLogin 与 shell 既有登录流同源）。**方法论回写：smoke 轮应 grep 主进程日志的 handler 报错**。
+
+**真机复验（9223 CDP）**：Home 新建列 10 行含白板行（坐标 132,222）→ 点击开出白板活页（1656×915）→ tab 图标 data-URI 解码=白板瓦片原绘（#238cfd 非灰兜底）→ 察元 AI 开关（title=察元 AI）→ 面板标题「AI 助手」+头部 mark viewBox 0 0 24 24（察元星标路径）→ whiteboard/sheets 两页 DOM `genspark` 扫描 **0**。门禁：ui 380/shell 1585/whiteboard 6/agent-core 309/cli 509 测试绿+六包 typecheck 0。
 
 ## 判定
 
-**PASS**（阶段 1/2/3 全过；影响域 8 项真机断言 + 7 项附注归因；通用面九编辑器全绿；无未归因 FAIL。挂账 1 条为 R49 遗留观察项，不阻塞本轮）。
+**PASS**（阶段 1/2/3 全过；影响域 8 项真机断言 + 7 项附注归因；通用面九编辑器全绿；无未归因 FAIL。原挂账 1 条已在审查修复轮结清）。

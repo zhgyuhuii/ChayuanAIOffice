@@ -12,6 +12,7 @@ import iconTxt from './file-txt.svg'
 import iconJson from './file-json.svg'
 import iconDwg from './file-dwg.svg'
 import iconMind from './file-mind.svg'
+import iconWhiteboard from './file-whiteboard.svg'
 import iconImage from './file-image.svg'
 import iconVideo from './file-video.svg'
 import iconVoice from './file-voice.svg'
@@ -48,6 +49,8 @@ export const FILE_TILE_ICONS: Record<string, string> = {
   mindmap: iconMind,
   // LOCAL(2026-12-03, main@3ac661d35): chaMind .xmind 复用导图瓦片
   xmind: iconMind,
+  // LOCAL(R49 上游 #3104): .whiteboard 白板瓦片（TabBar/FileBadge/Home 同源）
+  whiteboard: iconWhiteboard,
   // media tiles (2026-11-19 attachment-card consolidation): same rounded-square
   // family — image reads as a photo, video as a play frame, voice as a mic
   png: iconImage,

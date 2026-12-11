@@ -168,7 +168,7 @@ const AGENTS: readonly AgentDef[] = [
   },
   {
     // DSH_HOME (default ~/.dsh): the row exists so `agentConfigDir('dsh')`
-    // finds the dotfolder and `genoffice mcp` can write its Cordis patch
+    // finds the dotfolder and `chaoffice mcp` can write its Cordis patch
     id: 'dsh',
     label: 'DeepSeek Harness (dsh)',
     probe: (env, home) => env.DSH_HOME || join(home, '.dsh'),
