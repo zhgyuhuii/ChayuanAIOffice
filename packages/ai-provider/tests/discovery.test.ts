@@ -54,6 +54,71 @@ describe('discoverModels', () => {
     expect(urls.at(-1)).toBe('https://gw.example.cn/v1/models')
   })
 
+  it("providerId 'openai' filters the answer to chat models; gateways keep the full list", async () => {
+    // the real OpenAI /v1/models lists embeddings/speech/realtime/image ids
+    // next to the chat ones (genspark-ai/genoffice#3038); only chat ids belong
+    // in the checklist. A gateway under the same wire protocol never sets
+    // providerId, so its non-gpt ids stay untouched.
+    const ALL = {
+      data: [
+        { id: 'text-embedding-3-large' },
+        { id: 'gpt-5.4' },
+        { id: 'whisper-1' },
+        { id: 'gpt-image-2.6-flare' },
+        { id: 'o5-mini' },
+        { id: 'babbage-002' },
+      ],
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(
+        () =>
+          new Response(JSON.stringify(ALL), { headers: { 'content-type': 'application/json' } }),
+      ),
+    )
+    const openai = await discoverModels({
+      protocol: 'openai-completions',
+      baseUrl: 'https://api.openai.com/v1',
+      apiKey: 'sk-x',
+      providerId: 'openai',
+    })
+    expect(openai.map((m) => m.id)).toEqual(['gpt-5.4', 'o5-mini'])
+
+    const gateway = await discoverModels({
+      protocol: 'openai-completions',
+      baseUrl: 'https://gw.example.com/v1',
+      apiKey: 'sk-x',
+    })
+    expect(gateway.map((m) => m.id)).toEqual([
+      'babbage-002',
+      'gpt-5.4',
+      'gpt-image-2.6-flare',
+      'o5-mini',
+      'text-embedding-3-large',
+      'whisper-1',
+    ])
+  })
+
+  it("providerId 'openai' with no recognizable chat id keeps the full list", async () => {
+    // defensive corner: a mislabeled vendor pointing at a gateway must not
+    // surface an empty checklist
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ data: [{ id: 'agnes-2.5-pro' }] }), {
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
+    )
+    const found = await discoverModels({
+      protocol: 'openai-completions',
+      baseUrl: 'https://gw.example.com/v1',
+      apiKey: 'sk-x',
+      providerId: 'openai',
+    })
+    expect(found.map((m) => m.id)).toEqual(['agnes-2.5-pro'])
+  })
+
   it('fails when both the tags probe and the OpenAI-style list fail', async () => {
     vi.stubGlobal(
       'fetch',
