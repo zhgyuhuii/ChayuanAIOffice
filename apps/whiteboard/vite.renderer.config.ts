@@ -4,5 +4,9 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   root: 'src/renderer',
   plugins: [react()],
-  server: { port: 5179, strictPort: true },
+  // 5179 is taken by chaMind's renderer; whiteboard uses the next free dev port.
+  server: {
+    port: Number(process.env.WHITEBOARD_DEV_PORT) || 5181,
+    strictPort: true,
+  },
 })

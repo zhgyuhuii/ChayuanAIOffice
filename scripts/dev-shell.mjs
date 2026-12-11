@@ -21,6 +21,8 @@ const env = {
   HTML_RENDERER_URL: `http://localhost:${process.env.HTML_DEV_PORT ?? 5178}`,
   // LOCAL(2026-12-03, main@3ac661d35): chaMind dev 渲染器地址
   CHAMIND_RENDERER_URL: `http://localhost:${process.env.CHAMIND_DEV_PORT ?? 5179}`,
+  // LOCAL(2026-12-11): whiteboard dev 渲染器地址（5181，5179 归 chaMind）
+  WHITEBOARD_RENDERER_URL: `http://localhost:${process.env.WHITEBOARD_DEV_PORT ?? 5181}`,
   // Linux dev：electron 的 SUID chrome-sandbox 要求 root 属主+4755，开发检出装不出来
   // （FATAL: sandbox ... aborting now）。dev 一律免沙箱启动，与 e2e helpers 的先例一致；
   // 打包产物由 deb 的 after-install 脚本修 sandbox 权限，不受此影响。

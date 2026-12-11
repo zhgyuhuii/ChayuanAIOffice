@@ -27,7 +27,7 @@
     "check:skill-version": "node tools/check-skill-version.mjs",
     "check:theme-colors": "node tools/check-theme-colors.mjs",
     "check:word-truths": "node tools/truths-coverage.mjs --check",
-    "dev": "concurrently -k -n docs,sheets,slides,pdf,markdown,html,chamind,shell -c blue,green,yellow,red,cyan,white,gray,magenta \"npm run dev:renderer -w @chaoffice/docs\" \"npm run dev:renderer -w @chaoffice/sheets\" \"npm run dev:renderer -w @chaoffice/slides\" \"npm run dev:renderer -w @chaoffice/pdf\" \"npm run dev:renderer -w @chaoffice/markdown\" \"npm run dev:renderer -w @chaoffice/html\" \"npm run dev:renderer -w @chaoffice/whiteboard\" \"npm run dev:renderer -w @chaoffice/chamind\" \"node scripts/dev-shell.mjs\"",
+    "dev": "concurrently -k -n docs,sheets,slides,pdf,markdown,html,whiteboard,chamind,shell -c blue,green,yellow,red,cyan,white,gray,magenta,blue \"npm run dev:renderer -w @chaoffice/docs\" \"npm run dev:renderer -w @chaoffice/sheets\" \"npm run dev:renderer -w @chaoffice/slides\" \"npm run dev:renderer -w @chaoffice/pdf\" \"npm run dev:renderer -w @chaoffice/markdown\" \"npm run dev:renderer -w @chaoffice/html\" \"npm run dev:renderer -w @chaoffice/whiteboard\" \"npm run dev:renderer -w @chaoffice/chamind\" \"node scripts/dev-shell.mjs\"",
     "dev:desktop": "npm run dev",
     "dev:docs": "npm run dev -w @chaoffice/docs",
     "dev:server": "npm run dev -w @chaoffice/server",
