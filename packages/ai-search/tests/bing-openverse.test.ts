@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseBingImagesHtml } from '../src/bing'
+import { bingImageSearch, parseBingImagesHtml } from '../src/bing'
 import { openverseImageSearch } from '../src/openverse'
 
 const BING_HTML =
@@ -32,6 +32,38 @@ describe('parseBingImagesHtml', () => {
   it('filters watermark-preview stock hosts (intl + China)', () => {
     const out = parseBingImagesHtml(BING_HTML, 10)
     expect(out.map((i) => i.imageUrl)).toEqual(['https://cdn.example.com/cat.jpg'])
+  })
+})
+
+describe('bingImageSearch', () => {
+  it('asks cn.bing.com, the host that renders tiles for every exit', async () => {
+    // what www.bing.com answers from an exit outside China: the page loads its
+    // results with scripts, so the HTML has no tile to parse
+    const SHELL =
+      '<html><head><title>cat - Search Images</title></head><body class="b_respl"></body></html>'
+    const realFetch = globalThis.fetch
+    const urls: string[] = []
+    try {
+      globalThis.fetch = (async (url: any) => {
+        urls.push(String(url))
+        return { ok: true, status: 200, text: async () => (String(url).includes('cn.bing.com') ? BING_HTML : SHELL) } as any
+      }) as any
+      const out = await bingImageSearch('cat', 10, 2)
+      expect(urls).toEqual(['https://cn.bing.com/images/search?q=cat&form=HDRSC2&first=11'])
+      expect(out.map((i) => i.imageUrl)).toEqual(['https://cdn.example.com/cat.jpg'])
+    } finally {
+      globalThis.fetch = realFetch
+    }
+  })
+
+  it('still throws when the page has no tile, so the chain moves on', async () => {
+    const realFetch = globalThis.fetch
+    try {
+      globalThis.fetch = (async () => ({ ok: true, status: 200, text: async () => '<html></html>' })) as any
+      await expect(bingImageSearch('nothing', 5)).rejects.toThrow('bing: no results parsed')
+    } finally {
+      globalThis.fetch = realFetch
+    }
   })
 })
 

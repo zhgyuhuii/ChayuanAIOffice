@@ -7,6 +7,17 @@
 
 import { isCopyrightHost, safeHost, type ImageSearchResult } from './shared'
 
+/**
+ * `cn.bing.com` is asked directly. A request to `www.bing.com` is redirected
+ * here from a China IP, so this is the page those users already got. From any
+ * other exit (the system proxy the main process routes fetch through) the
+ * international site answers the same URL with either a client-rendered shell
+ * that has no tiles in its HTML ("no results parsed") or tiles unrelated to
+ * the query. Its `/images/async` fragment endpoint answers the same way from
+ * such an exit, so it is no fallback either.
+ */
+const BING_IMAGES_HOST = 'cn.bing.com'
+
 const BROWSER_HEADERS = {
   'User-Agent':
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
@@ -63,7 +74,7 @@ export async function bingImageSearch(
   page = 1,
 ): Promise<ImageSearchResult[]> {
   const url =
-    `https://www.bing.com/images/search?q=${encodeURIComponent(query)}&form=HDRSC2` +
+    `https://${BING_IMAGES_HOST}/images/search?q=${encodeURIComponent(query)}&form=HDRSC2` +
     (page > 1 ? `&first=${(page - 1) * maxResults + 1}` : '')
   let resp: Response
   try {
