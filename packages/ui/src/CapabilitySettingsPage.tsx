@@ -286,6 +286,9 @@ export function CapabilitySettingsPage({
         baseUrl: profile.baseUrl,
         apiKey: '',
         profileId: profile.id,
+        // the real OpenAI vendor's /models answer is filtered to chat models
+        // (genspark-ai/genoffice#3038); gateways keep their full lists
+        ...(vendorId === 'openai' ? { providerId: 'openai' } : {}),
       })
       if (found.error) throw new Error(found.error)
       const existing = new Set(profile.models.map((m) => m.id))

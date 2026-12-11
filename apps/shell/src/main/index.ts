@@ -221,6 +221,7 @@ import {
   recordRecentFile,
   removeRecentFiles,
   removeStarredFiles,
+  addStarredFiles,
   replaceRecentFile,
   registerAiIpc,
   registerProjectIpc,
@@ -879,6 +880,13 @@ function currentMcpSettings(): McpSettings {
 }
 
 let cachedTabSleepEnabled: boolean | null = null
+
+/** "Stay on Home when opening a document" (#2990); off unless turned on */
+let cachedStayOnHome: boolean | null = null
+function stayOnHomeEnabled(): boolean {
+  cachedStayOnHome ??= readAppSettings(APP_SETTINGS_PATH()).stayOnHomeWhenOpening === true
+  return cachedStayOnHome
+}
 
 function tabSleepEnabled(): boolean {
   cachedTabSleepEnabled ??= readAppSettings(APP_SETTINGS_PATH()).tabSleepEnabled !== false
@@ -5900,9 +5908,14 @@ function registerDroppedFilesIpc(): void {
 }
 
 /** the single router: extension decides which module owns the file; false = nothing opened */
-// adapted: dock=本地 P1 停靠契约透传（home openPath → dock 面板）
-function openDocumentPath(filePath: string, placement?: DocsDropPlacement, dock = false): boolean {
-  const opened = routeDocumentPath(filePath, placement, dock)
+// adapted: dock=本地 P1 停靠契约透传（home openPath → dock 面板）；background=#2990 驻留 Home
+function openDocumentPath(
+  filePath: string,
+  placement?: DocsDropPlacement,
+  dock = false,
+  background = false,
+): boolean {
+  const opened = routeDocumentPath(filePath, placement, dock, background)
   if (opened) {
     recordStarPromptDocOpen()
     // extension only — never the file name or path
@@ -5936,11 +5949,14 @@ interface DocsDropPlacement {
   afterTabId: string
 }
 
-// adapted(2026-12-03): placement=上游 #3055 拖放定位；dock=本地 P1 停靠契约形参后移
+// adapted(2026-12-03): placement=上游 #3055 拖放定位；dock=本地 P1 停靠契约形参后移；
+// background=上游 #2990 不显 tab（已开着的不动）
 function routeDocumentPath(
   filePath: string,
   placement?: DocsDropPlacement,
   dock = false,
+  /** add the tab without showing it; an already open one stays where it is (#2990) */
+  background = false,
 ): boolean {
   if (!existsSync(filePath)) return false
   // a detached editor window already shows this file — focus it, never a second copy
@@ -6026,7 +6042,9 @@ function routeDocumentPath(
   if (DOCX_RE.test(filePath)) {
     recordRecentFile(filePath)
     const existing = tabManager.findDocsTabByPath(filePath)
-    if (existing) tabManager.activateTab(existing)
+    if (existing) {
+      if (!background) tabManager.activateTab(existing)
+    } else if (background) tabManager.addBackgroundTab('docs', filePath)
     else {
       const newTabId = tabManager.openDocsTab(filePath, placement)
       // Advance only for new tabs so existing files keep their positions.
@@ -6038,7 +6056,9 @@ function routeDocumentPath(
     recordRecentFile(filePath)
     const existing = tabManager.findSheetsTabByPath(filePath)
     if (existing) {
-      tabManager.activateTab(existing)
+      if (!background) tabManager.activateTab(existing)
+    } else if (background) {
+      tabManager.addBackgroundTab('sheets', filePath)
     } else {
       tabManager.openSheetsTab(filePath)
       startQueuedWorkbookNudge()
@@ -6049,7 +6069,9 @@ function routeDocumentPath(
     recordRecentFile(filePath)
     const existing = tabManager.findSlidesTabByPath(filePath)
     if (existing) {
-      tabManager.activateTab(existing)
+      if (!background) tabManager.activateTab(existing)
+    } else if (background) {
+      tabManager.addBackgroundTab('slides', filePath)
     } else {
       // For a new tab the path goes through the pending queue; the renderer consumes it after mounting
       tabManager.openSlidesTab(filePath)
@@ -6059,21 +6081,27 @@ function routeDocumentPath(
   if (PDF_RE.test(filePath)) {
     recordRecentFile(filePath)
     const existing = tabManager.findPdfTabByPath(filePath)
-    if (existing) tabManager.activateTab(existing)
+    if (existing) {
+      if (!background) tabManager.activateTab(existing)
+    } else if (background) tabManager.addBackgroundTab('pdf', filePath)
     else tabManager.openPdfTab(filePath)
     return true
   }
   if (TEXT_RE.test(filePath)) {
     recordRecentFile(filePath)
     const existing = tabManager.findMarkdownTabByPath(filePath)
-    if (existing) tabManager.activateTab(existing)
+    if (existing) {
+      if (!background) tabManager.activateTab(existing)
+    } else if (background) tabManager.addBackgroundTab('markdown', filePath)
     else tabManager.openMarkdownTab(filePath)
     return true
   }
   if (HTML_RE.test(filePath)) {
     recordRecentFile(filePath)
     const existing = tabManager.findHtmlTabByPath(filePath)
-    if (existing) tabManager.activateTab(existing)
+    if (existing) {
+      if (!background) tabManager.activateTab(existing)
+    } else if (background) tabManager.addBackgroundTab('html', filePath)
     else tabManager.openHtmlTab(filePath)
     return true
   }
@@ -6081,7 +6109,9 @@ function routeDocumentPath(
   if (MIND_RE.test(filePath)) {
     recordRecentFile(filePath)
     const existing = tabManager.findChamindTabByPath(filePath)
-    if (existing) tabManager.activateTab(existing)
+    if (existing) {
+      if (!background) tabManager.activateTab(existing)
+    } else if (background) tabManager.addBackgroundTab('chamind', filePath)
     else {
       const newTabId = tabManager.openChamindTab(filePath)
       if (placement) placement.afterTabId = newTabId
@@ -6092,7 +6122,9 @@ function routeDocumentPath(
   if (WHITEBOARD_RE.test(filePath)) {
     recordRecentFile(filePath)
     const existing = tabManager.findWhiteboardTabByPath(filePath)
-    if (existing) tabManager.activateTab(existing)
+    if (existing) {
+      if (!background) tabManager.activateTab(existing)
+    } else if (background) tabManager.addBackgroundTab('whiteboard', filePath)
     else tabManager.openWhiteboardTab(filePath)
     return true
   }
@@ -6821,8 +6853,13 @@ function registerHomeIpc(): void {
     // no grant here: opening is its own authority, and a grant to the calling
     // view would let any view read anything beside a folder root or a recent
     // through files:read without ever opening it
-    // adapted: dock=本地 P1 停靠契约透传
-    const opened = openDocumentPath(path, undefined, dock)
+    // adapted: dock=本地 P1 停靠契约透传；"Stay on Home when opening" (#2990)：
+    // Home 在屏时从 Home 页开的文档挂成后台 tab、不切走
+    const background =
+      stayOnHomeEnabled() &&
+      event.sender === shellWindow?.webContents &&
+      tabManager?.homeIsActive() === true
+    const opened = openDocumentPath(path, undefined, dock, background)
     // 上游 #757: 文档开关后刷新全文索引
     fileIndexer?.refresh()
     if (opened) return undefined
@@ -6988,6 +7025,13 @@ function registerHomeIpc(): void {
   // selection action is "unstar", not "remove from recents" — removeRecent
   // keeps existing files' stars on purpose, which made the Starred view's
   // bulk removal a no-op for anything still on disk
+  // "Star all files in this folder" (#3167): the documents the folder's table
+  // lists (its own files, not its subfolders'), so Ask AI can answer from them
+  ipcMain.handle(HOME_CHANNELS.starFolderFiles, (_event, dir: unknown): number => {
+    if (!insideRoot(dir)) return 0
+    return addStarredFiles(listFolder(dir, new Set()).files.map((file) => file.path))
+  })
+
   ipcMain.handle(HOME_CHANNELS.unstarPaths, (_event, paths: unknown) => {
     removeStarredFiles(stringPaths(paths))
   })
@@ -7261,6 +7305,13 @@ function registerHomeIpc(): void {
     if (typeof on !== 'boolean') return
     cachedTabSleepEnabled = on
     writeAppSettings(APP_SETTINGS_PATH(), { tabSleepEnabled: on })
+  })
+
+  ipcMain.handle(HOME_CHANNELS.getStayOnHome, () => stayOnHomeEnabled())
+  ipcMain.handle(HOME_CHANNELS.setStayOnHome, (_event, on: unknown) => {
+    if (typeof on !== 'boolean') return
+    cachedStayOnHome = on
+    writeAppSettings(APP_SETTINGS_PATH(), { stayOnHomeWhenOpening: on })
   })
 
   ipcMain.handle(HOME_CHANNELS.getRestoreLastSession, () =>

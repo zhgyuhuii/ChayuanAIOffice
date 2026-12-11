@@ -375,6 +375,12 @@ export function AiConversationBody({
   const lastScopeRef = useRef<AiScopeQuoteData | undefined>(undefined)
   const trackChangesRef = useRef(trackChanges)
   trackChangesRef.current = trackChanges
+  /** "Selection only" (#3161): off by default; a send with a selection then carries only that selection */
+  const [selectionOnly, setSelectionOnly] = useState(false)
+  const selectionOnlyRef = useRef(selectionOnly)
+  selectionOnlyRef.current = selectionOnly
+  /** the run about to start is limited to the selection; read by the docs skill as its context is built */
+  const scopedRunRef = useRef(false)
   const commentsAccessRef = useRef(commentsAccess)
   commentsAccessRef.current = commentsAccess
   const hfAccessRef = useRef(hfAccess)
@@ -571,6 +577,7 @@ export function AiConversationBody({
           // LOCAL(2026-09-22, f5247d3..476e5023): 上游 #544——analyze_media 按媒体分析能力
           // 隐藏(本地门=统一媒体通道能力旗标,替代上游 gskLoggedIn+BYOK 判定)
           () => mediaCapsRef.current.imageUnderstanding || mediaCapsRef.current.videoUnderstanding,
+          () => scopedRunRef.current,
           // LOCAL(assistant-tool-scope): 本轮指令文本 → 纯写作意图只挂核心读写工具
           () => instructionRef.current,
         ),
@@ -776,8 +783,11 @@ export function AiConversationBody({
       .replace(/\s+/g, ' ')
       .trim()
     if (!text) return undefined
+    const words = countWords(text)
     return {
-      label: t('aiScopeSelection', { words: countWords(text) }),
+      label: selectionOnlyRef.current
+        ? t('aiScopeOnlyQuote', { words })
+        : t('aiScopeSelection', { words }),
       text: text.length > SCOPE_TEXT_MAX ? `${text.slice(0, SCOPE_TEXT_MAX)}…` : text,
     }
   }
@@ -962,7 +972,11 @@ export function AiConversationBody({
             ),
           )
         }
-        return loop.run(kbInstruction, images)
+        // decided in the same tick the skill builds its context, from the same selection
+        // (LOCAL: media 占第三参，options 走第四参)
+        const scopedRun = selectionOnlyRef.current && !editorRef.current.state.selection.empty
+        scopedRunRef.current = scopedRun
+        return loop.run(kbInstruction, images, undefined, scopedRun ? { isolated: true } : undefined)
       })
   }
   const runWithRef = useRef(runWith)
@@ -1550,6 +1564,16 @@ export function AiConversationBody({
                         </svg>
                       </button>
                     </span>
+                    <button
+                      type="button"
+                      className={`ai-track-btn ai-scope-only-btn${selectionOnly ? ' on' : ''}`}
+                      onClick={() => setSelectionOnly((v) => !v)}
+                      aria-pressed={selectionOnly}
+                      data-tip={t(selectionOnly ? 'aiScopeOnlyOnTitle' : 'aiScopeOnlyOffTitle')}
+                    >
+                      <span className="ai-track-dot" aria-hidden />
+                      <span className="ai-track-label">{t('aiScopeOnly')}</span>
+                    </button>
                     {scopePreviewOpen && (
                       <div className="ai-scope-preview">
                         {selectionText.length > 400

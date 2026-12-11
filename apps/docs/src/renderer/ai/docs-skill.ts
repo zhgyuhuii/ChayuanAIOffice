@@ -6,7 +6,15 @@ import type { AgentSkill } from '@chaoffice/agent-core'
 import { DOCS_SYSTEM_PROMPT_SLIM } from './docs-system-prompt-slim'
 import { scopeToolsForIntent, slimToolDefs } from './assistant-tool-scope'
 import type { AiImageSource } from '../../shared/ipc'
-import { buildDocContext, getSelectionScope, type AiTrack, type NumIds } from './protocol'
+import {
+  buildDocContext,
+  buildSelectionOnlyContext,
+  getSelectionScope,
+  type AiTrack,
+  type NumIds,
+} from './protocol'
+import { SCOPE_OFF_TOOLS, runScopedTool } from './selection-scope'
+import { clearAiScope, setAiScope } from '../editor/ai-scope-guard'
 import type { AiDocWriter } from './doc-writer'
 import type { AiPageSetupAccess } from './page-setup'
 import {
@@ -78,6 +86,8 @@ export function createDocsSkill(
   getNotes?: () => AiNotesAccess | undefined,
   /** same as imageGenAvailable, for analyze_media (seeing pictures that are in the document) */
   mediaAnalysisAvailable?: () => boolean,
+  /** the panel's "Selection only" toggle (#3161): a run with a selection sends and may change only that selection */
+  selectionOnly?: () => boolean,
   /** the run's instruction text, for intent-scoped wire toolsets (see
    *  assistant-tool-scope.ts): a pure writing pass carries only the core
    *  read/write tools. Optional — absent keeps the full toolset (relay-server). */
@@ -87,6 +97,8 @@ export function createDocsSkill(
   // not on wherever the user's live selection has wandered mid-run. The doc
   // snapshot bounds the freeze's validity (see FrozenSelection).
   let frozen: FrozenSelection | null = null
+  /** this run is limited to the selection (set when its context is built) */
+  let scoped = false
   /**
    * LOCAL 并集(上游 #544): 本地无 imageGenAvailable 参数(generate_image 门控由图源偏好
    * 与 imageGenerationAvailable 在会话体侧处理),mediaToolsOff 只收 analyze_media 门;
@@ -115,6 +127,7 @@ export function createDocsSkill(
     get tools() {
       // 上游 #544: generate_image/analyze_media 按可用性过滤(替代静态 tools 列表)
       const hidden = mediaToolsOff()
+      if (scoped) for (const name of SCOPE_OFF_TOOLS) hidden.add(name)
       const base = hidden.size === 0 ? AGENT_TOOLS : AGENT_TOOLS.filter((t) => !hidden.has(t.name))
       // LOCAL(assistant-tool-scope): B 描述/schema 瘦身(纯后处理) + A 纯写作意图
       // 只挂核心读写工具(按本轮指令文本识别;无指令访问方=全量,行为同上游)
@@ -124,6 +137,12 @@ export function createDocsSkill(
       const editor = getEditor()
       markDocSeen(editor) // the context the model receives is the freshness baseline for index-addressed writes
       frozen = { scope: getSelectionScope(editor), doc: editor.state.doc }
+      scoped = selectionOnly?.() === true && frozen.scope.isRange
+      if (scoped) {
+        setAiScope(editor, frozen.scope.startIndex, frozen.scope.endIndex)
+        return buildSelectionOnlyContext(editor, frozen.scope)
+      }
+      clearAiScope(editor)
       return buildDocContext(
         editor,
         frozen.scope,
@@ -132,22 +151,26 @@ export function createDocsSkill(
         getPageSetup?.()?.list(),
       )
     },
-    executeTool: (call, signal) =>
-      executeTool(
-        getEditor(),
-        call,
-        getNumIds(),
-        getTrack?.(),
-        signal,
-        frozen,
-        getComments?.(),
-        getHf?.(),
-        getImageSource,
-        getWriter?.(),
-        getPageSetup?.(),
-        getExtras?.(),
-        getNotes?.(),
-      ),
+    executeTool: (call, signal) => {
+      const editor = getEditor()
+      const run = () =>
+        executeTool(
+          editor,
+          call,
+          getNumIds(),
+          getTrack?.(),
+          signal,
+          frozen,
+          getComments?.(),
+          getHf?.(),
+          getImageSource,
+          getWriter?.(),
+          getPageSetup?.(),
+          getExtras?.(),
+          getNotes?.(),
+        )
+      return scoped ? runScopedTool(editor, call, run) : run()
+    },
     degradedFallback: () => {
       const hidden = mediaToolsOff()
       const lines = degradedToolLines(
