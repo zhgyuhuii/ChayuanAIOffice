@@ -675,6 +675,7 @@ export function SettingsModal({
   const [analyticsSaving, setAnalyticsSaving] = useState(false)
   const [autoSaveOn, setAutoSaveOn] = useState(false)
   const [tabSleepOn, setTabSleepOn] = useState(true)
+  const [stayOnHomeOn, setStayOnHomeOn] = useState(false)
   const [restoreSessionOn, setRestoreSessionOn] = useState(true)
   const [excludedFolders, setExcludedFoldersList] = useState<string[]>([])
   const [autoUpdateCheckOn, setAutoUpdateCheckOn] = useState(true)
@@ -715,6 +716,9 @@ export function SettingsModal({
     })
     void window.chaOffice.getTabSleepEnabled?.().then((on) => {
       if (alive) setTabSleepOn(on)
+    })
+    void window.chaOffice.getStayOnHome?.().then((on) => {
+      if (alive) setStayOnHomeOn(on)
     })
     void window.chaOffice.getCsvImportLimit?.().then((mb) => {
       if (alive && mb > 0) setCsvLimitMb(mb)
@@ -1409,6 +1413,25 @@ export function SettingsModal({
                       const next = !tabSleepOn
                       setTabSleepOn(next)
                       void window.chaOffice.setTabSleepEnabled?.(next).catch(() => {})
+                    }}
+                  />
+                </div>
+                <div className="set-field">
+                  <div className="set-field-text">
+                    <div className="set-field-stack">
+                      <div className="set-field-label">{t('setStayOnHome')}</div>
+                      <div className="set-field-desc">{t('setStayOnHomeDesc')}</div>
+                    </div>
+                  </div>
+                  <button
+                    className="set-switch"
+                    role="switch"
+                    aria-checked={stayOnHomeOn}
+                    aria-label={t('setStayOnHome')}
+                    onClick={() => {
+                      const next = !stayOnHomeOn
+                      setStayOnHomeOn(next)
+                      void window.chaOffice.setStayOnHome?.(next).catch(() => {})
                     }}
                   />
                 </div>
