@@ -574,9 +574,16 @@ export interface FileTreePaneProps {
   /** 2026-11-19 右侧项目文件树：钉住单一根（项目绑定文件夹）时树只展示它，
    *  不拉 folderRoots 也不响应「添加文件夹」；缺省 = 原左栏全根形态 */
   scopeRoot?: { path: string; name: string } | null
+  /** R50 #3167：整夹加星后回调 Home 刷新最近/收藏列表（树自身不展示星标） */
+  onFolderStarred?: () => void
 }
 
-export function FileTreePane({ selectedFolder, onSelectFolder, scopeRoot }: FileTreePaneProps) {
+export function FileTreePane({
+  selectedFolder,
+  onSelectFolder,
+  scopeRoot,
+  onFolderStarred,
+}: FileTreePaneProps) {
   const i18n = useI18n()
   const { t } = i18n
   // the default save folder first, then the folders the user added; `root` is the default one
@@ -713,6 +720,12 @@ export function FileTreePane({ selectedFolder, onSelectFolder, scopeRoot }: File
   const refresh = () => {
     loadRoot()
     invalidateFolders([...listings.keys()])
+  }
+
+  /** star the documents in a folder, so Ask AI can answer from all of them (#3167) */
+  const starFolderFiles = (path: string) => {
+    setFolderMenu(null)
+    void window.chaOffice.starFolderFiles?.(path).then(() => onFolderStarred?.())
   }
 
   const selectFolder = (dir: string) => {
@@ -1081,6 +1094,11 @@ export function FileTreePane({ selectedFolder, onSelectFolder, scopeRoot }: File
               }}
             >
               {t('revealInFolder')}
+            </button>
+          )}
+          {(rootEntry?.readable ?? true) && (
+            <button role="menuitem" onClick={() => starFolderFiles(entry.path)}>
+              {t('starFolderFiles')}
             </button>
           )}
           {!rootEntry && editableAt(entry.path) && (

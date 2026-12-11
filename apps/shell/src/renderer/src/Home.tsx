@@ -3447,6 +3447,7 @@ export function Home() {
                 selectedFolder={newFileDir}
                 onSelectFolder={setNewFileDir}
                 scopeRoot={filesPaneRoot}
+                onFolderStarred={refresh}
               />
             </aside>
           )}
