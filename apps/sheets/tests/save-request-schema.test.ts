@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { workbookSaveRequestSchema } from '../src/shared/desktop-api'
+import { MAX_SAVE_STRUCTURAL_OPS } from '../src/shared/ipc-channels'
 
 function emptyRequest(mode: 'save' | 'save-as') {
   return {
@@ -49,5 +50,29 @@ describe('workbookSaveRequestSchema', () => {
       editsTransferId: '0f9e8d7c-6b5a-4c3d-8e2f-1a0b9c8d7e6f',
     }
     expect(() => workbookSaveRequestSchema.parse(request)).not.toThrow()
+  })
+
+  it('accepts large structural batches beyond the old 1,000-op ceiling', () => {
+    const structuralOps = Array.from({ length: 1_100 }, () => ({
+      sheetId: 's1',
+      kind: 'insert-rows' as const,
+      index: 0,
+      count: 1,
+    }))
+    expect(() =>
+      workbookSaveRequestSchema.parse({ ...emptyRequest('save'), structuralOps }),
+    ).not.toThrow()
+  })
+
+  it('still caps structural batches at MAX_SAVE_STRUCTURAL_OPS', () => {
+    const structuralOps = Array.from({ length: MAX_SAVE_STRUCTURAL_OPS + 1 }, () => ({
+      sheetId: 's1',
+      kind: 'insert-rows' as const,
+      index: 0,
+      count: 1,
+    }))
+    expect(() =>
+      workbookSaveRequestSchema.parse({ ...emptyRequest('save'), structuralOps }),
+    ).toThrow()
   })
 })

@@ -5,6 +5,14 @@
 /// schema and the preload's hand-rolled validator (which stays zod-free).
 export const MAX_SAVE_EDITS = 1_000_000
 
+/// Hard cap on structural operations (row/column insert-delete, merge/size/
+/// visibility changes, sheet-relative layout shifts) carried in one save
+/// request. Unlike cell edits these replay in order against the xlsx and each
+/// one can reflow references, so the ceiling stays far below MAX_SAVE_EDITS —
+/// but 1,000 was too tight for large AI-generated or bulk layout batches.
+/// Shared by the zod save schema and the preload's zod-free validator.
+export const MAX_SAVE_STRUCTURAL_OPS = 10_000
+
 /// Above this, the renderer stages edits through the chunked transfer
 /// instead of the inline request: live object graphs cross the context
 /// bridge property by property (~38s for a million edits measured on an M-
