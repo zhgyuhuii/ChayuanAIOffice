@@ -17,7 +17,7 @@
 | 上游 | `/Users/zyh/work/genoffice`（origin `git@github.com:genspark-ai/chaoffice.git`） |
 | 历史关系 | **无共同祖先**：本仓 `8d108c3` 为整树导入（2026-08-30），禁止一次性 merge（空树基准 → 两千个 add/add 冲突） |
 | 目标 | 全部拉齐到上游 HEAD `6d16796`（2026-09-07），本地全部功能改动保持不变 |
-| 状态 | **第四十九轮完成（2026-12-11，上游 0917fd54..53229eda（=tag v0.14.625）52 提交全吸收（50 件 1:1 逐 pick 含白板大件+2 快照节点对账吸收），施工于 sync/49-upstream；html 性能族+pdf 打印/文本块大波+docs Table Design 双大件+白板第九编辑器 #3104；终点含新 tag v0.14.559/v0.14.625，chaofficeUpstreamVersion 0.14.96→0.14.625、六段 1.0.25.0.14.625（本轮未打包 Z 不动）——详见 §R49 小节**；历史轮次见 §5 进度表与各轮小节 |
+| 状态 | **第五十轮完成（2026-12-11，上游 53229eda..f444c55a（v0.14.625-17）13 提交全吸收逐 pick，施工于 sync/r50；docs 四件+sheets 三件+ai 三件（#3164 仅选中/框选大件）+shell 三件+pptx 一件；区间无新 tag 六段维持 1.0.25.0.14.625；真机测试按 chayuan-smoke 技能九编辑器执行——详见 §R50 小节**；历史轮次见 §5 进度表与各轮小节 |
 
 ## 2. 基准定位（调研结论，已核实）
 
@@ -786,6 +786,43 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 
 **R41 起点=0ac588ff**（v0.12.852-28-g0ac588ff）。
 
+
+## 第五十轮（2026-12-11，上游 53229eda..f444c55a（=v0.14.625-17-gf444c55a）13 提交全吸收逐 pick，施工于 sync/r50；区间无新 tag（HEAD describe=v0.14.625-17）——六段维持 1.0.25.0.14.625，chaofficeUpstreamVersion 维持 0.14.625（R48 先例：区间无新 tag 六段不动））
+
+> 上游 13 提交=**docs 四件**（#3157 右击选中表格单元格保持选区/#3158 制表符格式标记箭头/#3180 NBSP 度数符标记/#3141 文档字重计表格单元格→巨表进阅读模式+#3154 内容控件内 TOC 修订保留（docx-engine compare/parse/patch/revision-xml））+ **sheets 三件**（#3159 R/C 定义名拒绝/#3183 阿拉伯文退格逐字删（delete-grapheme）/#3175 公式插入目标单元格实时预览（function-formula-preview））+ **ai 三件**（#3162 OpenAI 选择器列 key 可达 chat 模型（live-models）/=#3164 大件「仅选中请求+框选区域」：docs Selection only pill+ai-scope-guard 事务过滤器+selection-only context、pdf AiRegionLayer 拖矩形框选（View 按钮+页右键）+区域文字/图片随视觉模型发送、agent-core AgentRunOptions.isolated+requestMessages）+ **shell 三件**（#3178 Home 驻留+Stay on Home 设置+addBackgroundTab/homeIsActive/#3179 整夹加星 starFolderFiles/#3167 语义）+ **pptx-engine 一件**（#3163 图表日期类别月/星期 locale 全称）。
+
+### 施工形态
+
+- 分支 sync/r50 自 main=157960ad9（含轮前 3 件本地修复：sheets 结构操作上限 1 万/bing 图搜 cn 主机/whiteboard dev 端口 5181——`.workbuddy-ai` 记录在案）切出。13 件上游逐 pick（保留原提交信息）+适配件 2 个（e0d759d2a=#3162 V2 适配、审查期补 discovery 回归测试+e2e 桥名 2 件）→ merge main=**91a429114**。
+- **#3162 V2 政策适配（e0d759d2a）**：上游 providers.ts 携带 `liveModels+models[]+defaultModel` 目录——按 R49 #3148 判例撤除（providers.test.ts 卫生守卫禁 models/defaultModel）；净价值改走本地架构：`live-models.ts` 纯逻辑全收（isOpenAiChatModel+liveModelList 参数化），`discovery.ts` 增 `DiscoveryTarget.providerId`（'openai' 时 /models 结果过滤只留 chat 项，空则兜底全表——网关误挂 vendor openai 时不丢条目），ui 两页（ModelSettingsPage/CapabilitySettingsPage）discoveryTarget 接线；上游 SettingsModal 目录式 UI（foldModels/debounce 自动拉取）不采纳（本地 ModelSettingsPage「发现模型」流程承担同价值）；`settings-custom-models.test.ts` 保持本地删除；live-models 测试第 4 例撤 meta 依赖换分类器直验。
+- **#3164 本地架构重放**：`AgentLoop.run` 本地第三参 media（音视频多模态）与上游第三参 options 冲突——四参并存 `(instruction, images?, media?, options?)`，全部上游调用点（loop.test/AiPanel 们/docs 测试）改四参；docs AiPanel 本地「外壳+AiConversationBody」架构（R49 同款判例），上游 5 hunk 重放至 AiConversationBody（selectionOnly 状态/deps 数组/scopeQuote 标签/发送点四参+isolated/pill 按钮）；docs-skill 增 selectionOnly 参数（插在本地 getInstruction 之前，relay-server 6 参调用不受影响）；pdf 视觉判定换本地 `resolveModelCapabilities` 能力矩阵（上游 endpointSupportsVision 吃旧 {provider,providers} 形参，本地 V2 不兼容）；pdf i18n strings.ts 23 语块按锚点序插（本地文件语言块重排+prettier 双引号漂移，脚本归一插入）；Home #3179 文件夹菜单落本地 FileTreePane（本地 recents 无文件夹概念，上游 Home 文件夹菜单面已由 FileTreePane 承担，onFolderStarred 回调 Home 刷新）。
+
+### 《冲突与裁决清单》（三栏审计）
+
+| 上游意图 | 本地状态 | 裁决 |
+|---|---|---|
+| #3162 providers meta 带 models/defaultModel/liveModels | V2 卫生守卫禁 models/defaultModel | 撤目录；liveModels 旗标随 hunk 整体拒收（本地无消费面）；过滤逻辑经 discovery.providerId 达成 |
+| #3162 SettingsModal 目录 catalog+debounce 自动拉取 | 本地 ModelSettingsPage（发现模型按钮+V2） | 不采纳，本地流程承担 |
+| #3162 settings-custom-models.test.ts 修改 | 本地已删除 | 维持删除 |
+| #3164 run(instruction, images?, options?) | 本地 run 带 media 第三参 | 四参并存，上游调用点全改四参 |
+| #3164 docs AiPanel 单体改面板 | 本地外壳+AiConversationBody 多会话池 | 外壳保本地，5 hunk 重放 AiConversationBody（R49 同款判例） |
+| #3164 pdf endpointSupportsVision 判定 | 本地 V2 无该形参形态 | 换 resolveModelCapabilities 能力矩阵 |
+| #3164 pdf i18n strings 23 语插入 | 本地语言块重排+双引号漂移 | 锚点序插+引号不敏感匹配，23/23 落 |
+| #3178 openDocumentPath/routeDocumentPath 增 background 参 | 本地已有 dock 参（P1 停靠契约） | 双参并存（dock 前台/background 追加），chamind 分支本地延伸 background（whiteboard 上游已带） |
+| #3179 Home 文件夹行菜单+recents 行菜单 | 本地 recents 无文件夹；文件夹菜单在 FileTreePane | 功能落 FileTreePane 文件夹菜单（rootEntry?.readable 同门）+onFolderStarred 回调；Home 行菜单不落（无文件夹行） |
+| 三轮审查补漏 | — | discovery providerId 回归 2 例；e2e 两 spec `window.aiOffice`→`window.chaOffice`（既有 spec 全本地桥） |
+
+### 三轮审查记录（逐项）
+
+1. **第一遍·合并完整性**：上游区间 102 改动文件全量对账（±内容行品牌归一后哈希比对）——**87 件 1:1 逐字节一致**、15 件适配全部有上表裁决账、0 意外缺失；源码面品牌残留 0（e2e tmpdir `genoffice-` 前缀为入库先例容忍）。
+2. **第二遍·政策回归**：V2 卫生守卫在位（providers.test 两断言）；SettingsModal 拒收面 grep=0；docs ai shards 5 键×23 语齐；stayOnHome/starFolderFiles 桥三件（shared/main/preload）齐；tab-manager 112 测试绿（本地 teardown 机制未破坏）。
+3. **第三遍·正确性细读**：loop.ts isolated 与上游逐字一致（+本地 media 行）；discovery 过滤兜底分支正确；SelectionScope 字段（startIndex/endIndex/isRange）与 ai-scope-guard 对齐；star-folder 主进程链完整（insideRoot 守卫+docs-main addStarredFiles 星标库）；两缺口当场修（见裁决表末行）。
+
+### 门禁终态
+
+（R50 复验终态：**typecheck 全链 exit 0**；lint **exit 0，0 error 38 warning**——增量归因：上游代码风格携带+轮前存量，热区抽验 pdf/sheets 为轮前存量行，0-error 门通过；**根测试链 ROOT-TEST-EXIT=0：35,584 passed / 0 failed / 50 skipped**（R49 基线 35,516，本轮净增 +68）；**cargo 350+9 全绿**（xlsx-engine 350+win-clipboard-helper 9，本轮无 .rs 变更零编译直走）；check:* 五门绿（skill-version/theme-colors/word-truths/help-langs/english-comments）；build:web exit 0（CSS 唯一门）。八门全绿。审查补漏 2 件（discovery 回归测试/e2e 桥名）在门禁后补验 typecheck+eslint 0。三仓推送于真机测试通过后统一执行。）
+
+**R50 起点=53229eda，终点=f444c55a**（=upstream/main 当前）。分支链：13 pick（cbe15031e→d70cf0c87）+适配 e0d759d2a+审查补漏 2 件 → merge main=**91a429114**。下轮 R51 起点=f444c55a。
 
 ## 第四十九轮（2026-12-08..12-11，上游 0917fd54..53229eda（=tag v0.14.625）52 提交全吸收（50 件 1:1 逐 pick 含白板大件+2 快照节点对账吸收），施工于 sync/49-upstream；终点含新 tag v0.14.559（=快照 12-08 处）与 v0.14.625（=快照 12-09 处），chaofficeUpstreamVersion 0.14.96→0.14.625，六段 1.0.25.0.14.625——自有版本本轮已至 1.0.25 已打包，本轮未发新包 Z 不动）
 
