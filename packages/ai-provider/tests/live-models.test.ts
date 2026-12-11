@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { isOpenAiChatModel, liveModelList } from '../src/live-models'
-import { AI_PROVIDERS } from '../src/providers'
 
 // genspark-ai/genoffice#3038: the OpenAI picker adds the chat models the key can reach
 describe('liveModelList', () => {
@@ -49,9 +48,28 @@ describe('liveModelList', () => {
     })
   })
 
-  it('takes every shipped OpenAI model as a chat model', () => {
-    const openai = AI_PROVIDERS.find((p) => p.id === 'openai')!
-    expect(openai.liveModels).toBe(true)
-    expect(openai.models.filter((id) => !isOpenAiChatModel(id))).toEqual([])
+  // local V2 policy ships no provider model catalog (providers.test.ts
+  // hygiene): the chat filter reaches discovery by providerId instead, so the
+  // shipped-list assertion is replaced by direct classifier coverage
+  it('classifies every id a real OpenAI key lists as chat or not', () => {
+    const chat = ['gpt-6.1-terra', 'gpt-5.5', 'o5-mini', 'chatgpt-6-latest', 'gpt-4o']
+    const notChat = [
+      'text-embedding-3-large',
+      'gpt-4o-mini-tts',
+      'gpt-4o-transcribe',
+      'whisper-1',
+      'gpt-realtime',
+      'gpt-audio',
+      'gpt-image-2.6-flare',
+      'dall-e-3',
+      'omni-moderation-latest',
+      'gpt-5-search-api',
+      'o4-mini-deep-research',
+      'gpt-3.5-turbo-instruct',
+      'sora-2',
+      'babbage-002',
+    ]
+    for (const id of chat) expect(isOpenAiChatModel(id), id).toBe(true)
+    for (const id of notChat) expect(isOpenAiChatModel(id), id).toBe(false)
   })
 })

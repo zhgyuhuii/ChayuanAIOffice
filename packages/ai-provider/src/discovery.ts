@@ -1,5 +1,6 @@
 import { aiFetch } from './fetch'
 import { httpBodyDetail } from './http-error'
+import { isOpenAiChatModel } from './live-models'
 import type { AiModelEntry } from './types'
 import type { AiWireProtocol } from './types'
 
@@ -17,6 +18,12 @@ export interface DiscoveryTarget {
   ollamaLike?: boolean
   /** route discovery through the local Codex app-server CLI catalog (handled by the electron-side discover wrapper, never here — this module is browser-bundled) */
   codexLike?: boolean
+  /** set to 'openai' by the UI for the real OpenAI vendor: an OpenAI-style
+   * /models answer lists embeddings/speech/realtime/image entries next to the
+   * chat ones, and only ids the chat turn can drive belong in the checklist
+   * (genspark-ai/genoffice#3038). Custom OpenAI-compatible gateways never set
+   * this — their ids need not match the gpt-* shapes. */
+  providerId?: string
   /** Codex CLI path override; empty = auto-discover on PATH */
   cliPath?: string
   /** when set and apiKey is empty, the backend resolves the stored key for this profile */
@@ -115,6 +122,12 @@ async function openAiStyleModels(target: DiscoveryTarget): Promise<AiModelEntry[
         data?: Array<{ id?: string }>
       }
       const ids = (json.data ?? []).map((m) => m?.id).filter((id): id is string => !!id)
+      if (target.providerId === 'openai') {
+        // keep only ids the chat turn can drive; a gateway that serves
+        // non-OpenAI ids under this vendor keeps its full list untouched
+        const chat = ids.filter(isOpenAiChatModel)
+        if (chat.length) return chat.sort().map((id) => ({ id }))
+      }
       if (ids.length) return ids.sort().map((id) => ({ id }))
       lastError = 'the endpoint returned an empty model list'
     } catch (e) {

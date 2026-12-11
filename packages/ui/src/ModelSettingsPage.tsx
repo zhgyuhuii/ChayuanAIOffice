@@ -459,6 +459,9 @@ export function ModelSettingsPage({
     ...(selectedVendor?.ollamaLike || selectedProfile?.ollamaLike ? { ollamaLike: true } : {}),
     ...(selectedVendor?.codexLike ? { codexLike: true } : {}),
     ...(selectedProfile && !apiKeyEffective.trim() ? { profileId: selectedProfile.id } : {}),
+    // the real OpenAI vendor's /models answer is filtered to chat models
+    // (genspark-ai/genoffice#3038); gateways keep their full lists
+    ...(selectedVendor?.id === 'openai' ? { providerId: 'openai' } : {}),
   })
 
   const fetchModels = async () => {
