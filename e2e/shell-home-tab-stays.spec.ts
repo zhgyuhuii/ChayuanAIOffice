@@ -13,7 +13,7 @@ import { launchShell, closeAndSaveVideo, waitForPageWithUrl } from './helpers'
 const VIDEO_DIR = 'shell-home-tab-stays'
 
 const openFromHome = (page: Page, path: string) =>
-  page.evaluate((p) => window.aiOffice.openPath(p), path)
+  page.evaluate((p) => window.chaOffice.openPath(p), path)
 
 /** is the Home tab fully inside the visible part of the strip? */
 const homeInView = (page: Page) =>

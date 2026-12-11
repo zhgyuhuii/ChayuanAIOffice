@@ -26,7 +26,7 @@ test('a folder menu stars every document in that folder', async () => {
   try {
     const starred = () =>
       page.evaluate(async () =>
-        (await window.aiOffice.starred()).entries.map((e) => e.path.split(/[\\/]/).pop()).sort(),
+        (await window.chaOffice.starred()).entries.map((e) => e.path.split(/[\\/]/).pop()).sort(),
       )
     expect(await starred()).toEqual([])
 
