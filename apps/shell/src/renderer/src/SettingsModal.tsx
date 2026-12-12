@@ -14,6 +14,7 @@ import {
   isCloudflareEndpoint,
 } from '../../shared/home-api'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
 import { ModelSettingsPage } from '@chaoffice/ui/ModelSettingsPage'
 import { CapabilitySettingsPage } from '@chaoffice/ui/CapabilitySettingsPage'
@@ -866,7 +867,10 @@ export function SettingsModal({
     })
   }
 
-  return (
+  // portal to <body>: this modal can be opened while the left tree is hidden
+  // (pane-left-collapsed display:none would otherwise swallow the whole
+  // overlay — same reasoning as ConfirmDialog below)
+  return createPortal(
     <div
       className="set-overlay"
       onMouseDown={(e) => {
@@ -1576,6 +1580,7 @@ export function SettingsModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

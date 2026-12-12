@@ -54,7 +54,7 @@ afterEach(() => {
   host.remove()
 })
 
-const q = <T extends HTMLElement>(sel: string) => host.querySelector<T>(sel)!
+const q = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!
 
 async function renderModal(): Promise<void> {
   await act(async () => {
@@ -88,7 +88,7 @@ describe('FeedbackModal', () => {
   it('渲染标题/类型组/输入区，默认选中错误报告', async () => {
     await renderModal()
     expect(q('[data-feedback-dialog]')).toBeTruthy()
-    expect(host.querySelectorAll('[data-feedback-type]')).toHaveLength(3)
+    expect(document.querySelectorAll('[data-feedback-type]')).toHaveLength(3)
     expect(q('[data-feedback-type="bug"]').getAttribute('aria-checked')).toBe('true')
   })
 
@@ -140,6 +140,6 @@ describe('FeedbackModal', () => {
     const [name, mime] = feedbackUpload.mock.calls[0] as [string, string, Uint8Array]
     expect(name).toMatch(/^aioffice-log-\d{8}-\d{4}\.txt$/)
     expect(mime).toBe('text/plain')
-    expect(host.querySelectorAll('[data-feedback-attachment]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-feedback-attachment]')).toHaveLength(1)
   })
 })

@@ -80,7 +80,7 @@ async function openGeneral(api: Partial<HomeApi>): Promise<void> {
     )
     await Promise.resolve()
   })
-  const general = Array.from(host.querySelectorAll<HTMLButtonElement>('.set-nav-item')).find(
+  const general = Array.from(document.querySelectorAll<HTMLButtonElement>('.set-nav-item')).find(
     (button) => button.textContent?.includes('General'),
   )
   await click(general!)
@@ -88,7 +88,7 @@ async function openGeneral(api: Partial<HomeApi>): Promise<void> {
 
 function row(): HTMLElement | null {
   return (
-    Array.from(host.querySelectorAll<HTMLElement>('.set-field')).find((el) =>
+    Array.from(document.querySelectorAll<HTMLElement>('.set-field')).find((el) =>
       el.textContent?.includes('Default app for Office documents'),
     ) ?? null
   )

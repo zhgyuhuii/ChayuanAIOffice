@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import qrCodeIcon from './assets/qrcode.png'
 import type { FeedbackAttachmentMeta } from '../../shared/home-api'
 import { useI18n } from './locale'
@@ -157,7 +158,9 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
     }
   }
 
-  return (
+  // portal to <body>: the feedback entry lives in the sidebar, which is
+  // display:none while the left tree is hidden (pane-left-collapsed)
+  return createPortal(
     <div
       className="fb-overlay"
       onMouseDown={(e) => {
@@ -301,7 +304,8 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
           }}
         />
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

@@ -108,21 +108,21 @@ describe('MCP local server section', () => {
     })
 
     // status line: green dot + running text
-    expect(host.querySelector('.set-status-dot.running')).not.toBeNull()
-    expect(host.textContent).toContain('Running')
+    expect(document.querySelector('.set-status-dot.running')).not.toBeNull()
+    expect(document.body.textContent).toContain('Running')
 
     // connection rows carry both transport URLs
-    expect(host.textContent).toContain('http://127.0.0.1:3093/mcp')
-    expect(host.textContent).toContain('http://127.0.0.1:3093/sse')
+    expect(document.body.textContent).toContain('http://127.0.0.1:3093/mcp')
+    expect(document.body.textContent).toContain('http://127.0.0.1:3093/sse')
 
     // config example names the server apart from the stdio entry, with the streamable URL
-    const code = host.querySelector('.set-code')
+    const code = document.querySelector('.set-code')
     expect(code?.textContent).toContain('"chaoffice-editor"')
     expect(code?.textContent).not.toContain('"chaoffice"')
     expect(code?.textContent).toContain('http://127.0.0.1:3093/mcp')
 
     // the first copy button copies the config example and flashes "Copied"
-    const copyButtons = Array.from(host.querySelectorAll<HTMLButtonElement>('.set-btn'))
+    const copyButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.set-btn'))
     expect(copyButtons.length).toBeGreaterThanOrEqual(4)
     await click(copyButtons[0]!)
     expect(writeText).toHaveBeenCalledWith(code!.textContent)
@@ -140,8 +140,8 @@ describe('MCP local server section', () => {
       url: null,
     })
 
-    expect(host.querySelector('.set-status-dot.running')).toBeNull()
-    expect(host.textContent).toContain('Not running')
+    expect(document.querySelector('.set-status-dot.running')).toBeNull()
+    expect(document.body.textContent).toContain('Not running')
   })
 
   it('background and logging toggles persist through setMcpSettings', async () => {
@@ -155,11 +155,11 @@ describe('MCP local server section', () => {
     })
 
     // health check row sits next to the other connection URLs
-    expect(host.textContent).toContain('http://127.0.0.1:3093/health')
+    expect(document.body.textContent).toContain('http://127.0.0.1:3093/health')
     // logging off: the log-file row is hidden
-    expect(host.textContent).not.toContain('mcp-log.txt')
+    expect(document.body.textContent).not.toContain('mcp-log.txt')
 
-    const bg = host.querySelector<HTMLButtonElement>(
+    const bg = document.querySelector<HTMLButtonElement>(
       '.set-switch[aria-label="Background generation"]',
     )
     expect(bg?.getAttribute('aria-checked')).toBe('false')
@@ -171,7 +171,7 @@ describe('MCP local server section', () => {
       logging: false,
     })
 
-    const log = host.querySelector<HTMLButtonElement>('.set-switch[aria-label="Logging"]')
+    const log = document.querySelector<HTMLButtonElement>('.set-switch[aria-label="Logging"]')
     await click(log!)
     expect(setMcpSettings).toHaveBeenLastCalledWith({
       enabled: true,
@@ -191,19 +191,19 @@ describe('MCP local server section', () => {
       url: 'http://127.0.0.1:3093',
     })
 
-    expect(host.textContent).toContain('mcp-log.txt')
-    const bg = host.querySelector<HTMLButtonElement>(
+    expect(document.body.textContent).toContain('mcp-log.txt')
+    const bg = document.querySelector<HTMLButtonElement>(
       '.set-switch[aria-label="Background generation"]',
     )
     expect(bg?.getAttribute('aria-checked')).toBe('true')
-    const log = host.querySelector<HTMLButtonElement>('.set-switch[aria-label="Logging"]')
+    const log = document.querySelector<HTMLButtonElement>('.set-switch[aria-label="Logging"]')
     expect(log?.getAttribute('aria-checked')).toBe('true')
 
     // the in-pane viewer shows the log tail; refresh/clear/open actions sit beside it
-    const view = host.querySelector<HTMLPreElement>('.set-log')
+    const view = document.querySelector<HTMLPreElement>('.set-log')
     expect(view?.textContent).toContain('[mcp] listening on')
     expect(view?.textContent).toContain('[mcp] tool get_app_info ok')
-    const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('.set-btn'))
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.set-btn'))
     expect(buttons.some((b) => b.textContent === 'Refresh')).toBe(true)
     expect(buttons.some((b) => b.textContent === 'Open')).toBe(true)
     expect(buttons.some((b) => b.textContent === 'Clear')).toBe(true)
@@ -218,7 +218,7 @@ describe('MCP local server section', () => {
       { running: true, enabled: true, port: 3093, logging: true, url: 'http://127.0.0.1:3093' },
       [],
     )
-    const view = host.querySelector('.set-log')
+    const view = document.querySelector('.set-log')
     expect(view?.textContent).toContain('No log entries yet')
   })
 })

@@ -80,7 +80,7 @@ async function mountModal(extra?: Partial<SettingsModalProps>): Promise<void> {
 
 /** the sidebar entry the modal opened on (aria-current rides the active item) */
 function activeNavLabel(): string {
-  const active = host.querySelector('.set-nav-item[aria-current="true"]')
+  const active = document.querySelector('.set-nav-item[aria-current="true"]')
   expect(active).toBeTruthy()
   return (active as HTMLElement).textContent ?? ''
 }
