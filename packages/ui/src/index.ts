@@ -10,6 +10,8 @@ export {
   IconNewChat,
 } from './GensparkPanel'
 export { shortFileError } from './file-error'
+// LOCAL(2026-12-12, main@a782d0a5f): 失败详情带首个堆栈帧（R51 真机排障），见 file-error-origin.ts
+export { errorOrigin, fileErrorDetail } from './file-error-origin'
 export { AiPanelSideButton } from './AiPanelSideButton'
 export { FilesPane, FilesEdgeTab, type FilesPaneProps } from './files-pane/FilesPane'
 export { tFilesPane } from './files-pane/strings'

@@ -813,6 +813,10 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 - 日语/韩语购买页的产品名沿用既有写法「察元AI Office」（汉字），未改拉丁品牌。
 - ja 的「与中文同形」属正常日文（停止/保存/更新 等），守卫对 ja 不做中文原文比对。
 
+### R51 追加（2026-12-12 下午）：Windows/Linux「新建失败/打开失败：Cannot convert undefined or null to object」排障轮
+
+用户报告：对话建文档与「最近」打开文档在 Windows/Linux 均报 `Cannot convert undefined or null to object`（文档编辑器状态栏，`appNewFailed`/`appOpenFailed`，即 `newFile`/`loadFile` 的 catch）。本机（mac）排查结论：**无法复现，且所有环境维度仿真全绿**——①用户确切代码（1.0.25 tag `6d2f1730e`）以 worktree 重建于隔离 profile 真机运行，空白新建/停靠链创建+自动保存/平台伪装（Win32、Linux x86_64 的 navigator.platform+UA+locale）/空存储/窄视口/HiDPI/深色/经典滚动条/CPU 20×/离线/字体延迟 8s 与全拦截，全部正常；②错误无 `ECode:` 前缀=渲染进程本地 TypeError（非 IPC 转发）；③运行时探针（`Object.*` 全包裹）记录一次健康启动的全部 127 个调用点，逐点核对均为库内部代码，静态收网（裸实参 `Object.*`/`Reflect.ownKeys` 全列表人工过目）无可随平台变空的实参；④上游仓无同款报错修复史（至 f444c55a）。**处置**：不做无根猜测性修复，改发「可诊断性」件——`packages/ui/src/file-error-origin.ts`（新本地件）导出 `errorOrigin`（Error 首帧 → `fnName (bundle.js:行号)`）与 `fileErrorDetail`（errno（code 或消息前缀）保持 `shortFileError` 原样，其余拼帧），docs `newFile`/`loadFile` 两处 catch 换用（LOCAL 标记在案）；守卫 `packages/ui/tests/file-error-origin.test.ts`（7 例：帧提取/无名帧/无栈/errno 不拼帧/IPC 前缀 errno/纯文本）。用户在下版或 `--enable-logging` 下重跑一次即可从失败文案或 stderr 读到确切抛出点。**遗留**：等用户回传帧定位后回本文件补根因；snap-1025 worktree 用后已移除。
+
 ## 第五十轮（2026-12-11，上游 53229eda..f444c55a（=v0.14.625-17-gf444c55a）13 提交全吸收逐 pick，施工于 sync/r50；区间无新 tag（HEAD describe=v0.14.625-17）——六段维持 1.0.25.0.14.625，chaofficeUpstreamVersion 维持 0.14.625（R48 先例：区间无新 tag 六段不动））
 
 > 上游 13 提交=**docs 四件**（#3157 右击选中表格单元格保持选区/#3158 制表符格式标记箭头/#3180 NBSP 度数符标记/#3141 文档字重计表格单元格→巨表进阅读模式+#3154 内容控件内 TOC 修订保留（docx-engine compare/parse/patch/revision-xml））+ **sheets 三件**（#3159 R/C 定义名拒绝/#3183 阿拉伯文退格逐字删（delete-grapheme）/#3175 公式插入目标单元格实时预览（function-formula-preview））+ **ai 三件**（#3162 OpenAI 选择器列 key 可达 chat 模型（live-models）/=#3164 大件「仅选中请求+框选区域」：docs Selection only pill+ai-scope-guard 事务过滤器+selection-only context、pdf AiRegionLayer 拖矩形框选（View 按钮+页右键）+区域文字/图片随视觉模型发送、agent-core AgentRunOptions.isolated+requestMessages）+ **shell 三件**（#3178 Home 驻留+Stay on Home 设置+addBackgroundTab/homeIsActive/#3179 整夹加星 starFolderFiles/#3167 语义）+ **pptx-engine 一件**（#3163 图表日期类别月/星期 locale 全称）。

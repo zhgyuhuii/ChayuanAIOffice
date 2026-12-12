@@ -16,6 +16,10 @@ import { Editor } from '@tiptap/core'
 import { GapCursor } from '@tiptap/pm/gapcursor'
 import { history } from '@tiptap/pm/history'
 import { suggestFileName, aiPanelInitiallyOpen, shortFileError } from '@chaoffice/ui'
+// LOCAL(2026-12-12, main@a782d0a5f): 打开/新建失败详情带首个堆栈帧（R51 真机排障）——用户在
+// Windows/Linux 只见「Cannot convert undefined or null to object」无出处，mac 仿真全绿无法复现。
+// 上游若把帧并进 shortFileError 或同类助手，可删本行并回退两处 fileErrorDetail 调用点。
+import { fileErrorDetail } from '@chaoffice/ui'
 import type { ResolvedPos } from '@tiptap/pm/model'
 import { labelTableIndex } from './mail-merge/label-sheet'
 import { NodeSelection, Selection, TextSelection } from '@tiptap/pm/state'
@@ -857,7 +861,8 @@ export async function loadFile(
     if (generation !== openGeneration) return 'superseded'
     // visible failure: the status-bar line alone is easy to miss under the start screen
     console.error('[docs] open failed', err)
-    const detail = shortFileError(err)
+    // LOCAL(2026-12-12, main@a782d0a5f): 详情带首个堆栈帧，见 import 处说明
+    const detail = fileErrorDetail(err)
     ctx.setStatus(t('appOpenFailed', { error: detail }))
     showToast(t('appOpenFailed', { error: detail }), 'error')
     return 'failed'
@@ -1104,7 +1109,8 @@ export async function newFile(ctx: FileActionContext): Promise<boolean | undefin
   } catch (err) {
     if (generation !== openGeneration) return
     console.error('[docs] create failed', err)
-    ctx.setStatus(t('appNewFailed', { error: shortFileError(err) }))
+    // LOCAL(2026-12-12, main@a782d0a5f): 详情带首个堆栈帧，见 import 处说明
+    ctx.setStatus(t('appNewFailed', { error: fileErrorDetail(err) }))
     return false
   }
 }
