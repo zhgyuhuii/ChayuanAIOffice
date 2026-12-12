@@ -127,7 +127,7 @@ export const tr = {
   aiOverloadedError: 'AI hizmeti şu anda yoğun — lütfen biraz sonra yeniden deneyin',
   aiNetworkError: 'Ağ sorunu: AI hizmetine ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin',
   aiCreditsExhausted:
-    'ChaAI Office krediniz tükendi. Yüklemek için genspark.ai/pricing adresini ziyaret edin, sonra yeniden deneyin',
+    'AI kotanız tükendi. aidooo.com satın alma sayfasından satın alın ve yeniden deneyin — diğer özellikler çalışmaya devam eder.',
   aiSumReadAttachment: 'Ek okundu',
   aiSumImageAttachment: 'Resim eki {name}',
   aiSumRead: '{name} okundu',

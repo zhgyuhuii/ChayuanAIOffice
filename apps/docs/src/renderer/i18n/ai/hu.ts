@@ -132,7 +132,7 @@ export const hu = {
   aiNetworkError:
     'Hálózati probléma: nem sikerült elérni az AI-szolgáltatást. Ellenőrizd a kapcsolatot, és próbáld újra',
   aiCreditsExhausted:
-    'Elfogytak a ChaAI Office-kreditjeid. Töltsd fel az egyenlegedet a genspark.ai/pricing oldalon, majd próbáld újra',
+    'Az AI-kvótád elfogyott. Vásárolj az aidooo.com vásárlási oldalán, majd próbáld újra — a többi funkció továbbra is használható.',
   aiSumReadAttachment: 'Melléklet elolvasva',
   aiSumImageAttachment: 'Képmelléklet: {name}',
   aiSumRead: '{name} elolvasva',

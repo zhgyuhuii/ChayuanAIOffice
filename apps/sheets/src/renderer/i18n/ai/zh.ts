@@ -60,7 +60,7 @@ export const zh = {
   aiRegionError: '该模型的厂商不向当前地区提供服务，请换一个模型或切换网络',
   aiOverloadedError: 'AI 服务当前繁忙，请稍后重试',
   aiNetworkError: '网络有问题，无法连接 AI 服务。请检查网络后重试',
-  aiCreditsExhausted: '积分不足，请前往充值页充值',
+  aiCreditsExhausted: 'AI 额度已用完。可前往 aidooo.com 购买页购买后重试，其他功能不受影响。',
   aiToolWorkbookContext: '读取工作表信息',
   aiToolReadRange: '读取范围',
   aiToolReadRangeOf: '读取范围 {range}',

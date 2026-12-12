@@ -108,7 +108,8 @@ export const ms = {
   aiErrRegion: 'Penyedia model ini tidak memberi perkhidmatan di rantau semasa anda — pilih model lain atau tukar rangkaian',
   aiErrOverloaded: 'Perkhidmatan AI sedang sibuk — sila cuba lagi sebentar lagi',
   aiErrNetwork: 'Masalah rangkaian: tidak dapat menghubungi perkhidmatan AI. Semak sambungan anda dan cuba lagi',
-  aiCreditsExhausted: 'Kredit ChaAI Office anda telah habis. Tambah nilai di genspark.ai/pricing dan cuba lagi',
+  aiCreditsExhausted:
+    'Kuota AI anda telah habis. Buat pembelian di halaman pembelian aidooo.com dan cuba lagi — ciri lain masih tersedia.',
   aiErrRequestFailed: 'Gagal menghantar permintaan: {msg}',
   aiErrGenerateFailed: 'Penjanaan gagal',
   aiErrRegenFailed: 'Gagal membuat semula slaid',

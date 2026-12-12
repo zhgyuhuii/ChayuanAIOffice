@@ -60,7 +60,8 @@ export const de = {
   aiRegionError: 'Der Anbieter dieses Modells bedient Ihre aktuelle Region nicht — wählen Sie ein anderes Modell oder wechseln Sie das Netzwerk',
   aiOverloadedError: 'Der KI-Dienst ist derzeit überlastet — bitte gleich erneut versuchen',
   aiNetworkError: 'Netzwerkproblem: Der KI-Dienst ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut',
-  aiCreditsExhausted: 'Guthaben aufgebraucht — auf der Preisseite aufladen',
+  aiCreditsExhausted:
+    'Dein KI-Kontingent ist aufgebraucht. Kaufe auf der Kaufseite von aidooo.com und versuche es erneut — alle anderen Funktionen bleiben verfügbar.',
   aiToolWorkbookContext: 'Arbeitsmappeninformationen lesen',
   aiToolReadRange: 'Bereich lesen',
   aiToolReadRangeOf: 'Bereich {range} lesen',

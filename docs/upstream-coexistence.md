@@ -67,6 +67,8 @@
    ```
 2. **上游新文件带来的品牌串**：同步时照常机械映射（一次性），但**本地新写的用户可见文案一律用 `brandName(lang)`**，不再手写品牌串。
 3. 豁免清单不变：`@chaoffice/*`、`window.chaOffice`、字体族名、`GENOFFICE_*`、`genspark.ai`、CLI bin 名（台账 §9）。
+   **`genspark.ai` 的豁免只限代码调用的 URL/host 串**（2026-12-12 收窄）：翻译表等用户可见文案不得出现它，
+   额度用完的提示统一指向 aidooo.com 购买页——闸 `npm run check:upstream-links`，重放源 `scripts/debrand-ai-strings.json`。
 
 ### 3.3 壳层挂载点：功能实现进组件，壳层只留一行挂钩
 

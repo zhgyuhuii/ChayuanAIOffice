@@ -108,7 +108,8 @@ export const nl = {
   aiErrRegion: 'De aanbieder van dit model bedient uw huidige regio niet — kies een ander model of wissel van netwerk',
   aiErrOverloaded: 'De AI-service is momenteel overbelast — probeer het zo opnieuw',
   aiErrNetwork: 'Netwerkprobleem: kan de AI-service niet bereiken. Controleer je verbinding en probeer het opnieuw',
-  aiCreditsExhausted: 'Je ChaAI Office-credits zijn op. Waardeer op via genspark.ai/pricing en probeer het opnieuw',
+  aiCreditsExhausted:
+    'Je AI-quota is op. Koop op de kooppagina van aidooo.com en probeer het opnieuw — de overige functies blijven beschikbaar.',
   aiErrRequestFailed: 'Verzenden van verzoek mislukt: {msg}',
   aiErrGenerateFailed: 'Genereren mislukt',
   aiErrRegenFailed: 'Dia opnieuw genereren mislukt',

@@ -787,6 +787,32 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 **R41 起点=0ac588ff**（v0.12.852-28-g0ac588ff）。
 
 
+## R51 本地轮（2026-12-12，无上游同步：额度文案指向 / 首页补翻译 / 白板 23 语——施工于 main，基点 58ba07ded）
+
+> 用户三条裁定：①「不要任何充值、不跳转 genspark.ai，搜索整个项目替换为 aidooo.com，可以显示购买页，不影响任意功能的使用」②「补翻译」③「白板扩展到 23 种语言」。
+
+### 做了什么
+
+- **① 额度用尽文案**（`aiCreditsExhausted`，七个编辑器 117 个词条文件 161 条）：统一为「额度已用完 → aidooo.com 购买页」，无「充值」。**功能性 `genspark.ai` 主机串一律不动**（API 主机、host 白名单、XML 命名空间、CDN Referer、服务端错误文本匹配——额度错误的归类本身依赖服务端文本含 `genspark.ai/pricing`，改了反而断功能）。新闸门 `npm run check:upstream-links` 守用户可见面。
+- **② 首页补翻译**：按合并后的**真实生效值**扫描 23 语（不是按文件），三种缺口——vi/cs 的中文原文、tr/hu 整块回退、以及**17 种语言里约 200 个键一直是英文**（欢迎卡片、购买页、反馈对话框、设置项；R42 补 21 语时相当一部分条目直接填了英文原文，之前的探查只查了「中文残留」所以没发现）。合计约 1,100 条英文 + 约 1,000 条中文残留，17 路子代理分语种翻译、脚本织回、逐条比对未触碰条目零差异。
+- **③ 白板 23 语**：上游界面是 `t(英文, 中文)` 二选一。保留调用点不动，`t` 改为按语言查以英文原文为键的词表（界面 289 条×22 语 + 失败提示/对话框 15 条×23 语），上游新增文案自动回落到 en/zh 原文并由守卫报出。
+- **顺带修掉的真机问题**：欢迎语三段拼接无分隔符——英文原文自身就缺尾空格（「Office.I can」粘连），21 个语种统一补空格、8 个语种能力句改句首大写；侧栏分段行（宽 227px）在 10 种语言里超宽被裁，缩短标签。
+
+### 守卫（都做过突变验证）
+
+| 守卫 | 拦什么 |
+|---|---|
+| `tools/check-upstream-links.mjs` | 翻译表里出现 genspark.ai；额度文案不含 aidooo.com |
+| `apps/shell/tests/i18n-translated.test.ts` | 任一语言出现中文原文 / 英文整句未译（显式白名单以外的同形词）；zh-TW 混简体字；欢迎语片段丢尾空格或句首小写 |
+| `apps/whiteboard/tests/i18n.test.ts` | 源码里任一 `t(en, cn)` / 标签表对 / 主进程抛出消息缺译文；中文表与调用点漂移；某语留英文（白名单外）；额度文案丢购买页 |
+
+### 没做的 / 已知边界
+
+- **阿拉伯语、希伯来语的白板不做布局镜像**（文字已是本语言，面板与工具条仍按从左到右排）；其余编辑器沿用既有 RTL 处理。
+- 白板两个原生消息框的译文只经单元测试验证，真机上没有驱动原生对话框。
+- 日语/韩语购买页的产品名沿用既有写法「察元AI Office」（汉字），未改拉丁品牌。
+- ja 的「与中文同形」属正常日文（停止/保存/更新 等），守卫对 ja 不做中文原文比对。
+
 ## 第五十轮（2026-12-11，上游 53229eda..f444c55a（=v0.14.625-17-gf444c55a）13 提交全吸收逐 pick，施工于 sync/r50；区间无新 tag（HEAD describe=v0.14.625-17）——六段维持 1.0.25.0.14.625，chaofficeUpstreamVersion 维持 0.14.625（R48 先例：区间无新 tag 六段不动））
 
 > 上游 13 提交=**docs 四件**（#3157 右击选中表格单元格保持选区/#3158 制表符格式标记箭头/#3180 NBSP 度数符标记/#3141 文档字重计表格单元格→巨表进阅读模式+#3154 内容控件内 TOC 修订保留（docx-engine compare/parse/patch/revision-xml））+ **sheets 三件**（#3159 R/C 定义名拒绝/#3183 阿拉伯文退格逐字删（delete-grapheme）/#3175 公式插入目标单元格实时预览（function-formula-preview））+ **ai 三件**（#3162 OpenAI 选择器列 key 可达 chat 模型（live-models）/=#3164 大件「仅选中请求+框选区域」：docs Selection only pill+ai-scope-guard 事务过滤器+selection-only context、pdf AiRegionLayer 拖矩形框选（View 按钮+页右键）+区域文字/图片随视觉模型发送、agent-core AgentRunOptions.isolated+requestMessages）+ **shell 三件**（#3178 Home 驻留+Stay on Home 设置+addBackgroundTab/homeIsActive/#3179 整夹加星 starFolderFiles/#3167 语义）+ **pptx-engine 一件**（#3163 图表日期类别月/星期 locale 全称）。
@@ -1715,7 +1741,8 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 | 用户可见字符串 `ChaAI Office` | zh/zh-TW 文件→`察元AIOffice`；其他语言→`ChaAI Office`（2026-09-15 起第六轮后新映射，此前已落库的 `ChaOffice` 显示串同规则切换） | i18n prompts、UI 文案 |
 | 标识符 `genoffice` CLI/slug | `chaoffice`（CLI bin/产物名）/`chaoffice`（MCP 服务器名、外部客户端 mcpServers 键、appId/executableName/deb/rpm 包名） | CLI bin 名保留 chaoffice 防破坏脚本 |
 | 豁免：`GENOFFICE_*` 环境变量 | 不改 | 既有约定 |
-| 豁免：`genspark.ai` URL 值与 host 匹配串 | 不改 | 改=断功能 |
+| 豁免：`genspark.ai` URL 值与 host 匹配串（**仅限代码调用面**：API host 默认值、host 白名单、XML 命名空间、CDN Referer、服务端报错文本匹配） | 不改 | 改=断功能；用户可见面不豁免，见下行 |
+| 翻译表里的 `genspark.ai`（上游 `aiCreditsExhausted` 各语言「top up at genspark.ai/pricing」） | 统一为「AI 额度已用完，可前往 aidooo.com 购买页购买后重试，其他功能不受影响」23 语（7 app × 23 = 161 条；`scripts/debrand-ai-strings.json` 同步改值，重放即得新文案） | 用户 2026-12-12 裁定；闸 `npm run check:upstream-links`（`tools/check-upstream-links.mjs`） |
 | ai provider id `'genspark'`（白板 standalone-ai 等） | `'chaoffice'`（providers 键+引用面） | R49 #3104 起：上游后续凡引用该 provider id 的改动须重放到 'chaoffice'（#3148 同族已重放） |
 | 豁免：`ChaOfficePoppins-*`/`ChaOfficeUIKanaJP-*`/`ChaOffice Grid Strut` 等字体族名、`@chaoffice/*` 包作用域、`window.chaOffice` 桥名、i18n 键名（`*ChaOffice*` 驼峰键） | 不改 | 内部标识符/二进制绑定，非用户可见 |
 
@@ -1723,6 +1750,7 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 
 | 日期 | 上游 sha | 争议点 | 用户裁定 |
 |---|---|---|---|
+| 2026-12-12 | —（本地轮） | AI 额度用完提示「请前往 genspark.ai/pricing 充值」（docs/slides 各 23 语、markdown 23 语、sheets/html/chamind/pdf 的 vi/tr/hu/cs 等 161 条）是否保留 | **用户明令**：不要任何充值、不跳转 genspark.ai；全项目替换为 aidooo.com（可显示购买页），不影响任意功能的使用。执行=只替换用户可见文案（见 §9 新增行）；代码调用的 `genspark.ai` URL/host 串按 §9 豁免保留（改=断功能）；不新增跳转按钮（原提示即纯文本，行为不变） |
 | — | — | — | — |
 
 ## 11. LOCAL 挂载台账（施工中追加）
@@ -1753,6 +1781,13 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 | 2026-11-26 | 6a64fc750 | apps/shell/src/main/index.ts | `registerWxAuthIpc()` 一行挂载 + import（实现位于 B 区 wx-auth.ts） | 上游移动=增行 |
 | 2026-11-26 | 6a64fc750 | apps/shell/src/renderer/src/SettingsModal.tsx | ①`section==='account'` pane 分支（补空白根因：nav「账户」按钮切换后无渲染分支，账户 pane 于 0798c9240 被移除后按钮残留）②nav set-nav-account 按钮 wx 头像/昵称覆盖（useWxAccount，未登录维持 authorName/email/未登录现状） | 上游移动=增行；上游若重建账户 pane 则本地 AccountPane 对齐重裁 |
 | 2026-11-26 | 6a64fc750 | apps/shell/src/renderer/src/Home.tsx | 侧栏 account-btn wx 头像/昵称覆盖（useWxAccount + 三元分支，未登录不变） | 上游移动=增行 |
+
+| 2026-12-12 | 58ba07ded | apps/shell/src/renderer/src/i18n-local-strings.ts（B 区） | 用户裁定「补翻译」全量补齐：①vi/cs 中文原文、tr/hu 整块（原 tr 回退 zh、hu 回退 en）②21 语英文残留约 1,100 条（欢迎卡片/购买页/反馈/设置——此前相当一部分条目直接填了英文原文）③zh-TW 购买页 21 条英文 + 5 条简体残留 ④欢迎语拼接片段尾空格与句首大写（开场+能力+行动三段无分隔符拼接，英文原文自身缺空格）⑤侧栏分段标签 10 语缩短（行宽 227px：de/hu/fr/ja/es/it/pt/tr/ar/th）；其中 A 区键（secRecent/secChats 等）以 B 区块内覆盖条目承担。守卫 tests/i18n-translated.test.ts | 上游若为各语补齐词条则覆盖条目自然同值可删；守卫报出未译即补 |
+| 2026-12-12 | 58ba07ded | apps/shell/src/renderer/src/strings.ts | 尾部合并行 `tr`/`hu` 改指向 `localStrings.tr`/`localStrings.hu`（原 `...localStrings.zh`/`...localStrings.en` 回退） | 上游若自带完整 tr/hu 本地词条可回默认 spread |
+| 2026-12-12 | 58ba07ded | apps/whiteboard/src/renderer/{App.tsx, main.tsx, ai/AiPanel.tsx} | 白板界面 23 语：`t` 三处挂载行改 `makeT(language)`（上游为 zh/en 二选一）、`t()` 签名不变；抛出消息 3 处经 `t.error` 转译；对象列表工具名 1 处；选区计数标签改占位符；额度用尽文案 1 处改统一口径；启动失败页标题/原因 2 处。实现全部位于 B 区 `renderer/i18n/`（zh + 21 语词表 + index） | 上游若给 `t(en, cn)` 增加多语参数可撤回挂载行；上游新增文案由 tests/i18n.test.ts 报出补译 |
+| 2026-12-12 | 58ba07ded | apps/whiteboard/src/main/whiteboard-main.ts | 两个消息框（保存失败/关闭前询问）文字经 `failureText`（B 区 `shared/failure-strings.ts`，13 条×23 语）；抛出的消息保持英文 | 上游若本地化对话框可撤回 |
+| 2026-12-12 | 58ba07ded | apps/{docs,sheets,slides,html,chamind}/src/renderer/i18n/ai/*.ts、apps/{markdown,pdf}/src/renderer/i18n/strings.ts | `aiCreditsExhausted` 161 条值：不说「充值」、不指 genspark.ai，统一指向 aidooo.com 购买页（用户裁定 2026-12-12；`scripts/debrand-ai-strings.json` 同步）。上游同步带回原文时由 `npm run check:upstream-links` 报出、按 JSON 重放 | 上游若改文案结构则重裁；该键是用户可见面里唯一会点名上游站点的词条 |
+| 2026-12-12 | 58ba07ded | 根 package.json | `check:upstream-links` 脚本行（实现 B 区 `tools/check-upstream-links.mjs`：翻译表内不得出现 genspark.ai、额度文案须含 aidooo.com） | 与品牌守卫同寿命 |
 
 ## 12. 拒绝清单（同步时对上游 newChat 相关改动逐个裁决；制度 §5.2/§5.3）
 

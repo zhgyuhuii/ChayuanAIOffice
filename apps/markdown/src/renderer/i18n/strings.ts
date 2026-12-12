@@ -224,7 +224,7 @@ const upstreamStrings = {
     aiRegionError: '该模型的厂商不向当前地区提供服务，请换一个模型或切换网络',
     aiOverloadedError: 'AI 服务当前繁忙，请稍后重试',
     aiNetworkError: '网络有问题，无法连接 AI 服务。请检查网络后重试',
-    aiCreditsExhausted: '积分不足，请前往 genspark.ai 充值',
+    aiCreditsExhausted: 'AI 额度已用完。可前往 aidooo.com 购买页购买后重试，其他功能不受影响。',
     aiOpenAssistant: '打开 AI 助手',
     aiNameFile: '用 AI 起名…',
     aiSummarizeBtn: 'AI 总结',
@@ -520,7 +520,8 @@ const upstreamStrings = {
     aiOverloadedError: 'The AI service is busy right now — please try again in a moment',
     aiNetworkError:
       'Network problem: could not reach the AI service. Check your connection and try again',
-    aiCreditsExhausted: 'Out of credits — top up at genspark.ai',
+    aiCreditsExhausted:
+      'Your AI quota has run out. Purchase on the buy page at aidooo.com, then try again — other features keep working.',
     aiOpenAssistant: 'Open AI assistant',
     aiNameFile: 'Name with AI…',
     aiSummarizeBtn: 'AI Summarize',
@@ -818,7 +819,8 @@ const upstreamStrings = {
       'Nhà cung cấp của mô hình này không phục vụ khu vực hiện tại của bạn — hãy chọn mô hình khác hoặc đổi mạng',
     aiOverloadedError: 'Dịch vụ AI hiện đang bận — vui lòng thử lại sau giây lát',
     aiNetworkError: 'Sự cố mạng: không thể kết nối với dịch vụ AI. Kiểm tra kết nối và thử lại',
-    aiCreditsExhausted: 'Đã hết tín dụng — nạp thêm tại genspark.ai',
+    aiCreditsExhausted:
+      'Hạn mức AI đã dùng hết. Hãy mua tại trang mua hàng trên aidooo.com rồi thử lại — các tính năng khác vẫn hoạt động bình thường.',
     aiOpenAssistant: 'Mở trợ lý AI',
     aiNameFile: 'Đặt tên bằng AI…',
     aiSummarizeBtn: 'AI Tóm tắt',
@@ -1117,7 +1119,8 @@ const upstreamStrings = {
     aiOverloadedError: 'AI hizmeti şu anda yoğun — lütfen biraz sonra yeniden deneyin',
     aiNetworkError:
       'Ağ sorunu: AI hizmetine ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin',
-    aiCreditsExhausted: 'Krediniz bitti — genspark.ai adresinden yükleyin',
+    aiCreditsExhausted:
+      'AI kotanız tükendi. aidooo.com satın alma sayfasından satın alın ve yeniden deneyin — diğer özellikler çalışmaya devam eder.',
     aiOpenAssistant: 'AI asistanını aç',
     aiNameFile: 'AI ile adlandır',
     aiSummarizeBtn: 'AI Özet',
@@ -1421,7 +1424,8 @@ const upstreamStrings = {
     aiOverloadedError: 'Az AI-szolgáltatás jelenleg túlterhelt — próbáld újra egy pillanat múlva',
     aiNetworkError:
       'Hálózati probléma: nem sikerült elérni az AI-szolgáltatást. Ellenőrizd a kapcsolatot, és próbáld újra',
-    aiCreditsExhausted: 'Elfogytak a kreditek — töltsd fel a genspark.ai oldalon',
+    aiCreditsExhausted:
+      'Az AI-kvótád elfogyott. Vásárolj az aidooo.com vásárlási oldalán, majd próbáld újra — a többi funkció továbbra is használható.',
     aiOpenAssistant: 'AI-asszisztens megnyitása',
     aiNameFile: 'Névadás AI-val…',
     aiSummarizeBtn: 'AI összefoglalás',
@@ -1722,7 +1726,8 @@ const upstreamStrings = {
     aiOverloadedError: 'AI サービスが混み合っています。しばらくしてからもう一度お試しください',
     aiNetworkError:
       'ネットワークに問題があり、AI サービスに接続できません。接続を確認して再試行してください',
-    aiCreditsExhausted: 'クレジット不足です。genspark.ai でチャージしてください',
+    aiCreditsExhausted:
+      'AIの利用枠が尽きました。aidooo.com の購入ページで購入してから、もう一度お試しください。他の機能はそのままご利用いただけます。',
     aiOpenAssistant: 'AI アシスタントを開く',
     aiNameFile: 'AI で名前を変更…',
     aiSummarizeBtn: 'AI 要約',
@@ -2020,7 +2025,8 @@ const upstreamStrings = {
     aiOverloadedError: 'AI 서비스가 혼잡합니다. 잠시 후 다시 시도해 주세요',
     aiNetworkError:
       '네트워크에 문제가 있어 AI 서비스에 연결할 수 없습니다. 연결을 확인한 후 다시 시도해 주세요',
-    aiCreditsExhausted: '크레딧이 부족합니다. genspark.ai에서 충전하세요',
+    aiCreditsExhausted:
+      'AI 사용량이 모두 소진되었습니다. aidooo.com 구매 페이지에서 구매한 후 다시 시도하세요. 다른 기능은 계속 정상적으로 사용할 수 있습니다.',
     aiOpenAssistant: 'AI 어시스턴트 열기',
     aiNameFile: 'AI로 이름 지정…',
     aiSummarizeBtn: 'AI 요약',
@@ -2322,7 +2328,8 @@ const upstreamStrings = {
     aiOverloadedError: "Le service d'IA est actuellement surchargé — réessayez dans un instant",
     aiNetworkError:
       'Problème réseau : impossible de joindre le service IA. Vérifiez votre connexion et réessayez',
-    aiCreditsExhausted: 'Crédits épuisés — rechargez sur genspark.ai',
+    aiCreditsExhausted:
+      'Votre quota d’IA est épuisé. Effectuez l’achat sur la page d’achat d’aidooo.com, puis réessayez — les autres fonctions restent disponibles.',
     aiOpenAssistant: "Ouvrir l'assistant IA",
     aiNameFile: "Nommer avec l'IA…",
     aiSummarizeBtn: 'Résumé IA',
@@ -2627,7 +2634,8 @@ const upstreamStrings = {
     aiOverloadedError: 'Der KI-Dienst ist derzeit überlastet — bitte gleich erneut versuchen',
     aiNetworkError:
       'Netzwerkproblem: Der KI-Dienst ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut',
-    aiCreditsExhausted: 'Guthaben aufgebraucht — bei genspark.ai aufladen',
+    aiCreditsExhausted:
+      'Dein KI-Kontingent ist aufgebraucht. Kaufe auf der Kaufseite von aidooo.com und versuche es erneut — alle anderen Funktionen bleiben verfügbar.',
     aiOpenAssistant: 'KI-Assistent öffnen',
     aiNameFile: 'Mit KI benennen…',
     aiSummarizeBtn: 'KI-Zusammenfassung',
@@ -2929,7 +2937,8 @@ const upstreamStrings = {
       'El servicio de IA está saturado en este momento; inténtalo de nuevo en unos instantes',
     aiNetworkError:
       'Problema de red: no se pudo conectar con el servicio de IA. Comprueba tu conexión e inténtalo de nuevo',
-    aiCreditsExhausted: 'Sin créditos — recarga en genspark.ai',
+    aiCreditsExhausted:
+      'Tu cuota de IA se ha agotado. Compra en la página de compra de aidooo.com y vuelve a intentarlo — las demás funciones siguen disponibles.',
     aiOpenAssistant: 'Abrir asistente de IA',
     aiNameFile: 'Nombrar con IA…',
     aiSummarizeBtn: 'Resumen IA',
@@ -3226,7 +3235,8 @@ const upstreamStrings = {
     aiOverloadedError: 'บริการ AI มีผู้ใช้งานจำนวนมากในขณะนี้ โปรดลองอีกครั้งในอีกสักครู่',
     aiNetworkError:
       'เครือข่ายมีปัญหา ไม่สามารถเชื่อมต่อบริการ AI ได้ โปรดตรวจสอบการเชื่อมต่อแล้วลองใหม่',
-    aiCreditsExhausted: 'เครดิตหมด — เติมได้ที่ genspark.ai',
+    aiCreditsExhausted:
+      'โควตา AI ของคุณหมดแล้ว โปรดซื้อได้ที่หน้าซื้อของ aidooo.com แล้วลองใหม่ — ฟีเจอร์อื่นๆ ยังใช้งานได้ตามปกติ',
     aiOpenAssistant: 'เปิดผู้ช่วย AI',
     aiNameFile: 'ตั้งชื่อด้วย AI…',
     aiSummarizeBtn: 'สรุปด้วย AI',
@@ -3524,7 +3534,8 @@ const upstreamStrings = {
     aiOverloadedError: 'Layanan AI sedang sibuk — silakan coba lagi sebentar lagi',
     aiNetworkError:
       'Masalah jaringan: tidak dapat terhubung ke layanan AI. Periksa koneksi Anda lalu coba lagi',
-    aiCreditsExhausted: 'Kredit habis — isi ulang di genspark.ai',
+    aiCreditsExhausted:
+      'Kuota AI Anda telah habis. Lakukan pembelian di halaman pembelian aidooo.com lalu coba lagi — fitur lain tetap dapat digunakan.',
     aiOpenAssistant: 'Buka asisten AI',
     aiNameFile: 'Beri nama dengan AI…',
     aiSummarizeBtn: 'Ringkasan AI',
@@ -3823,7 +3834,8 @@ const upstreamStrings = {
     aiOverloadedError: 'Сервис ИИ сейчас перегружен — повторите попытку чуть позже',
     aiNetworkError:
       'Проблема с сетью: не удалось подключиться к сервису ИИ. Проверьте подключение и повторите попытку',
-    aiCreditsExhausted: 'Кредиты закончились — пополните на genspark.ai',
+    aiCreditsExhausted:
+      'Квота ИИ исчерпана. Купите на странице покупки aidooo.com и повторите попытку — остальные функции по-прежнему доступны.',
     aiOpenAssistant: 'Открыть ИИ-ассистента',
     aiNameFile: 'Назвать с помощью ИИ…',
     aiSummarizeBtn: 'ИИ-резюме',
@@ -4118,7 +4130,8 @@ const upstreamStrings = {
     aiOverloadedError: 'خدمة الذكاء الاصطناعي مشغولة حاليًا — يرجى المحاولة مرة أخرى بعد قليل',
     aiNetworkError:
       'مشكلة في الشبكة: تعذّر الوصول إلى خدمة الذكاء الاصطناعي. تحقق من الاتصال وحاول مجددًا',
-    aiCreditsExhausted: 'نفدت الأرصدة — أعد الشحن على genspark.ai',
+    aiCreditsExhausted:
+      'نفدت حصتك من الذكاء الاصطناعي. اشترِ من صفحة الشراء على aidooo.com ثم أعد المحاولة — بقية الميزات ما زالت متاحة.',
     aiOpenAssistant: 'فتح مساعد الذكاء الاصطناعي',
     aiNameFile: 'التسمية بالذكاء الاصطناعي…',
     aiSummarizeBtn: 'تلخيص AI',
@@ -4419,7 +4432,8 @@ const upstreamStrings = {
       'O serviço de IA está sobrecarregado no momento — tente novamente em instantes',
     aiNetworkError:
       'Problema de rede: não foi possível conectar ao serviço de IA. Verifique sua conexão e tente novamente',
-    aiCreditsExhausted: 'Créditos esgotados — recarregue em genspark.ai',
+    aiCreditsExhausted:
+      'Sua cota de IA acabou. Faça a compra na página de compra em aidooo.com e tente novamente — os demais recursos continuam disponíveis.',
     aiOpenAssistant: 'Abrir assistente de IA',
     aiNameFile: 'Nomear com IA…',
     aiSummarizeBtn: 'Resumo IA',
@@ -4720,7 +4734,8 @@ const upstreamStrings = {
     aiOverloadedError: 'Il servizio IA è momentaneamente sovraccarico — riprova tra poco',
     aiNetworkError:
       'Problema di rete: impossibile raggiungere il servizio IA. Controlla la connessione e riprova',
-    aiCreditsExhausted: 'Crediti esauriti — ricarica su genspark.ai',
+    aiCreditsExhausted:
+      'La tua quota AI è esaurita. Acquista dalla pagina di acquisto di aidooo.com e riprova — le altre funzioni restano disponibili.',
     aiOpenAssistant: 'Apri assistente IA',
     aiNameFile: 'Assegna un nome con IA…',
     aiSummarizeBtn: 'Riassunto IA',
@@ -5020,7 +5035,8 @@ const upstreamStrings = {
     aiOverloadedError: 'Usługa AI jest obecnie przeciążona — spróbuj ponownie za chwilę',
     aiNetworkError:
       'Problem z siecią: nie można połączyć się z usługą AI. Sprawdź połączenie i spróbuj ponownie',
-    aiCreditsExhausted: 'Brak kredytów — doładuj na genspark.ai',
+    aiCreditsExhausted:
+      'Twój limit AI został wyczerpany. Kup na stronie zakupu aidooo.com i spróbuj ponownie — pozostałe funkcje są nadal dostępne.',
     aiOpenAssistant: 'Otwórz asystenta AI',
     aiNameFile: 'Nazwij za pomocą AI…',
     aiSummarizeBtn: 'Podsumowanie AI',
@@ -5301,7 +5317,8 @@ const upstreamStrings = {
     aiOverloadedError: 'Služba AI je právě zaneprázdněna – zkuste to za chvíli znovu',
     aiNetworkError:
       'Problém se sítí: službu AI se nepodařilo kontaktovat. Zkontrolujte připojení a zkuste to znovu',
-    aiCreditsExhausted: 'Došly kredity – dobijte je na genspark.ai',
+    aiCreditsExhausted:
+      'Vaše kvóta AI je vyčerpaná. Zakupte na nákupní stránce aidooo.com a zkuste to znovu — ostatní funkce zůstávají k dispozici.',
     aiOpenAssistant: 'Otevřít asistenta AI',
     aiNameFile: 'Pojmenovat pomocí AI…',
     aiSummarizeBtn: 'Shrnout pomocí AI',
@@ -5618,7 +5635,8 @@ const upstreamStrings = {
     aiOverloadedError: 'De AI-service is momenteel overbelast — probeer het zo opnieuw',
     aiNetworkError:
       'Netwerkprobleem: kan de AI-service niet bereiken. Controleer je verbinding en probeer het opnieuw',
-    aiCreditsExhausted: 'Credits op — waardeer op via genspark.ai',
+    aiCreditsExhausted:
+      'Je AI-quota is op. Koop op de kooppagina van aidooo.com en probeer het opnieuw — de overige functies blijven beschikbaar.',
     aiOpenAssistant: 'AI-assistent openen',
     aiNameFile: 'Naam geven met AI…',
     aiSummarizeBtn: 'AI-samenvatting',
@@ -5916,7 +5934,8 @@ const upstreamStrings = {
     aiOverloadedError: 'Perkhidmatan AI sedang sibuk — sila cuba lagi sebentar lagi',
     aiNetworkError:
       'Masalah rangkaian: tidak dapat menghubungi perkhidmatan AI. Semak sambungan anda dan cuba lagi',
-    aiCreditsExhausted: 'Kredit habis — tambah nilai di genspark.ai',
+    aiCreditsExhausted:
+      'Kuota AI anda telah habis. Buat pembelian di halaman pembelian aidooo.com dan cuba lagi — ciri lain masih tersedia.',
     aiOpenAssistant: 'Buka pembantu AI',
     aiNameFile: 'Namakan dengan AI…',
     aiSummarizeBtn: 'Ringkasan AI',
@@ -6208,7 +6227,8 @@ const upstreamStrings = {
     aiRegionError: 'ספק המודל הזה אינו פועל באזור הנוכחי שלך — בחרו מודל אחר או החליפו רשת',
     aiOverloadedError: 'שירות ה-AI עמוס כרגע — נסו שוב בעוד רגע',
     aiNetworkError: 'בעיית רשת: לא ניתן להתחבר לשירות ה-AI. בדוק את החיבור ונסה שוב',
-    aiCreditsExhausted: 'נגמרו הקרדיטים — טענו ב-genspark.ai',
+    aiCreditsExhausted:
+      'מכסת ה-AI שלך אזלה. יש לרכוש בעמוד הרכישה של aidooo.com ולנסות שוב — שאר התכונות נותרו זמינות.',
     aiOpenAssistant: 'פתחו את עוזר ה-AI',
     aiNameFile: 'מתן שם באמצעות AI…',
     aiSummarizeBtn: 'סיכום AI',
@@ -6506,7 +6526,8 @@ const upstreamStrings = {
     aiOverloadedError: 'AI सेवा अभी व्यस्त है — कृपया थोड़ी देर बाद फिर से प्रयास करें',
     aiNetworkError:
       'नेटवर्क समस्या: AI सेवा से कनेक्ट नहीं हो सका। कनेक्शन जांचें और फिर से प्रयास करें',
-    aiCreditsExhausted: 'क्रेडिट समाप्त — genspark.ai पर रिचार्ज करें',
+    aiCreditsExhausted:
+      'आपका AI कोटा समाप्त हो गया है। aidooo.com के खरीद पृष्ठ से खरीदें और फिर से प्रयास करें — बाकी सुविधाएँ पहले की तरह उपलब्ध हैं।',
     aiOpenAssistant: 'AI सहायक खोलें',
     aiNameFile: 'AI से नाम दें…',
     aiSummarizeBtn: 'AI सारांश',
@@ -6798,7 +6819,7 @@ const upstreamStrings = {
     aiRegionError: '該模型的廠商不向目前地區提供服務，請換一個模型或切換網路',
     aiOverloadedError: 'AI 服務目前繁忙，請稍後重試',
     aiNetworkError: '網路有問題，無法連接 AI 服務。請檢查網路後重試',
-    aiCreditsExhausted: '點數不足，請前往 genspark.ai 儲值',
+    aiCreditsExhausted: 'AI 額度已用完。可前往 aidooo.com 購買頁購買後重試，其他功能不受影響。',
     aiOpenAssistant: '開啟 AI 助手',
     aiNameFile: '用 AI 命名…',
     aiSummarizeBtn: 'AI 總結',

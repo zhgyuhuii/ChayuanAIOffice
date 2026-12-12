@@ -108,7 +108,8 @@ export const id = {
   aiErrRegion: 'Penyedia model ini tidak melayani wilayah Anda saat ini — pilih model lain atau ganti jaringan',
   aiErrOverloaded: 'Layanan AI sedang sibuk — silakan coba lagi sebentar lagi',
   aiErrNetwork: 'Masalah jaringan: tidak dapat terhubung ke layanan AI. Periksa koneksi Anda lalu coba lagi',
-  aiCreditsExhausted: 'Kredit ChaAI Office Anda telah habis. Isi ulang di genspark.ai/pricing lalu coba lagi',
+  aiCreditsExhausted:
+    'Kuota AI Anda telah habis. Lakukan pembelian di halaman pembelian aidooo.com lalu coba lagi — fitur lain tetap dapat digunakan.',
   aiErrRequestFailed: 'Gagal mengirim permintaan: {msg}',
   aiErrGenerateFailed: 'Pembuatan gagal',
   aiErrRegenFailed: 'Gagal membuat ulang halaman',

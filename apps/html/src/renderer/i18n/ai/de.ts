@@ -3,7 +3,8 @@ export const de = {
   aiCollapsePanel: 'Panel einklappen',
   aiComposerPlaceholder: 'KI schreiben oder bearbeiten lassen…',
   aiCopyReplyTitle: 'Antwort kopieren',
-  aiCreditsExhausted: 'Guthaben aufgebraucht — auf der Preisseite aufladen',
+  aiCreditsExhausted:
+    'Dein KI-Kontingent ist aufgebraucht. Kaufe auf der Kaufseite von aidooo.com und versuche es erneut — alle anderen Funktionen bleiben verfügbar.',
   aiEmptyTitle: 'Eine Seite mit KI gestalten',
   aiEmptyBody:
     'Landingpage, Bericht, Poster – nennen Sie Zweck und Zielgruppe; die KI schlägt zuerst ein Briefing vor und baut dann die Seite',

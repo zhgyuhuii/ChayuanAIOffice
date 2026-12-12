@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -39,6 +40,7 @@ import { useBarDock } from './dock/useBarDock'
 import { laneKey, useLaneLayout, type LaneName } from './dock/useLaneLayout'
 import { FormulaEditor } from './formula/FormulaEditor'
 import { DEFAULT_FORMULA_INK, formulaEditorStyle } from './formula/edit'
+import { makeT } from './i18n'
 
 const tools = [
   ['select', 'V', 'Select', '选择'],
@@ -210,8 +212,9 @@ function useMediaQuery(query: string): boolean {
 }
 
 export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi }) {
-  const zh = initial.language.startsWith('zh')
-  const t = (en: string, cn: string) => (zh ? cn : en)
+  // LOCAL(2026-12-12, main@58ba07ded): 界面文字 23 语——t() 按界面语言查 ./i18n 词表（上游为 zh/en 二选一）。
+  // 上游若给 t 增加多语参数可撤回本行；t(en, cn) 签名不变期间保留。
+  const t = useMemo(() => makeT(initial.language), [initial.language])
   const [board, setBoard] = useState(initial.board)
   const current = useRef(initial.board)
   const saved = useRef(initial.board)
@@ -452,14 +455,14 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
             refreshStatus((v) => v + 1)
           }
         })
-        .catch((reason: unknown) => setError(String(reason)))
+        .catch((reason: unknown) => setError(t.error(reason)))
         .finally(() => {
           sentForSave.current = undefined
           activeSave.current = undefined
         })
       return activeSave.current
     },
-    [api],
+    [api, t],
   )
 
   useEffect(() => {
@@ -589,7 +592,7 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
       setSelection(new Set([shape.id]))
       chooseTool('select')
     } catch (reason) {
-      setError(String(reason))
+      setError(t.error(reason))
     }
   }
 
@@ -948,7 +951,7 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
         else setError(t('Could not export PNG.', '无法导出 PNG。'))
       }, 'image/png')
     } catch (reason) {
-      setError(String(reason))
+      setError(t.error(reason))
     } finally {
       URL.revokeObjectURL(url)
     }
@@ -1004,7 +1007,12 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
         ? t('Diamond', '菱形')
         : shape.type === 'formula'
           ? shape.latex || t('Formula', '公式')
-          : (tools.find((entry) => entry[0] === shape.type)?.[zh ? 3 : 2] ?? shape.type))
+          : objectToolName(shape.type))
+  /** a shape drawn by a tool is listed under the tool's name, in the UI language */
+  const objectToolName = (type: string): string => {
+    const entry = tools.find((item) => item[0] === type)
+    return entry ? t(entry[2], entry[3]) : type
+  }
   const list = board.shapes.filter(
     (shape) =>
       (panel !== 'frames' || shape.type === 'frame') &&

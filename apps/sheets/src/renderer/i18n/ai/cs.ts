@@ -68,7 +68,7 @@ export const cs = {
   aiNetworkError:
     'Problém se sítí: službu AI se nepodařilo kontaktovat. Zkontrolujte připojení a zkuste to znovu',
   aiCreditsExhausted:
-    'Vaše kredity ChaAI Office jsou vyčerpány. Dobijte je na genspark.ai/pricing a zkuste to znovu',
+    'Vaše kvóta AI je vyčerpaná. Zakupte na nákupní stránce aidooo.com a zkuste to znovu — ostatní funkce zůstávají k dispozici.',
   aiToolWorkbookContext: 'Načtení informací o sešitu',
   aiToolReadRange: 'Načtení oblasti',
   aiToolReadRangeOf: 'Načtení oblasti {range}',

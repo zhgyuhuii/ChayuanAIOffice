@@ -129,7 +129,7 @@ export const ru = {
   aiNetworkError:
     'Проблема с сетью: не удалось подключиться к сервису ИИ. Проверьте подключение и повторите попытку',
   aiCreditsExhausted:
-    'Кредиты ChaAI Office исчерпаны. Пополните баланс на genspark.ai/pricing и повторите попытку',
+    'Квота ИИ исчерпана. Купите на странице покупки aidooo.com и повторите попытку — остальные функции по-прежнему доступны.',
   aiSumReadAttachment: 'Чтение вложения',
   aiSumImageAttachment: 'Вложенное изображение {name}',
   aiSumRead: 'Чтение {name}',

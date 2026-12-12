@@ -130,7 +130,7 @@ export const nl = {
   aiNetworkError:
     'Netwerkprobleem: kan de AI-service niet bereiken. Controleer je verbinding en probeer het opnieuw',
   aiCreditsExhausted:
-    'Je ChaAI Office-credits zijn op. Waardeer op via genspark.ai/pricing en probeer het opnieuw',
+    'Je AI-quota is op. Koop op de kooppagina van aidooo.com en probeer het opnieuw — de overige functies blijven beschikbaar.',
   aiSumReadAttachment: 'Bijlage lezen',
   aiSumImageAttachment: 'Afbeeldingsbijlage {name}',
   aiSumRead: '{name} lezen',

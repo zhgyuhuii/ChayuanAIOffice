@@ -108,7 +108,8 @@ export const pl = {
   aiErrRegion: 'Dostawca tego modelu nie obsługuje Twojego obecnego regionu — wybierz inny model lub zmień sieć',
   aiErrOverloaded: 'Usługa AI jest obecnie przeciążona — spróbuj ponownie za chwilę',
   aiErrNetwork: 'Problem z siecią: nie można połączyć się z usługą AI. Sprawdź połączenie i spróbuj ponownie',
-  aiCreditsExhausted: 'Twoje kredyty ChaAI Office wyczerpały się. Doładuj konto na genspark.ai/pricing i spróbuj ponownie',
+  aiCreditsExhausted:
+    'Twój limit AI został wyczerpany. Kup na stronie zakupu aidooo.com i spróbuj ponownie — pozostałe funkcje są nadal dostępne.',
   aiErrRequestFailed: 'Wysłanie żądania nie powiodło się: {msg}',
   aiErrGenerateFailed: 'Generowanie nie powiodło się',
   aiErrRegenFailed: 'Ponowne wygenerowanie slajdu nie powiodło się',

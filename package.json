@@ -25,6 +25,7 @@
     "check:generated-fonts": "node tools/check-generated-fonts.mjs",
     "check:help-langs": "node tools/check-help-langs.mjs",
     "check:skill-version": "node tools/check-skill-version.mjs",
+    "check:upstream-links": "node tools/check-upstream-links.mjs",
     "check:theme-colors": "node tools/check-theme-colors.mjs",
     "check:word-truths": "node tools/truths-coverage.mjs --check",
     "dev": "concurrently -k -n docs,sheets,slides,pdf,markdown,html,whiteboard,chamind,shell -c blue,green,yellow,red,cyan,white,gray,magenta,blue \"npm run dev:renderer -w @chaoffice/docs\" \"npm run dev:renderer -w @chaoffice/sheets\" \"npm run dev:renderer -w @chaoffice/slides\" \"npm run dev:renderer -w @chaoffice/pdf\" \"npm run dev:renderer -w @chaoffice/markdown\" \"npm run dev:renderer -w @chaoffice/html\" \"npm run dev:renderer -w @chaoffice/whiteboard\" \"npm run dev:renderer -w @chaoffice/chamind\" \"node scripts/dev-shell.mjs\"",

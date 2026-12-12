@@ -60,7 +60,8 @@ export const es = {
   aiRegionError: 'El proveedor de este modelo no da servicio en tu región actual — elige otro modelo o cambia de red',
   aiOverloadedError: 'El servicio de IA está saturado en este momento; inténtalo de nuevo en unos instantes',
   aiNetworkError: 'Problema de red: no se pudo conectar con el servicio de IA. Comprueba tu conexión e inténtalo de nuevo',
-  aiCreditsExhausted: 'Sin créditos — recarga en la página de precios',
+  aiCreditsExhausted:
+    'Tu cuota de IA se ha agotado. Compra en la página de compra de aidooo.com y vuelve a intentarlo — las demás funciones siguen disponibles.',
   aiToolWorkbookContext: 'Leer información del libro',
   aiToolReadRange: 'Leer rango',
   aiToolReadRangeOf: 'Leer rango {range}',

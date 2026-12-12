@@ -60,7 +60,8 @@ export const nl = {
   aiRegionError: 'De aanbieder van dit model bedient uw huidige regio niet — kies een ander model of wissel van netwerk',
   aiOverloadedError: 'De AI-service is momenteel overbelast — probeer het zo opnieuw',
   aiNetworkError: 'Netwerkprobleem: kan de AI-service niet bereiken. Controleer je verbinding en probeer het opnieuw',
-  aiCreditsExhausted: 'Credits op —waardeer op via de prijspagina',
+  aiCreditsExhausted:
+    'Je AI-quota is op. Koop op de kooppagina van aidooo.com en probeer het opnieuw — de overige functies blijven beschikbaar.',
   aiToolWorkbookContext: 'Werkmapgegevens lezen',
   aiToolReadRange: 'Bereik lezen',
   aiToolReadRangeOf: 'Bereik {range} lezen',

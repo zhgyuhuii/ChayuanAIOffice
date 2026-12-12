@@ -108,7 +108,8 @@ export const it = {
   aiErrRegion: 'Il fornitore di questo modello non serve la tua regione attuale — scegli un altro modello o cambia rete',
   aiErrOverloaded: 'Il servizio IA è momentaneamente sovraccarico — riprova tra poco',
   aiErrNetwork: 'Problema di rete: impossibile raggiungere il servizio IA. Controlla la connessione e riprova',
-  aiCreditsExhausted: 'I tuoi crediti ChaAI Office sono esauriti. Ricarica su genspark.ai/pricing e riprova',
+  aiCreditsExhausted:
+    'La tua quota AI è esaurita. Acquista dalla pagina di acquisto di aidooo.com e riprova — le altre funzioni restano disponibili.',
   aiErrRequestFailed: 'Invio della richiesta non riuscito: {msg}',
   aiErrGenerateFailed: 'Generazione non riuscita',
   aiErrRegenFailed: 'Rigenerazione della diapositiva non riuscita',

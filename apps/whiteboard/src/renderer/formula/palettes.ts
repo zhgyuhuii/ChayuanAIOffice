@@ -150,7 +150,7 @@ export const SYMBOL_SECTIONS: PaletteSection[] = [
 export const STRUCTURE_SECTIONS: PaletteSection[] = [
   {
     id: 'structures',
-    name: ['Templates', '结构'],
+    name: ['Structures', '结构'],
     items: [
       item('\\frac{}{}', '□⁄□', 'Fraction', '分式'),
       item('\\sqrt{}', '√□', 'Square root', '根式'),

@@ -3,7 +3,8 @@ export const nl = {
   aiCollapsePanel: 'Paneel inklappen',
   aiComposerPlaceholder: 'Vraag AI te schrijven of bewerken…',
   aiCopyReplyTitle: 'Antwoord kopiëren',
-  aiCreditsExhausted: 'Credits op —waardeer op via de prijspagina',
+  aiCreditsExhausted:
+    'Je AI-quota is op. Koop op de kooppagina van aidooo.com en probeer het opnieuw — de overige functies blijven beschikbaar.',
   aiEmptyTitle: 'Ontwerp een pagina met AI',
   aiEmptyBody:
     'Landingspagina, rapport, poster: zeg waarvoor en voor wie; de AI stelt eerst een briefing voor en bouwt daarna de pagina',

@@ -60,7 +60,8 @@ export const ko = {
   aiRegionError: '이 모델의 제공업체는 현재 지역에서 서비스를 제공하지 않습니다. 다른 모델을 선택하거나 네트워크를 변경하세요',
   aiOverloadedError: 'AI 서비스가 혼잡합니다. 잠시 후 다시 시도해 주세요',
   aiNetworkError: '네트워크에 문제가 있어 AI 서비스에 연결할 수 없습니다. 연결을 확인한 후 다시 시도해 주세요',
-  aiCreditsExhausted: '크레딧이 부족합니다. 충전 페이지에서 충전하세요',
+  aiCreditsExhausted:
+    'AI 사용량이 모두 소진되었습니다. aidooo.com 구매 페이지에서 구매한 후 다시 시도하세요. 다른 기능은 계속 정상적으로 사용할 수 있습니다.',
   aiToolWorkbookContext: '통합 문서 정보 읽기',
   aiToolReadRange: '범위 읽기',
   aiToolReadRangeOf: '범위 {range} 읽기',

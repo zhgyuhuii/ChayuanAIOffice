@@ -60,7 +60,8 @@ export const pt = {
   aiRegionError: 'O fornecedor deste modelo não atende à sua região atual — escolha outro modelo ou mude de rede',
   aiOverloadedError: 'O serviço de IA está sobrecarregado no momento — tente novamente em instantes',
   aiNetworkError: 'Problema de rede: não foi possível conectar ao serviço de IA. Verifique sua conexão e tente novamente',
-  aiCreditsExhausted: 'Créditos esgotados — recarregue na página de preços',
+  aiCreditsExhausted:
+    'Sua cota de IA acabou. Faça a compra na página de compra em aidooo.com e tente novamente — os demais recursos continuam disponíveis.',
   aiToolWorkbookContext: 'Ler informações da pasta de trabalho',
   aiToolReadRange: 'Ler intervalo',
   aiToolReadRangeOf: 'Ler intervalo {range}',

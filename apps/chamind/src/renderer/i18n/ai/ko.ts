@@ -3,7 +3,8 @@ export const ko = {
   aiCollapsePanel: '패널 접기',
   aiComposerPlaceholder: 'AI에게 작성·수정을 요청하세요…',
   aiCopyReplyTitle: '답변 복사',
-  aiCreditsExhausted: '크레딧이 부족합니다. 충전 페이지에서 충전하세요',
+  aiCreditsExhausted:
+    'AI 사용량이 모두 소진되었습니다. aidooo.com 구매 페이지에서 구매한 후 다시 시도하세요. 다른 기능은 계속 정상적으로 사용할 수 있습니다.',
   aiEmptyTitle: 'AI로 페이지 디자인하기',
   aiEmptyBody:
     '랜딩 페이지, 보고서, 포스터 모두 가능합니다. 용도와 대상을 알려주면 AI가 먼저 브리프를 제안하고, 확인 후 페이지를 생성합니다',

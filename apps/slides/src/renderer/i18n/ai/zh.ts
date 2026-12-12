@@ -108,7 +108,7 @@ export const zh = {
   aiErrRegion: '该模型的厂商不向当前地区提供服务，请换一个模型或切换网络',
   aiErrOverloaded: 'AI 服务当前繁忙，请稍后重试',
   aiErrNetwork: '网络有问题，无法连接 AI 服务。请检查网络后重试',
-  aiCreditsExhausted: '察元AIOffice 积分已用完，请前往 genspark.ai/pricing 充值后重试',
+  aiCreditsExhausted: 'AI 额度已用完。可前往 aidooo.com 购买页购买后重试，其他功能不受影响。',
   aiErrRequestFailed: '请求发送失败: {msg}',
   aiErrGenerateFailed: '生成失败',
   aiErrRegenFailed: '重做页面失败',

@@ -26,6 +26,7 @@ import {
 import type { WhiteboardAiApi } from '../../shared/api'
 import type { Board } from '../../shared/board'
 import { Icon } from '../icons'
+import { makeT } from '../i18n'
 import {
   BOARD_SYSTEM_PROMPT,
   buildBoardPrompt,
@@ -76,7 +77,9 @@ export function AiPanel({
   onInsert(reply: BoardReply): boolean
 }) {
   const lang = normalizeLang(language)
-  const t = (en: string, zh: string) => (lang.startsWith('zh') ? zh : en)
+  // LOCAL(2026-12-12, main@58ba07ded): 界面文字 23 语——t() 按界面语言查 ../i18n 词表（上游为 zh/en 二选一）。
+  // 上游若给 t 增加多语参数可撤回本行；t(en, cn) 签名不变期间保留。
+  const t = makeT(language)
   const tempChatId = useRef(`unsaved-whiteboard-${Date.now()}`)
   // no reloadKey on purpose: saving the board (path null → file) must not drop
   // the open conversations
@@ -218,11 +221,12 @@ export function AiPanel({
         getSettings: () => settings,
         unknownErrorText: () => t('AI could not complete the request.', 'AI 未能完成请求。'),
         timeoutErrorText: () => t('AI did not respond in time.', 'AI 响应超时。'),
-        // no third-party top-up address: where credits are bought is not this app's to say
+        // LOCAL(2026-12-12, main@58ba07ded): 额度用尽文案与全产品统一——不说「充值」、不指向上游站点，
+        // 改指 aidooo.com 购买页；上游同步若带回原句以本条为准（词条在 ../i18n 各语言表里）。
         creditsErrorText: () =>
           t(
-            'Your AI credits have run out. Top up, then try again.',
-            'AI 积分已用完，请充值后重试。',
+            'Your AI quota has run out. Purchase on the buy page at aidooo.com, then try again — other features keep working.',
+            'AI 额度已用完。可前往 aidooo.com 购买页购买后重试，其他功能不受影响。',
           ),
       })
       const result = await streamText({
@@ -527,7 +531,7 @@ export function AiPanel({
                   >
                     <option value="auto">
                       {selectionScope
-                        ? t(`Selection (${selection.size})`, `当前选区（${selection.size}）`)
+                        ? t('Selection ({n})', '当前选区（{n}）', { n: selection.size })
                         : t('No selection', '未选择对象')}
                     </option>
                     <option value="board">{t('Entire board', '整个白板')}</option>

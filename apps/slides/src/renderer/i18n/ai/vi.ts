@@ -108,7 +108,8 @@ export const vi = {
   aiErrRegion: 'Nhà cung cấp của mô hình này không phục vụ khu vực hiện tại của bạn — hãy chọn mô hình khác hoặc đổi mạng',
   aiErrOverloaded: 'Dịch vụ AI hiện đang bận — vui lòng thử lại sau giây lát',
   aiErrNetwork: 'Sự cố mạng: không thể kết nối tới dịch vụ AI. Vui lòng kiểm tra kết nối và thử lại',
-  aiCreditsExhausted: 'Tín dụng ChaAI Office của bạn đã hết. Truy cập genspark.ai/pricing để nạp thêm, sau đó thử lại',
+  aiCreditsExhausted:
+    'Hạn mức AI đã dùng hết. Hãy mua tại trang mua hàng trên aidooo.com rồi thử lại — các tính năng khác vẫn hoạt động bình thường.',
   aiErrRequestFailed: 'Gửi yêu cầu thất bại: {msg}',
   aiErrGenerateFailed: 'Tạo thất bại',
   aiErrRegenFailed: 'Tạo lại trang chiếu thất bại',

@@ -98,7 +98,11 @@ must preserve all local work:
   `apps/web`, brand mapping) must stay untouched by syncs.
 - **Brand mapping** (`GenOffice`→`ChatOffice`, bridge `aiOffice`→`chatOffice`)
   is replayed on every pick; exemptions: `GENOFFICE_*` env vars and
-  `genspark.ai` URL/host strings (changing them breaks features).
+  `genspark.ai` URL/host strings (changing them breaks features). That
+  exemption is for URLs and host strings the code calls only. User-facing
+  copy never names `genspark.ai` and the exhausted-quota message points at
+  the aidooo.com buy page (owner's call, 2026-12-12) — gate:
+  `npm run check:upstream-links`.
 - **`docs/upstream-sync.md` is the single ledger**: read it before syncing,
   write the new endpoint sha back after. Gates before merge: full test +
   typecheck + lint + brand grep must all be green.

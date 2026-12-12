@@ -60,7 +60,8 @@ export const vi = {
   aiRegionError: 'Nhà cung cấp của mô hình này không phục vụ khu vực hiện tại của bạn — hãy chọn mô hình khác hoặc đổi mạng',
   aiOverloadedError: 'Dịch vụ AI hiện đang bận — vui lòng thử lại sau giây lát',
   aiNetworkError: 'Sự cố mạng: không thể kết nối với dịch vụ AI. Hãy kiểm tra kết nối và thử lại',
-  aiCreditsExhausted: '积分不足，请前往充值页充值',
+  aiCreditsExhausted:
+    'Hạn mức AI đã dùng hết. Hãy mua tại trang mua hàng trên aidooo.com rồi thử lại — các tính năng khác vẫn hoạt động bình thường.',
   aiToolWorkbookContext: 'Đọc thông tin sổ làm việc',
   aiToolReadRange: 'Đọc dải ô',
   aiToolReadRangeOf: 'Đọc dải ô {range}',

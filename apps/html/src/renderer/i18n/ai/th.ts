@@ -3,7 +3,8 @@ export const th = {
   aiCollapsePanel: 'ยุบแผง',
   aiComposerPlaceholder: 'ให้ AI เขียนหรือแก้ไขเอกสาร…',
   aiCopyReplyTitle: 'คัดลอกคำตอบ',
-  aiCreditsExhausted: 'เครดิตหมด — เติมที่หน้าราคา',
+  aiCreditsExhausted:
+    'โควตา AI ของคุณหมดแล้ว โปรดซื้อได้ที่หน้าซื้อของ aidooo.com แล้วลองใหม่ — ฟีเจอร์อื่นๆ ยังใช้งานได้ตามปกติ',
   aiEmptyTitle: 'ออกแบบหน้าเว็บด้วย AI',
   aiEmptyBody:
     'หน้า Landing รายงาน หรือโปสเตอร์ก็ได้ บอกจุดประสงค์และกลุ่มเป้าหมาย AI จะเสนอบรีฟก่อน แล้วจึงสร้างหน้าให้',

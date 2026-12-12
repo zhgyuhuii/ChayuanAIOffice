@@ -60,7 +60,8 @@ export const en = {
   aiRegionError: "This model's provider does not serve your current region — pick another model or change your network",
   aiOverloadedError: 'The AI service is busy right now — please try again in a moment',
   aiNetworkError: 'Network problem: could not reach the AI service. Check your connection and try again',
-  aiCreditsExhausted: 'Out of credits — top up on the pricing page',
+  aiCreditsExhausted:
+    'Your AI quota has run out. Purchase on the buy page at aidooo.com, then try again — other features keep working.',
   aiToolWorkbookContext: 'Read workbook info',
   aiToolReadRange: 'Read range',
   aiToolReadRangeOf: 'Read range {range}',

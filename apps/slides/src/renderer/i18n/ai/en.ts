@@ -108,7 +108,8 @@ export const en = {
   aiErrRegion: "This model's provider does not serve your current region — pick another model or change your network",
   aiErrOverloaded: 'The AI service is busy right now — please try again in a moment',
   aiErrNetwork: 'Network problem: could not reach the AI service. Check your connection and try again',
-  aiCreditsExhausted: 'Your ChaAI Office credits have run out. Visit genspark.ai/pricing to top up, then try again',
+  aiCreditsExhausted:
+    'Your AI quota has run out. Purchase on the buy page at aidooo.com, then try again — other features keep working.',
   aiErrRequestFailed: 'Failed to send request: {msg}',
   aiErrGenerateFailed: 'Generation failed',
   aiErrRegenFailed: 'Slide redo failed',

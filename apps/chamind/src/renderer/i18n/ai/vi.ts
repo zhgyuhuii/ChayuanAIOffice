@@ -3,7 +3,8 @@ export const vi = {
   aiCollapsePanel: 'Thu gọn bảng điều khiển',
   aiComposerPlaceholder: 'Yêu cầu AI viết hoặc chỉnh sửa tài liệu…',
   aiCopyReplyTitle: 'Sao chép câu trả lời',
-  aiCreditsExhausted: 'Đã hết điểm tín dụng — nạp thêm tại genspark.ai',
+  aiCreditsExhausted:
+    'Hạn mức AI đã dùng hết. Hãy mua tại trang mua hàng trên aidooo.com rồi thử lại — các tính năng khác vẫn hoạt động bình thường.',
   aiEmptyTitle: 'Thiết kế trang bằng AI',
   aiEmptyBody:
     'Trang đích, báo cáo, áp phích — nêu rõ mục đích và đối tượng; AI sẽ đề xuất bản tóm tắt trước, sau đó tạo trang',

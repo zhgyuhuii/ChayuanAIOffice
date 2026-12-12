@@ -127,7 +127,7 @@ export const en = {
   aiNetworkError:
     'Network problem: could not reach the AI service. Check your connection and try again',
   aiCreditsExhausted:
-    'Your ChaAI Office credits have run out. Visit genspark.ai/pricing to top up, then try again',
+    'Your AI quota has run out. Purchase on the buy page at aidooo.com, then try again — other features keep working.',
   aiSumReadAttachment: 'Read attachment',
   aiSumImageAttachment: 'Image attachment {name}',
   aiSumRead: 'Read {name}',

@@ -128,7 +128,7 @@ export const ms = {
   aiNetworkError:
     'Masalah rangkaian: tidak dapat menghubungi perkhidmatan AI. Semak sambungan anda dan cuba lagi',
   aiCreditsExhausted:
-    'Kredit ChaAI Office anda telah habis. Tambah nilai di genspark.ai/pricing dan cuba lagi',
+    'Kuota AI anda telah habis. Buat pembelian di halaman pembelian aidooo.com dan cuba lagi — ciri lain masih tersedia.',
   aiSumReadAttachment: 'Baca lampiran',
   aiSumImageAttachment: 'Lampiran imej {name}',
   aiSumRead: 'Baca {name}',

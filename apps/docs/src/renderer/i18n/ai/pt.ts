@@ -131,7 +131,7 @@ export const pt = {
   aiNetworkError:
     'Problema de rede: não foi possível conectar ao serviço de IA. Verifique sua conexão e tente novamente',
   aiCreditsExhausted:
-    'Seus créditos ChaAI Office acabaram. Recarregue em genspark.ai/pricing e tente novamente',
+    'Sua cota de IA acabou. Faça a compra na página de compra em aidooo.com e tente novamente — os demais recursos continuam disponíveis.',
   aiSumReadAttachment: 'Ler anexo',
   aiSumImageAttachment: 'Imagem anexada {name}',
   aiSumRead: 'Ler {name}',

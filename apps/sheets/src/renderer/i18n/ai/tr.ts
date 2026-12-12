@@ -66,7 +66,7 @@ export const tr = {
   aiOverloadedError: 'AI hizmeti şu anda meşgul — lütfen birazdan yeniden deneyin',
   aiNetworkError: 'Ağ sorunu: AI hizmetine ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin',
   aiCreditsExhausted:
-    'ChaAI Office krediniz tükendi. Yüklemek için genspark.ai/pricing adresini ziyaret edin, sonra yeniden deneyin',
+    'AI kotanız tükendi. aidooo.com satın alma sayfasından satın alın ve yeniden deneyin — diğer özellikler çalışmaya devam eder.',
   aiToolWorkbookContext: 'Çalışma kitabı bilgisini oku',
   aiToolReadRange: 'Aralığı oku',
   aiToolReadRangeOf: '{range} aralığını oku',

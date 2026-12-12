@@ -13675,9 +13675,10 @@ const strings = {
   he: { ...upstreamStrings.he, ...localStrings.he },
   hi: { ...upstreamStrings.hi, ...localStrings.hi },
   vi: { ...upstreamStrings.vi, ...localStrings.vi },
-  tr: { ...upstreamStrings.tr, ...localStrings.zh },
-  // LOCAL(2026-11-19): #2716 加 hu 后导出表漏行（LangDicts 要求 23 语全键）——hu 走 en 回退，R42 缝合
-  hu: { ...upstreamStrings.hu, ...localStrings.en },
+  // LOCAL(2026-12-12, main@58ba07ded): tr / hu 的本地词条整块补齐（R51）——此前 tr 回退 zh、hu 回退 en。
+  // 上游若自带完整 tr / hu 本地词条可删这两行回默认 spread；本块注释随之删除。
+  tr: { ...upstreamStrings.tr, ...localStrings.tr },
+  hu: { ...upstreamStrings.hu, ...localStrings.hu },
   'zh-TW': { ...upstreamStrings['zh-TW'], ...localStrings['zh-TW'] },
 } as const
 

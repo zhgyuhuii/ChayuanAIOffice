@@ -126,7 +126,7 @@ export const ko = {
   aiNetworkError:
     '네트워크에 문제가 있어 AI 서비스에 연결할 수 없습니다. 연결을 확인한 후 다시 시도해 주세요',
   aiCreditsExhausted:
-    'ChaAI Office 크레딧을 모두 사용했습니다. genspark.ai/pricing에서 충전한 후 다시 시도해 주세요',
+    'AI 사용량이 모두 소진되었습니다. aidooo.com 구매 페이지에서 구매한 후 다시 시도하세요. 다른 기능은 계속 정상적으로 사용할 수 있습니다.',
   aiSumReadAttachment: '첨부 파일 읽기',
   aiSumImageAttachment: '이미지 첨부 {name}',
   aiSumRead: '{name} 읽기',

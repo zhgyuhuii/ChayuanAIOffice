@@ -1,3 +1,4 @@
+import { failureText } from '../shared/failure-strings'
 import { whiteboardNames } from '../shared/name'
 import { BrowserWindow, WebContentsView, dialog, ipcMain, type WebContents } from 'electron'
 import { open, realpath, stat } from 'node:fs/promises'
@@ -208,11 +209,14 @@ function saveWhiteboard(wc: WebContents, asCopy: boolean): Promise<boolean> {
     }
   })()
     .catch(async (error: unknown) => {
+      // LOCAL(2026-12-12, main@58ba07ded): 消息框文字随界面语言（R51，上游为写死的英文）；失败原因经
+      // shared/failure-strings.ts 转译，表外文本原样显示。上游若本地化本对话框可撤回。
       if (!win.isDestroyed()) {
+        const text = (message: string) => failureText(runtime.language(), message)
         await dialog.showMessageBox(win, {
           type: 'error',
-          message: 'Could not save whiteboard',
-          detail: String(error),
+          message: text('Could not save whiteboard'),
+          detail: text(error instanceof Error ? error.message : String(error)),
         })
       }
       return false
@@ -231,11 +235,12 @@ export async function requestWhiteboardClose(
   if (!session) return true
   if (session.saving) await session.saving
   if (!whiteboardIsDirty(wc.id)) return true
-  const chinese = runtime.language().startsWith('zh')
+  // LOCAL(2026-12-12, main@58ba07ded): 关闭前的询问随界面语言（R51，上游为 zh/en 二选一）；上游若本地化可撤回。
+  const language = runtime.language()
   const { response } = await dialog.showMessageBox(win, {
     type: 'warning',
-    message: chinese ? '要保存对白板的更改吗？' : 'Save changes to this whiteboard?',
-    buttons: chinese ? ['保存', '不保存', '取消'] : ['Save', 'Don’t Save', 'Cancel'],
+    message: failureText(language, 'Save changes to this whiteboard?'),
+    buttons: ['Save', 'Don’t Save', 'Cancel'].map((label) => failureText(language, label)),
     defaultId: 0,
     cancelId: 2,
   })

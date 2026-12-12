@@ -60,7 +60,8 @@ export const pl = {
   aiRegionError: 'Dostawca tego modelu nie obsługuje Twojego obecnego regionu — wybierz inny model lub zmień sieć',
   aiOverloadedError: 'Usługa AI jest obecnie przeciążona — spróbuj ponownie za chwilę',
   aiNetworkError: 'Problem z siecią: nie można połączyć się z usługą AI. Sprawdź połączenie i spróbuj ponownie',
-  aiCreditsExhausted: 'Brak kredytów — doładuj na stronie cen',
+  aiCreditsExhausted:
+    'Twój limit AI został wyczerpany. Kup na stronie zakupu aidooo.com i spróbuj ponownie — pozostałe funkcje są nadal dostępne.',
   aiToolWorkbookContext: 'Odczyt informacji o skoroszycie',
   aiToolReadRange: 'Odczyt zakresu',
   aiToolReadRangeOf: 'Odczyt zakresu {range}',

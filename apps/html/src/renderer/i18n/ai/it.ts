@@ -3,7 +3,8 @@ export const it = {
   aiCollapsePanel: 'Comprimi pannello',
   aiComposerPlaceholder: "Chiedi all'IA di scrivere o modificare…",
   aiCopyReplyTitle: 'Copia risposta',
-  aiCreditsExhausted: 'Crediti esauriti — ricarica sulla pagina dei prezzi',
+  aiCreditsExhausted:
+    'La tua quota AI è esaurita. Acquista dalla pagina di acquisto di aidooo.com e riprova — le altre funzioni restano disponibili.',
   aiEmptyTitle: 'Progetta una pagina con l’IA',
   aiEmptyBody:
     'Landing page, report, poster: indica a cosa serve e per chi; l’IA propone prima un brief, poi costruisce la pagina',

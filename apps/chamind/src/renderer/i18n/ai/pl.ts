@@ -3,7 +3,8 @@ export const pl = {
   aiCollapsePanel: 'Zwiń panel',
   aiComposerPlaceholder: 'Poproś AI o napisanie lub edycję…',
   aiCopyReplyTitle: 'Kopiuj odpowiedź',
-  aiCreditsExhausted: 'Brak kredytów — doładuj na stronie cen',
+  aiCreditsExhausted:
+    'Twój limit AI został wyczerpany. Kup na stronie zakupu aidooo.com i spróbuj ponownie — pozostałe funkcje są nadal dostępne.',
   aiEmptyTitle: 'Zaprojektuj stronę z AI',
   aiEmptyBody:
     'Landing page, raport, plakat: powiedz, po co i dla kogo; AI najpierw zaproponuje brief, a potem zbuduje stronę',

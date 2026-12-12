@@ -129,7 +129,7 @@ export const pl = {
   aiNetworkError:
     'Problem z siecią: nie można połączyć się z usługą AI. Sprawdź połączenie i spróbuj ponownie',
   aiCreditsExhausted:
-    'Twoje kredyty ChaAI Office wyczerpały się. Doładuj konto na genspark.ai/pricing i spróbuj ponownie',
+    'Twój limit AI został wyczerpany. Kup na stronie zakupu aidooo.com i spróbuj ponownie — pozostałe funkcje są nadal dostępne.',
   aiSumReadAttachment: 'Odczyt załącznika',
   aiSumImageAttachment: 'Załącznik graficzny {name}',
   aiSumRead: 'Odczyt {name}',

@@ -60,7 +60,8 @@ export const ja = {
   aiRegionError: 'このモデルの提供元は現在の地域ではサービスを提供していません。別のモデルを選ぶか、ネットワークを切り替えてください',
   aiOverloadedError: 'AI サービスが混み合っています。しばらくしてからもう一度お試しください',
   aiNetworkError: 'ネットワークに問題があり、AI サービスに接続できません。接続を確認して再試行してください',
-  aiCreditsExhausted: 'クレジット不足です。チャージページでチャージしてください',
+  aiCreditsExhausted:
+    'AIの利用枠が尽きました。aidooo.com の購入ページで購入してから、もう一度お試しください。他の機能はそのままご利用いただけます。',
   aiToolWorkbookContext: 'ブック情報を読み取り',
   aiToolReadRange: '範囲を読み取り',
   aiToolReadRangeOf: '範囲 {range} を読み取り',

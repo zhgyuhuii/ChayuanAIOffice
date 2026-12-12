@@ -108,7 +108,8 @@ export const de = {
   aiErrRegion: 'Der Anbieter dieses Modells bedient Ihre aktuelle Region nicht — wählen Sie ein anderes Modell oder wechseln Sie das Netzwerk',
   aiErrOverloaded: 'Der KI-Dienst ist derzeit überlastet — bitte gleich erneut versuchen',
   aiErrNetwork: 'Netzwerkproblem: Der KI-Dienst ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut',
-  aiCreditsExhausted: 'Deine ChaAI Office-Credits sind aufgebraucht. Lade unter genspark.ai/pricing auf und versuche es erneut',
+  aiCreditsExhausted:
+    'Dein KI-Kontingent ist aufgebraucht. Kaufe auf der Kaufseite von aidooo.com und versuche es erneut — alle anderen Funktionen bleiben verfügbar.',
   aiErrRequestFailed: 'Senden der Anfrage fehlgeschlagen: {msg}',
   aiErrGenerateFailed: 'Generierung fehlgeschlagen',
   aiErrRegenFailed: 'Neuerstellung der Folie fehlgeschlagen',

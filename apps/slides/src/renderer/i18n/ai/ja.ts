@@ -108,7 +108,8 @@ export const ja = {
   aiErrRegion: 'このモデルの提供元は現在の地域ではサービスを提供していません。別のモデルを選ぶか、ネットワークを切り替えてください',
   aiErrOverloaded: 'AI サービスが混み合っています。しばらくしてからもう一度お試しください',
   aiErrNetwork: 'ネットワークに問題があり、AI サービスに接続できません。接続を確認して再試行してください',
-  aiCreditsExhausted: 'ChaAI Officeクレジットを使い切りました。genspark.ai/pricing でチャージしてから再試行してください',
+  aiCreditsExhausted:
+    'AIの利用枠が尽きました。aidooo.com の購入ページで購入してから、もう一度お試しください。他の機能はそのままご利用いただけます。',
   aiErrRequestFailed: 'リクエストの送信に失敗しました: {msg}',
   aiErrGenerateFailed: '生成に失敗しました',
   aiErrRegenFailed: 'ページの再生成に失敗しました',

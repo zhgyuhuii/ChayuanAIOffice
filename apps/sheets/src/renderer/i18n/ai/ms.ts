@@ -60,7 +60,8 @@ export const ms = {
   aiRegionError: 'Penyedia model ini tidak memberi perkhidmatan di rantau semasa anda — pilih model lain atau tukar rangkaian',
   aiOverloadedError: 'Perkhidmatan AI sedang sibuk — sila cuba lagi sebentar lagi',
   aiNetworkError: 'Masalah rangkaian: tidak dapat menghubungi perkhidmatan AI. Semak sambungan anda dan cuba lagi',
-  aiCreditsExhausted: 'Kredit habis — tambah nilai di halaman harga',
+  aiCreditsExhausted:
+    'Kuota AI anda telah habis. Buat pembelian di halaman pembelian aidooo.com dan cuba lagi — ciri lain masih tersedia.',
   aiToolWorkbookContext: 'Baca maklumat buku kerja',
   aiToolReadRange: 'Baca julat',
   aiToolReadRangeOf: 'Baca julat {range}',

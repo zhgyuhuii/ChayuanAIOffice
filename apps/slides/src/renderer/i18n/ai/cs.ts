@@ -108,7 +108,8 @@ export const cs = {
   aiErrRegion: 'Poskytovatel tohoto modelu neposkytuje služby ve vaší aktuální oblasti — vyberte jiný model nebo změňte síť',
   aiErrOverloaded: 'Služba AI je momentálně zaneprázdněná — zkuste to prosím za chvíli znovu',
   aiErrNetwork: 'Problém se sítí: službu AI se nepodařilo kontaktovat. Zkontrolujte připojení a zkuste to znovu',
-  aiCreditsExhausted: 'Vaše kredity ChaAI Office byly vyčerpány. Navštivte genspark.ai/pricing, dobijte je a zkuste to znovu',
+  aiCreditsExhausted:
+    'Vaše kvóta AI je vyčerpaná. Zakupte na nákupní stránce aidooo.com a zkuste to znovu — ostatní funkce zůstávají k dispozici.',
   aiErrRequestFailed: 'Odeslání požadavku se nezdařilo: {msg}',
   aiErrGenerateFailed: 'Generování se nezdařilo',
   aiErrRegenFailed: 'Přepracování snímku se nezdařilo',

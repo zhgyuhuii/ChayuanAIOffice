@@ -60,7 +60,8 @@ export const fr = {
   aiRegionError: 'Le fournisseur de ce modèle ne dessert pas votre région actuelle — choisissez un autre modèle ou changez de réseau',
   aiOverloadedError: 'Le service d\'IA est actuellement surchargé — réessayez dans un instant',
   aiNetworkError: 'Problème réseau : impossible de joindre le service IA. Vérifiez votre connexion et réessayez',
-  aiCreditsExhausted: 'Crédits épuisés — rechargez sur la page de tarification',
+  aiCreditsExhausted:
+    'Votre quota d’IA est épuisé. Effectuez l’achat sur la page d’achat d’aidooo.com, puis réessayez — les autres fonctions restent disponibles.',
   aiToolWorkbookContext: 'Lire les informations du classeur',
   aiToolReadRange: 'Lire la plage',
   aiToolReadRangeOf: 'Lire la plage {range}',

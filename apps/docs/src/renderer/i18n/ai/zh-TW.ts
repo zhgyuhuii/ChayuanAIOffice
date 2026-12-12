@@ -119,7 +119,7 @@ export const zhTW = {
   aiRegionError: '該模型的廠商不向目前地區提供服務，請換一個模型或切換網路',
   aiOverloadedError: 'AI 服務目前繁忙，請稍後重試',
   aiNetworkError: '網路有問題，無法連接 AI 服務。請檢查網路後重試',
-  aiCreditsExhausted: '察元AIOffice 點數已用完，請前往 genspark.ai/pricing 儲值後重試',
+  aiCreditsExhausted: 'AI 額度已用完。可前往 aidooo.com 購買頁購買後重試，其他功能不受影響。',
   aiSumReadAttachment: '讀取附件',
   aiSumImageAttachment: '圖片附件 {name}',
   aiSumRead: '讀取 {name}',
