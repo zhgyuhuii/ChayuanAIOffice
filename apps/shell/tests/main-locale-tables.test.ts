@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { whiteboardNames } from '../../whiteboard/src/shared/name'
 
 /**
  * The main-process locale table (src/main/index.ts) is an inline object handed
@@ -53,5 +54,42 @@ describe('the File > New menu label', () => {
     expect(new Set(labels)).toEqual(new Set(['MD文档', 'Markdown']))
     // zh is the first block of the table
     expect(labels[0]).toBe('MD文档')
+  })
+})
+
+/** the locale block that contains `index`: the nearest block header above it */
+function localeOf(index: number): string {
+  const headers = [...source.slice(0, index).matchAll(/\n {2}'?([a-zA-Z-]+)'?: \{/g)]
+  const nearest = headers.at(-1)
+  if (!nearest) throw new Error(`no locale block header above offset ${index}`)
+  return nearest[1]
+}
+
+/**
+ * The whiteboard is named in three places: its own table (tab titles, dialogs,
+ * export names — the one the Home row follows), this main-process table (File >
+ * New, the New tab menu) and the Home row. They were typed per locale by hand,
+ * so nothing but a comparison keeps them from drifting apart.
+ */
+describe('the whiteboard names', () => {
+  it.each([
+    ['menuNewWhiteboard', 'name'],
+    ['untitledWhiteboard', 'untitled'],
+  ] as const)('%s agrees with the whiteboard own table in every locale', (key, field) => {
+    const entries = [...source.matchAll(new RegExp(`${key}: '([^']*)'`, 'g'))].map((match) => ({
+      locale: localeOf(match.index ?? 0),
+      value: match[1],
+    }))
+    expect(entries.length).toBeGreaterThanOrEqual(23)
+    const fromMain = Object.fromEntries(entries.map((e) => [e.locale, e.value]))
+    const fromWhiteboard = Object.fromEntries(
+      entries.map((e) => [e.locale, whiteboardNames(e.locale)[field]]),
+    )
+    expect(fromMain).toEqual(fromWhiteboard)
+  })
+
+  it('carries no stale AI prefix in any locale', () => {
+    const labels = [...source.matchAll(/menuNewWhiteboard: '([^']*)'/g)].map((m) => m[1])
+    expect(labels.filter((label) => /\bAI\b/.test(label))).toEqual([])
   })
 })

@@ -73,7 +73,7 @@
 - OS 关联生成器+electron-builder `.whiteboard` 条目补 `icon:'whiteboard'`（.xmind 同款判例），whiteboard.icns/.ico 已生成；
 - 原生菜单图标补 mind+whiteboard（chamind 曾复用 html、whiteboard 曾错用 home logo），TAB_MENU_ICON/新建菜单/+菜单全对齐。
 
-**白板入口（用户令：左上角新建列与文档编辑器并列）**：Home NEW_ITEMS 插行（HTML→**AI WHITEBOARD (.whiteboard)**→导图→PDF，序随原生菜单），handler 走既有 `newWhiteboard` 桥全链（shared/preload/main 皆在，此前只缺这一行）；FileTypeIcon B 区补 square-pen 白板字形（导图行同步补 waypoints 字形，曾落泛型 FileText）；app-routing 测试加 whiteboard 接线守卫。web 壳 NEW_MENU 同步补 html/chamind 两行（同构建已支持）+ newWhiteboard 走 degraded 兜底（防 newChamind TypeError 判例重演）；whiteboard web 化另行挂账。
+**白板入口（用户令：左上角新建列与文档编辑器并列）**：Home NEW_ITEMS 插行（HTML→白板→导图→PDF，序随原生菜单；本轮标签为英文写死的 AI WHITEBOARD，R51 起随界面语言显示「白板 / Whiteboard」并去掉 AI 前缀），handler 走既有 `newWhiteboard` 桥全链（shared/preload/main 皆在，此前只缺这一行）；FileTypeIcon B 区补 square-pen 白板字形（导图行同步补 waypoints 字形，曾落泛型 FileText）；app-routing 测试加 whiteboard 接线守卫。web 壳 NEW_MENU 同步补 html/chamind 两行（同构建已支持）+ newWhiteboard 走 degraded 兜底（防 newChamind TypeError 判例重演）；whiteboard web 化另行挂账。
 
 **白板 AI 通道缺口（本轮新发现，smoke 轮方法盲区）**：electron 主进程日志抓到 `No handler registered for 'ai:gsk-status'`——whiteboard 12 条 AI 通道中，stream/get-settings/cancel/settings-changed/open-model-settings 等 10 条由 ai-host `registerAiIpc()` 全局覆盖，唯 `ai:gsk-status`/`ai:gsk-login` 是白板专属通道名且只在 standalone-ai（独立开发态）注册，shell 内从未注册→面板永远探不到登录态（refreshStatus 静默 undefined）+登录按钮必报「无法打开登录窗口」。已在 shell main registerWhiteboardIpc() 旁补注册两通道（loadChaofficeAuth/ensureChaofficeLogin 与 shell 既有登录流同源）。**方法论回写：smoke 轮应 grep 主进程日志的 handler 报错**。
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { strings } from '../src/renderer/src/strings'
+import { whiteboardNames } from '../../whiteboard/src/shared/name'
 
 /**
  * Home-screen locale tables (src/renderer/src/strings.ts): zh defines the key
@@ -66,12 +67,9 @@ describe('home-screen locale tables', () => {
    * (the quick-create card, the File > New menu and a new tab's title all have
    * to agree).
    */
-  it.each(locales)(
-    'locale %s names the markdown app without the stale AI prefix',
-    (locale) => {
-      expect(strings[locale].newMarkdown).toBe(locale === 'zh' ? '新建MD文档' : 'Markdown')
-    },
-  )
+  it.each(locales)('locale %s names the markdown app without the stale AI prefix', (locale) => {
+    expect(strings[locale].newMarkdown).toBe(locale === 'zh' ? '新建MD文档' : 'Markdown')
+  })
   /**
    * The local MCP server builds one driver per open family (docs, slides and
    * sheets — see app-mcp.ts), so its description under Settings › Integrations
@@ -81,5 +79,81 @@ describe('home-screen locale tables', () => {
     const description = (strings.en as Record<string, string>).intgMcpHttpDesc
     expect(description).toContain('Word, PowerPoint or Excel editor')
     expect(description).not.toMatch(/Word documents only/)
+  })
+
+  /**
+   * The Home "new" column names each document kind in the UI's own language.
+   * These rows picked up English app names ("Docs", "Sheets", "Slides",
+   * "New Mind Map", "AI WHITEBOARD") when they were added, so a locale that
+   * was never revisited showed an untranslated label next to translated ones.
+   */
+  const newItems = [
+    'newDoc',
+    'newSheet',
+    'newSlide',
+    'newPdf',
+    'newWhiteboard',
+    'newChamind',
+  ] as const
+  const englishAppNames = [
+    'Docs',
+    'Sheets',
+    'Slides',
+    'Sheet',
+    'PDF Doc',
+    'New Mind Map',
+    'AI Docs',
+    'AI Sheets',
+    'AI Slides',
+    'AI WHITEBOARD',
+    'AI Whiteboard',
+  ]
+  it.each(locales)('locale %s names the new items in its own language', (locale) => {
+    const table = strings[locale] as Record<string, string>
+    // Portuguese really does call them "slides"
+    const sameWordInThisLanguage = new Set(['pt:Slides'])
+    const stale = newItems
+      .filter((key) => /\bAI\b/.test(table[key]))
+      // the English table is where those names come from
+      .concat(
+        locale === 'en'
+          ? []
+          : newItems.filter(
+              (key) =>
+                englishAppNames.includes(table[key]) &&
+                !sameWordInThisLanguage.has(`${locale}:${table[key]}`),
+            ),
+      )
+    expect(stale).toEqual([])
+  })
+
+  /**
+   * The whiteboard's name lives in one place (the whiteboard's own name
+   * table: tab titles, menus, dialogs, export names). The Home row must
+   * follow it everywhere except the Chinese rows, which carry the same
+   * 新建 / 新增 prefix as their siblings.
+   */
+  it.each(locales)('locale %s labels the whiteboard row with the shared name', (locale) => {
+    const label = strings[locale].newWhiteboard
+    if (locale === 'zh' || locale === 'zh-TW') {
+      expect(label).toBe(locale === 'zh' ? '新建白板' : '新增白板')
+      return
+    }
+    expect(label).toBe(whiteboardNames(locale).name)
+  })
+
+  /**
+   * Locales that had been left on the English names (found when the
+   * whiteboard row was localized, 2026-12): their document-kind names.
+   */
+  it.each([
+    ['vi', ['Tài liệu', 'Bảng tính', 'Bản trình bày']],
+    ['tr', ['Belge', 'Tablo', 'Slaytler']],
+    ['hu', ['Dokumentum', 'Táblázat', 'Diák']],
+    ['cs', ['Dokument', 'Tabulka', 'Snímky']],
+    ['hi', ['दस्तावेज़', 'शीट', 'स्लाइड']],
+  ] as const)('locale %s names the document kinds in its own language', (locale, names) => {
+    const table = strings[locale]
+    expect([table.newDoc, table.newSheet, table.newSlide]).toEqual(names)
   })
 })

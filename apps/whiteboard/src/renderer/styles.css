@@ -2,6 +2,9 @@
 @import '@chaoffice/ui/genspark-panel.css';
 @import '@chaoffice/ui/ai-model-picker.css';
 @import '@chaoffice/ui/ai-panel-prefs.css';
+@import '@chaoffice/ui/dock.css';
+@import './dock.css';
+@import './formula.css';
 
 :root {
   color-scheme: light;
@@ -20,6 +23,8 @@
   --whiteboard-canvas: #f3f4f6;
   --whiteboard-hover: #edf3fc;
   --shadow: rgb(15 23 42 / 8%);
+  /* ink of bare text, frame titles and formulas; follows the theme (resolved on export) */
+  --whiteboard-ink: #253247;
 }
 
 :root[data-theme='dark'] {
@@ -33,6 +38,7 @@
   --whiteboard-canvas: #19212d;
   --whiteboard-hover: #28374b;
   --shadow: rgb(0 0 0 / 24%);
+  --whiteboard-ink: #e6edf7;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -47,6 +53,7 @@
     --whiteboard-canvas: #19212d;
     --whiteboard-hover: #28374b;
     --shadow: rgb(0 0 0 / 24%);
+    --whiteboard-ink: #e6edf7;
   }
 }
 
@@ -85,13 +92,32 @@ button svg,
   height: 20px;
   flex: none;
 }
-.whiteboard {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+
+/* ---- shell: DockShell (AI panel) wraps the editor; the editor is title row + canvas ---- */
+#root {
+  display: flex;
+  flex-direction: column;
   height: 100dvh;
+}
+.whiteboard-shell {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.whiteboard {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
   overflow: hidden;
 }
 .board-header {
+  position: relative;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -100,7 +126,6 @@ button svg,
   padding: 9px 18px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
-  z-index: 2;
 }
 .board-heading,
 .header-actions {
@@ -221,102 +246,6 @@ button svg,
   border-radius: 9px;
   box-shadow: 0 3px 10px var(--shadow);
 }
-.canvas-top {
-  position: absolute;
-  top: 14px;
-  left: 15px;
-  right: 15px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  pointer-events: none;
-  gap: 8px;
-}
-.board-tag,
-.tool-hint {
-  display: inline-flex;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  border-radius: 7px;
-  padding: 6px 10px;
-  font-size: 12px;
-}
-.board-tag {
-  margin-top: 2px;
-  white-space: nowrap;
-}
-.navigation,
-.history-tools,
-.zoom-tools,
-.selection-tools {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding: 4px;
-  pointer-events: auto;
-}
-.navigation .icon-button {
-  width: 34px;
-  height: 34px;
-}
-.left-rail {
-  position: absolute;
-  left: 15px;
-  top: 58px;
-  bottom: 59px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-start;
-  pointer-events: none;
-}
-.tools {
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  padding: 5px;
-  gap: 2px;
-  pointer-events: auto;
-}
-.tools .divider {
-  margin: 3px 4px;
-  height: 1px;
-  width: auto;
-}
-.history-tools {
-  flex-direction: column;
-}
-.divider {
-  display: block;
-  background: var(--border);
-  width: 1px;
-  height: 21px;
-  margin: 0 3px;
-  flex: none;
-}
-.canvas-bottom {
-  position: absolute;
-  left: 15px;
-  right: 15px;
-  bottom: 14px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 12px;
-  pointer-events: none;
-}
-.zoom-tools .icon-button {
-  width: 32px;
-  height: 32px;
-}
-.zoom-label {
-  border-radius: 6px;
-  min-width: 50px;
-  height: 32px;
-  font-variant-numeric: tabular-nums;
-}
 .selection-box,
 .marquee {
   fill: none;
@@ -336,10 +265,14 @@ button svg,
   vector-effect: non-scaling-stroke;
   cursor: nwse-resize;
 }
+/* above the docked toolbars (z 10): it is the contextual answer to a selection */
 .selection-tools {
   position: absolute;
-  z-index: 1;
+  z-index: 12;
+  display: flex;
+  align-items: center;
   gap: 4px;
+  padding: 4px;
 }
 .selection-tools .icon-button {
   width: 29px;
@@ -359,31 +292,20 @@ button svg,
 .text-editor {
   position: absolute;
   resize: none;
-  z-index: 2;
+  z-index: 32;
   padding: 8px;
   background: var(--surface);
   outline: 2px solid var(--accent);
   border: 1px solid var(--border);
   border-radius: 3px;
 }
+/* popups follow the bar that opened them (inline placement from popupStyle) */
 .popup {
   position: absolute;
-  z-index: 3;
-  top: 64px;
-  right: 16px;
-  width: min(292px, calc(100% - 90px));
-  max-height: calc(100% - 125px);
+  z-index: 30;
+  width: min(292px, calc(100% - 16px));
   overflow: auto;
   padding: 10px;
-}
-.popup-templates,
-.popup-shapes {
-  right: auto;
-  left: 69px;
-}
-.popup-map {
-  top: auto;
-  bottom: 64px;
 }
 .panel-heading {
   display: flex;
@@ -470,7 +392,7 @@ kbd {
 }
 .presenting .board-header,
 .presenting .chrome {
-  display: none;
+  display: none !important;
 }
 .exit-presentation {
   position: absolute;
@@ -479,6 +401,7 @@ kbd {
 }
 .drop-hint {
   position: absolute;
+  z-index: 35;
   inset: 60px 68px;
   display: grid;
   place-items: center;
@@ -492,6 +415,7 @@ kbd {
 }
 .error-banner {
   position: absolute;
+  z-index: 40;
   left: 50%;
   bottom: 68px;
   transform: translateX(-50%);
@@ -508,13 +432,8 @@ kbd {
   padding: 22px;
   overflow-wrap: anywhere;
 }
-@media (max-height: 790px) {
-  .tools .icon-button,
-  .history-tools .icon-button {
-    height: 30px;
-    width: 32px;
-  }
-}
+
+/* ---- narrow layout: the title row is a bar above the canvas ---- */
 @media (max-width: 640px) {
   .board-header {
     padding: 8px;
@@ -531,67 +450,38 @@ kbd {
   .board-heading input {
     width: min(32vw, 200px);
   }
-  .board-tag,
   .tool-hint {
     display: none;
   }
-  .canvas-top,
-  .canvas-bottom {
-    justify-content: flex-end;
-  }
-  .left-rail {
-    left: 8px;
-  }
-}
-@media print {
-  .board-header,
-  .chrome,
-  .popup,
-  .exit-presentation {
-    display: none !important;
-  }
-  .whiteboard {
-    display: block;
-  }
-  .workspace {
-    height: 90vh;
-    background: none;
-  }
 }
 
+/* ---- wide layout: the title pills and toolbars float over the canvas ---- */
 @media (min-width: 761px) {
   .whiteboard {
-    position: relative;
     grid-template-rows: minmax(0, 1fr);
   }
   .board-header {
     position: absolute;
     inset: 8px 8px auto;
-    height: 48px;
     min-height: 0;
-    border: 0;
+    align-items: flex-start;
     padding: 0;
-    background: none;
-    pointer-events: none;
-  }
-  .board-heading,
-  .header-actions,
-  .navigation,
-  .left-rail > .panel,
-  .zoom-tools {
     border: 0;
-    border-radius: 14px;
-    background: var(--surface);
-    box-shadow:
-      0 0 0 1px var(--shadow),
-      0 2px 6px var(--shadow);
-    pointer-events: auto;
+    background: none;
+    /* the header is only a positioning frame; its pills and the top lane take the clicks */
+    pointer-events: none;
   }
   .board-heading,
   .header-actions {
     height: 48px;
     padding: 4px;
     gap: 2px;
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--shadow),
+      0 2px 6px var(--shadow);
+    pointer-events: auto;
   }
   .board-heading {
     padding: 4px 10px 4px 6px;
@@ -614,84 +504,40 @@ kbd {
   .save-state {
     white-space: nowrap;
   }
-  .left-rail {
-    top: 64px;
-    left: 8px;
-    bottom: 8px;
-  }
-  .left-rail > .panel {
-    padding: 4px;
-    gap: 2px;
-  }
-  .left-rail .icon-button,
-  .zoom-tools .icon-button {
-    border-radius: 10px;
-  }
-  .canvas-top {
-    top: 64px;
-    left: 66px;
-    right: 8px;
-    justify-content: flex-end;
-    align-items: center;
-  }
-  .board-tag {
-    border: 0;
-    padding-block: 8px;
-    box-shadow: 0 0 0 1px var(--shadow);
-  }
-  .navigation,
-  .zoom-tools {
-    height: 48px;
-    gap: 2px;
-  }
-  .navigation .icon-button {
-    width: 38px;
-    height: 40px;
-    border-radius: 10px;
-  }
-  .canvas-bottom {
-    left: 68px;
-    right: 8px;
-    bottom: 8px;
-  }
-  .popup:not(.popup-map, .popup-templates, .popup-shapes) {
-    top: 120px;
-    right: 8px;
-  }
-  .popup-templates,
-  .popup-shapes {
-    top: 64px;
-  }
 }
-@media (min-width: 1140px) {
-  .canvas-top {
-    top: 8px;
-    right: 270px;
-    left: max(35%, 435px);
-    z-index: 3;
+@media print {
+  .dockshell-panel,
+  .dockshell-resizer,
+  .board-header,
+  .chrome,
+  .popup,
+  .exit-presentation {
+    display: none !important;
   }
-  .popup:not(.popup-map, .popup-templates, .popup-shapes) {
-    top: 64px;
+  .whiteboard-shell {
+    display: block;
+  }
+  .whiteboard {
+    display: block;
+  }
+  .workspace {
+    height: 90vh;
+    background: none;
   }
 }
 
-.ai-panel.whiteboard-ai {
-  position: absolute;
-  z-index: 5;
-  top: 64px;
-  right: 8px;
-  bottom: 65px;
-  width: min(355px, calc(100% - 72px));
-  box-shadow: 0 0 0 1px var(--shadow);
-}
-
-.ai-panel.whiteboard-ai[hidden] {
-  display: none;
-}
-
-.ai-panel.whiteboard-ai[data-side='left'] {
-  left: 61px;
-  right: auto;
+/* ---- AI conversation panel (carried by DockShell; header is PanelTabs) ---- */
+.copilot.whiteboard-ai {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-bg-page, var(--surface));
+  color: var(--text);
+  font-family: var(--gs-font-sans, inherit);
 }
 
 .whiteboard-ai .ai-header-btn > svg {
@@ -739,18 +585,4 @@ kbd {
   padding: 4px 6px;
   color: var(--color-text-secondary);
   font-size: 12px;
-}
-
-@media (max-width: 1139px) {
-  .ai-panel.whiteboard-ai {
-    top: 120px;
-  }
-}
-
-@media (max-width: 760px) {
-  .ai-panel.whiteboard-ai {
-    top: 63px;
-    right: 8px;
-    bottom: 62px;
-  }
 }

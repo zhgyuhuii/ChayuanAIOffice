@@ -36,6 +36,9 @@ const paths = {
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   trash: 'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
   close: 'm6 6 12 12M6 18 18 6',
+  // LOCAL(R51): 公式工具与工具条横竖切换
+  formula: 'M18 4H7l6 8-6 8h11',
+  flip: 'M20 12a8 8 0 0 1-13.6 5.7M4 12a8 8 0 0 1 13.6-5.7M17 3.5v3h-3M7 20.5v-3h3',
 } as const
 
 export type IconName = keyof typeof paths

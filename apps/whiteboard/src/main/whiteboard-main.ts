@@ -1,4 +1,4 @@
-import { WHITEBOARD_NAME } from '../shared/name'
+import { whiteboardNames } from '../shared/name'
 import { BrowserWindow, WebContentsView, dialog, ipcMain, type WebContents } from 'electron'
 import { open, realpath, stat } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
@@ -70,7 +70,7 @@ export function createWhiteboardView(path?: string, folder?: string): WebContent
     },
   })
   const wc = view.webContents
-  const initial = blankBoard(WHITEBOARD_NAME)
+  const initial = blankBoard(whiteboardNames(runtime.language()).untitled)
   const session: Session = {
     path,
     folder,
@@ -114,6 +114,7 @@ export function registerWhiteboardIpc(): void {
       language: runtime.language(),
       theme: runtime.theme(),
       aiModelSettings: runtime.aiModelSettings,
+      names: whiteboardNames(runtime.language()),
     }
   })
   ipcMain.on(ipc.update, ({ sender, senderFrame }, board: unknown) => {
@@ -146,13 +147,14 @@ async function choosePath(session: Session, win: BrowserWindow): Promise<string 
   const title = Array.from(session.board.title.trim())
     .map((character) => (character.charCodeAt(0) < 32 ? '_' : character))
     .join('')
-  const name = title.replace(/[<>:"/\\|?*]/g, '_') || WHITEBOARD_NAME
+  const names = whiteboardNames(runtime.language())
+  const name = title.replace(/[<>:"/\\|?*]/g, '_') || names.untitled
   const result = await dialog.showSaveDialog(win, {
     defaultPath: join(
       session.path ? dirname(session.path) : (session.folder ?? runtime.defaultDir()),
       session.path ? basename(session.path) : `${name}.${BOARD_EXTENSION}`,
     ),
-    filters: [{ name: WHITEBOARD_NAME, extensions: [BOARD_EXTENSION] }],
+    filters: [{ name: names.name, extensions: [BOARD_EXTENSION] }],
   })
   if (result.canceled || !result.filePath) return
   return result.filePath.toLowerCase().endsWith(`.${BOARD_EXTENSION}`)

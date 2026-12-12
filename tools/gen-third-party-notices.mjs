@@ -36,6 +36,8 @@ const SRC_GLOBS = [
   'apps/sheets/src',
   'apps/shell/src',
   'apps/slides/src',
+  'apps/whiteboard/src',
+  'apps/chamind/src',
   ...readdirSync(join(ROOT, 'packages'), { withFileTypes: true })
     .filter((e) => e.isDirectory())
     .map((e) => `packages/${e.name}/src`),
@@ -47,10 +49,12 @@ const SKIP_DIR = /^(node_modules|out|dist|release|tests|__tests__|target)$/
 const IMPLICIT = ['electron']
 
 /**
- * Packages whose files are built into committed data rather than imported:
- * the icon outlines of Docs' Insert > Icons (tools/docs-icon-library).
+ * Packages whose files ship without ever being imported: the icon outlines
+ * of Docs' Insert > Icons (tools/docs-icon-library), and the formula engine,
+ * whose self-contained component and TeX extensions the whiteboard's Vite
+ * plugin publishes as static scripts (apps/whiteboard/electron.vite.config.ts).
  */
-const DATA_SOURCES = ['@fluentui/svg-icons']
+const DATA_SOURCES = ['@fluentui/svg-icons', 'mathjax', '@mathjax/mathjax-tex-font']
 
 /**
  * Packages copied into the installer verbatim by electron-builder rather than
@@ -80,6 +84,12 @@ const NOTE = {
     'Copyright (c) ChaOffice. Licensed under the MIT License.\nhttps://www.npmjs.com/package/@chaoffice/cli',
   '@fluentui/svg-icons':
     'Copyright (c) 2020 Microsoft Corporation. Licensed under the MIT License.\nhttps://github.com/microsoft/fluentui-system-icons',
+  // the MathJax font packages publish no license file; MathJax's own LICENSE
+  // (reproduced under mathjax) is the text they are distributed under
+  '@mathjax/mathjax-tex-font':
+    'Fonts of the MathJax project (https://github.com/mathjax/MathJax-fonts).\nIncludes the mhchem extension: Copyright (c) 2015-2023 Martin Hensel.\nLicensed under the Apache License, Version 2.0 (full text under mathjax).',
+  '@mathjax/mathjax-newcm-font':
+    'Fonts of the MathJax project (https://github.com/mathjax/MathJax-fonts).\nLicensed under the Apache License, Version 2.0 (full text under mathjax).',
 }
 
 /**

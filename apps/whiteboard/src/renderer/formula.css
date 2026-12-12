@@ -1,0 +1,197 @@
+/*
+ * LOCAL(R51): 公式编辑器（MathType 式）——画布上的浮层：符号/模板/常用公式三个页签 +
+ * LaTeX 源码 + 实时预览 + 操作行。位置与宽度由 formulaEditorStyle 内联给出（left/top
+ * 要生效，浮层必须是绝对定位——否则它按普通块排到画布下方，聚焦输入框时还会把画布
+ * 滚走）；高度随内容，超出 maxHeight 时先压缩面板区。
+ */
+.formula-editor {
+  position: absolute;
+  z-index: 33;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.formula-editor .panel-heading {
+  padding: 10px 10px 6px 14px;
+  margin-bottom: 0;
+}
+.formula-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+}
+.formula-tab {
+  padding: 6px 10px;
+  border-radius: 6px 6px 0 0;
+  color: var(--text-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.formula-tab:hover {
+  color: var(--text);
+}
+.formula-tab.active {
+  color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.formula-palette {
+  flex: 1 1 auto;
+  min-height: 96px;
+  max-height: 236px;
+  padding: 6px 10px 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.formula-group + .formula-group {
+  margin-top: 4px;
+}
+.formula-group-name {
+  padding: 4px 2px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+/* an even grid of cells; an item too wide for one cell takes two (.is-wide) */
+.formula-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  gap: 2px;
+}
+.formula-key {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 3px;
+  border-radius: 6px;
+  color: var(--text);
+  /* the text glyph shown until the rendered tile is available */
+  font-family:
+    'STIX Two Math', 'Cambria Math', 'Latin Modern Math', 'Apple Symbols', 'Segoe UI Symbol',
+    'Noto Sans Symbols 2', serif;
+  font-size: 17px;
+  line-height: 1;
+}
+.formula-key.is-wide {
+  grid-column: span 2;
+}
+.formula-key svg {
+  display: block;
+  max-width: 66px;
+  max-height: 28px;
+}
+.formula-key:hover {
+  background: var(--whiteboard-hover);
+  color: var(--accent);
+}
+/* two columns: the thumbnails stay large enough to read; the palette scrolls to the rest */
+.formula-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.formula-preset {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 4px 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--whiteboard-canvas);
+}
+.formula-preset:hover {
+  border-color: var(--accent);
+}
+.formula-preset svg {
+  max-width: 100%;
+}
+.formula-preset-name {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.formula-input {
+  flex: none;
+  min-height: 54px;
+  max-height: 110px;
+  margin: 8px 10px 0;
+  padding: 8px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--whiteboard-canvas);
+  font:
+    13px/1.5 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+}
+.formula-preview {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+  max-height: 96px;
+  margin: 8px 10px 0;
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+}
+.formula-preview.is-empty {
+  border-style: dashed;
+}
+.formula-preview.has-error {
+  color: var(--danger);
+  text-align: center;
+  font-size: 12px;
+}
+.formula-preview-hint {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.formula-preview-reason {
+  color: var(--text-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.formula-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+}
+.formula-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--danger);
+}
+.formula-delete:hover {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+.formula-delete svg {
+  width: 16px;
+  height: 16px;
+}
+.formula-cancel {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.formula-cancel:hover {
+  background: var(--whiteboard-hover);
+}
+.formula-actions .primary {
+  margin-left: auto;
+}

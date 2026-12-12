@@ -5,7 +5,6 @@ import type { OpenDocumentTab, TabKind } from '../../../shared/tabs-api'
 import type { McpToolDefinition } from '../mcp-server'
 import { formatFamily, familyLabel, type EditorFamily } from './formats'
 import { sanitizeFileBase, uniquePathIn } from './document-tools'
-import { WHITEBOARD_NAME } from '../../../../../whiteboard/src/shared/name'
 
 /**
  * MCP access to the documents the *user* has open — the tab-manager's list of
@@ -120,7 +119,7 @@ export function resolveOpenDocumentOfFamily(
 ): OpenDocumentTab {
   const doc = resolveOpenDocument(documents, target)
   if (!doc) throw noMatch(target, documents)
-  if (doc.kind === 'whiteboard') throw new Error(`"${doc.title}" is a ${WHITEBOARD_NAME} document`)
+  if (doc.kind === 'whiteboard') throw new Error(`"${doc.title}" is a whiteboard document`)
   const actual = FAMILY_BY_KIND[doc.kind]
   if (actual !== family) {
     throw new Error(
@@ -142,7 +141,7 @@ function noMatch(target: string, documents: readonly OpenDocumentTab[]): Error {
 }
 
 function typeLabel(doc: OpenDocumentTab): string {
-  return doc.kind === 'whiteboard' ? WHITEBOARD_NAME : familyLabel(FAMILY_BY_KIND[doc.kind])
+  return doc.kind === 'whiteboard' ? 'whiteboard' : familyLabel(FAMILY_BY_KIND[doc.kind])
 }
 
 /** one row of the `list` action */

@@ -25,6 +25,12 @@ const shape = z.discriminatedUnion('type', [
     type: z.enum(['pen', 'arrow']),
     points: z.array(point).min(2).max(12000),
   }),
+  // LOCAL(R51): 公式对象——LaTeX 源码即文档（渲染结果不落盘，打开时重新排版）
+  z.object({
+    ...shapeBase,
+    type: z.literal('formula'),
+    latex: z.string().max(4000),
+  }),
   z.object({
     ...shapeBase,
     type: z.literal('image'),
@@ -52,6 +58,7 @@ export type Board = z.infer<typeof boardSchema>
 export type Shape = z.infer<typeof shape>
 export type Point = z.infer<typeof point>
 export type TextShape = Extract<Shape, { text: string }>
+export type FormulaShape = Extract<Shape, { type: 'formula' }>
 
 export function blankBoard(title: string): Board {
   return { format: 'chaoffice-whiteboard', version: 1, title, shapes: [] }

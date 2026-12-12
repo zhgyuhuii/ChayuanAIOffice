@@ -1,0 +1,303 @@
+/*
+ * LOCAL(R51): 工具条停靠系统——画布四边各有一条车道，工具条在车道里的落点与限长由
+ * useLaneLayout 实测后以内联 top/left + max-height/max-width 给出（纯函数 layoutLane）：
+ * 先收拢条间空隙，仍溢出才压缩最长的那条；所以同一套规则在任意窗口尺寸下都不会把
+ * 工具条挤出画布。横竖由 .is-vertical / .is-horizontal 表达。
+ */
+
+/* ---- lanes: one positioning track per canvas edge ---- */
+.bar-lane {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+}
+.bar-lane > * {
+  pointer-events: auto;
+}
+/* the side lanes stop above the bottom lane: that strip is always there (it
+   leads with the hint chip and holds the zoom bar), and a bar reaching the
+   canvas edge would run under it */
+.lane-left {
+  left: 8px;
+  top: 64px;
+  bottom: 64px;
+  width: 64px;
+}
+.lane-right {
+  right: 8px;
+  top: 64px;
+  bottom: 64px;
+  width: 64px;
+}
+.lane-bottom {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  height: 48px;
+}
+/* the title row's lane sits between the two header pills */
+.lane-top {
+  position: relative;
+  z-index: 0;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 48px;
+}
+/* the row under the title pills, full width: where an oversized top bar lands */
+.lane-top2 {
+  left: 8px;
+  right: 8px;
+  top: 64px;
+  height: 48px;
+}
+/* while a bar rests on that row, the side lanes start below it */
+.workspace.has-second-row .lane-left,
+.workspace.has-second-row .lane-right {
+  top: 120px;
+}
+.bar-lane.is-hot {
+  outline: 2px dashed var(--accent);
+  outline-offset: 4px;
+  border-radius: 14px;
+}
+.bar-lane.is-hot > * {
+  pointer-events: none;
+}
+
+/* ---- slots: a bar's place in a lane. The along-axis position is inline
+   (resolved offset); the cross axis hugs the lane's edge ---- */
+.bar-lane .bar-slot {
+  position: absolute;
+}
+.lane-left .bar-slot {
+  left: 0;
+}
+.lane-right .bar-slot {
+  right: 0;
+}
+.lane-top .bar-slot,
+.lane-top2 .bar-slot,
+.lane-bottom .bar-slot {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.bar-slot {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+/* a capped bar clips inside its own rounded corners; it still scrolls (wheel,
+   trackpad, focus) but shows no scrollbar track — the track would make it wider
+   than its neighbours — and a fade marks the cut end */
+.bar-slot.is-capped {
+  overflow: hidden;
+  border-radius: 14px;
+}
+.bar-slot.is-capped .bar-body {
+  scrollbar-width: none;
+}
+/* a mask only reads the alpha: currentColor is opaque and needs no color of its own */
+.bar-slot.is-capped:has(.is-vertical) .bar-body {
+  mask-image: linear-gradient(to bottom, currentColor calc(100% - 18px), transparent);
+}
+.bar-slot.is-capped:has(.is-horizontal) .bar-body {
+  mask-image: linear-gradient(to right, currentColor calc(100% - 18px), transparent);
+}
+/* the bar being carried renders here as its drop preview */
+.bar-slot.is-placeholder {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.bar-slot.is-placeholder .bar {
+  outline: 2px dashed var(--accent);
+  outline-offset: -3px;
+}
+
+/* ---- floating bars and the carried ghost ---- */
+.bar-slot.is-float {
+  position: absolute;
+  z-index: 11;
+  max-height: calc(100% - 16px);
+  max-width: calc(100% - 16px);
+}
+.bar-ghost {
+  position: absolute;
+  z-index: 60;
+  pointer-events: none;
+  max-height: calc(100% - 16px);
+  max-width: calc(100% - 16px);
+}
+.bar-ghost .bar {
+  opacity: 0.93;
+  box-shadow: var(--shadow-menu);
+}
+
+/* ---- the bar itself: grip + body (+ orientation toggle when floating) ---- */
+.bar {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--shadow),
+    0 2px 6px var(--shadow);
+}
+.bar.is-vertical {
+  flex-direction: column;
+}
+.bar.is-horizontal {
+  flex-direction: row;
+}
+.bar-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  gap: 2px;
+  padding: 4px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.is-vertical .bar-body {
+  flex-direction: column;
+}
+.is-horizontal .bar-body {
+  flex-direction: row;
+  align-items: center;
+}
+.bar-grip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+}
+.bar-grip:hover {
+  color: var(--text);
+}
+.bar-grip:active {
+  cursor: grabbing;
+}
+.is-vertical .bar-grip {
+  height: 14px;
+}
+.is-horizontal .bar-grip {
+  width: 14px;
+}
+.bar .divider {
+  flex: none;
+  background: var(--border);
+}
+.is-vertical .bar .divider {
+  height: 1px;
+  width: auto;
+  margin: 3px 8px;
+}
+.is-horizontal .bar .divider {
+  width: 1px;
+  height: 21px;
+  margin: 0 3px;
+}
+.bar-flip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  align-self: center;
+  width: 20px;
+  height: 20px;
+  margin: 0 3px;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+.bar-flip:hover {
+  background: var(--whiteboard-hover);
+  color: var(--text);
+}
+.bar-flip svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---- per-bar metrics (the upstream sizes of each toolbar) ---- */
+.bar-navigation .icon-button {
+  width: 38px;
+  height: 40px;
+}
+.bar-zoom .icon-button {
+  width: 32px;
+  height: 32px;
+}
+.bar-zoom .zoom-label {
+  border-radius: 6px;
+  min-width: 50px;
+  height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+.bar-zoom.is-vertical .zoom-label {
+  width: 100%;
+  min-width: 40px;
+}
+@media (max-height: 790px) {
+  .bar-tools .icon-button,
+  .bar-history .icon-button {
+    height: 30px;
+    width: 32px;
+  }
+}
+
+/* ---- bottom-left hint chip: the lane's static leading item (bars stack behind it) ---- */
+.lane-bottom > .tool-hint {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tool-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.board-tag {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  /* no title row over the canvas: the lanes start at the canvas edge */
+  .lane-left,
+  .lane-right {
+    top: 8px;
+  }
+  .workspace.has-second-row .lane-left,
+  .workspace.has-second-row .lane-right {
+    top: 64px;
+  }
+  .lane-top {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media print {
+  .bar-lane,
+  .bar-slot {
+    display: none !important;
+  }
+}

@@ -26,6 +26,33 @@ describe('whiteboard assistant', () => {
     ).not.toHaveProperty('board')
   })
 
+  it('sends formulas as their LaTeX source, scoped like any other object', () => {
+    const withFormula: Board = {
+      ...board,
+      shapes: [
+        ...board.shapes,
+        {
+          type: 'formula',
+          id: 'equation',
+          x: 0,
+          y: 0,
+          width: 120,
+          height: 40,
+          color: '#253247',
+          latex: 'E = mc^2',
+        },
+      ],
+    }
+    const selection = new Set(['equation'])
+    expect(
+      JSON.parse(buildBoardPrompt(withFormula, selection, 'selection', 'Explain', [])).board
+        .objects,
+    ).toEqual([{ type: 'formula', latex: 'E = mc^2' }])
+    expect(
+      JSON.parse(buildBoardPrompt(withFormula, selection, 'none', 'Explain', [])),
+    ).not.toHaveProperty('board')
+  })
+
   it('rejects oversized or invalid structured replies and accepts a plain response', () => {
     expect(() => parseBoardReply('{"groups":[')).toThrow()
     expect(() =>

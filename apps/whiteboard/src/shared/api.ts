@@ -1,6 +1,7 @@
 import type { AiSettings, AiStreamChunk, AiStreamRequest } from '@chaoffice/ai-provider'
 import type { AiPanelPrefs, AiPanelSide } from '@chaoffice/ui/ai-panel-prefs'
 import type { Board } from './board'
+import type { WhiteboardNames } from './name'
 
 export type Theme = 'light' | 'dark' | 'system'
 export interface Snapshot {
@@ -9,6 +10,8 @@ export interface Snapshot {
   language: string
   theme: Theme
   aiModelSettings?: boolean
+  /** the whiteboard's display names in the UI language (main process owns the table) */
+  names: WhiteboardNames
 }
 export interface WhiteboardApi {
   ai: WhiteboardAiApi

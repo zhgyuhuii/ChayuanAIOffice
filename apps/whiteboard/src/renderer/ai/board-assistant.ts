@@ -55,6 +55,12 @@ export function buildBoardPrompt(
       objects.push({ type: shape.type, text })
       remaining -= text.length
     }
+    // formulas travel as their LaTeX source — the model reads math, not pixels
+    if (shape.type === 'formula' && shape.latex.trim()) {
+      const latex = shape.latex.slice(0, Math.min(remaining, 1000))
+      objects.push({ type: 'formula', latex })
+      remaining -= latex.length
+    }
   }
   const history = conversation.slice(-3).map(({ prompt: question, reply }) => ({
     question: question.slice(0, 500),

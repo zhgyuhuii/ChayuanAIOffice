@@ -1,4 +1,11 @@
-import type { Shape } from '../shared/board'
+import type { FormulaShape, Shape } from '../shared/board'
+import { DEFAULT_FORMULA_INK, FORMULA_PADDING } from './formula/edit'
+import { useFormula } from './formula/mathjax'
+import { FormulaSvg } from './formula/FormulaSvg'
+
+// LOCAL(R51): 文本类对象（纯文本、画框标题、公式）的默认墨色随主题走——深色主题下
+// 画布是深色，写死的深墨几乎看不见；导出时由 App 把这个变量解析成具体颜色。
+const ink = 'var(--whiteboard-ink)'
 
 const fontFamily = 'Noto Sans, system-ui, sans-serif'
 let measure: CanvasRenderingContext2D | null | undefined
@@ -32,6 +39,46 @@ function linesFor(text: string, width: number, size: number): string[] {
     lines.push(line)
     return lines
   })
+}
+
+function FormulaView({ shape, editing }: { shape: FormulaShape; editing: boolean }) {
+  const result = useFormula(shape.latex)
+  const { width, height } = shape
+  // a formula left at the default ink follows the theme; a picked color stays
+  const color = shape.color.toLowerCase() === DEFAULT_FORMULA_INK ? ink : shape.color
+  return (
+    <>
+      <rect x={0} y={0} width={width} height={height} fill="transparent" />
+      {result?.viewBox && result.body && !result.error ? (
+        <FormulaSvg
+          className="formula-svg"
+          formula={result}
+          x={FORMULA_PADDING}
+          y={FORMULA_PADDING}
+          width={Math.max(1, width - FORMULA_PADDING * 2)}
+          height={Math.max(1, height - FORMULA_PADDING * 2)}
+          preserveAspectRatio="xMidYMid meet"
+          color={color}
+          pointerEvents="none"
+        />
+      ) : editing || !shape.latex.trim() || result ? (
+        // blank, or nothing to show for it yet (still converting, a syntax error,
+        // the engine gave no verdict): the engine's own error box is never put on
+        // the board — the editor's preview says what is wrong in words
+        <rect
+          x={0}
+          y={0}
+          width={width}
+          height={height}
+          fill="none"
+          stroke="var(--accent)"
+          strokeDasharray="6 4"
+          vectorEffect="non-scaling-stroke"
+          pointerEvents="none"
+        />
+      ) : null}
+    </>
+  )
 }
 
 export function ShapeView({ shape, editing = false }: { shape: Shape; editing?: boolean }) {
@@ -102,6 +149,7 @@ export function ShapeView({ shape, editing = false }: { shape: Shape; editing?: 
           pointerEvents={frame ? 'stroke' : undefined}
         />
       )}
+      {type === 'formula' && <FormulaView shape={shape} editing={editing} />}
       {'text' in shape && !editing && shape.text && (
         <svg
           x={padding}
@@ -110,7 +158,13 @@ export function ShapeView({ shape, editing = false }: { shape: Shape; editing?: 
           height={frame ? 24 : Math.max(1, height - padding * 2)}
           pointerEvents="none"
         >
-          <text x={0} y={size} fontFamily={fontFamily} fontSize={size} fill="#253247">
+          <text
+            x={0}
+            y={size}
+            fontFamily={fontFamily}
+            fontSize={size}
+            fill={textOnly || frame ? ink : '#253247'}
+          >
             {linesFor(shape.text, width - padding * 2, size).map((line, index) => (
               <tspan key={index} x={0} dy={index ? size * 1.35 : 0}>
                 {line || '\u00a0'}

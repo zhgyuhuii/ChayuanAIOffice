@@ -1,19 +1,22 @@
-import { WHITEBOARD_NAME } from '../shared/name'
 import {
   useCallback,
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from 'react'
 import {
-  GensparkMark,
+  ChayuanAiMark,
+  DockShell,
   aiPanelInitiallyOpen,
   rememberAiPanelOpen,
-  useAiPanelPrefs,
   useAiSidebarEnabled,
+  type DockLayoutState,
+  type DockLabels,
 } from '@chaoffice/ui'
-import { type Board, type Point, type Shape } from '../shared/board'
+import { type Board, type FormulaShape, type Point, type Shape } from '../shared/board'
 import type { Snapshot, WhiteboardApi } from '../shared/api'
 import {
   bounds,
@@ -29,6 +32,13 @@ import { Icon, type IconName } from './icons'
 import { ShapeView } from './ShapeView'
 import { AiPanel } from './ai/AiPanel'
 import { makeReplyShapes, type BoardReply } from './ai/board-assistant'
+import { Bar } from './dock/Bar'
+import { BAR_IDS, TITLE_ROW, freeArea, type BarEdge, type BarId } from './dock/bars'
+import { popupStyle, type AnchorRect } from './dock/popup'
+import { useBarDock } from './dock/useBarDock'
+import { laneKey, useLaneLayout, type LaneName } from './dock/useLaneLayout'
+import { FormulaEditor } from './formula/FormulaEditor'
+import { DEFAULT_FORMULA_INK, formulaEditorStyle } from './formula/edit'
 
 const tools = [
   ['select', 'V', 'Select', '选择'],
@@ -42,6 +52,7 @@ const tools = [
   ['eraser', 'E', 'Eraser', '橡皮擦'],
   ['frame', 'F', 'Frame', '画框'],
   ['comment', 'C', 'Comment', '评论'],
+  ['formula', 'G', 'Formula', '公式'],
 ] as const
 type Tool = (typeof tools)[number][0] | 'diamond'
 type Panel =
@@ -72,6 +83,10 @@ const palette = [
   '#ef4444',
 ]
 const resetCamera: Camera = { x: 0, y: 0, zoom: 1 }
+/** DockShell layout of the AI panel (per app key, like the other editors) */
+export const AI_DOCK_KEY = 'aiwhiteboard.dock'
+/** the bar (or the header pill) a popup opens from */
+type Anchor = BarId | 'header'
 
 interface Gesture {
   pointer: number
@@ -107,6 +122,15 @@ function newShape(tool: Tool, id: string, start: Point, end: Point, points: Poin
   }
   const type = tool === 'select' || tool === 'hand' || tool === 'eraser' ? 'rectangle' : tool
   const isClick = Math.hypot(start.x - end.x, start.y - end.y) < 5
+  // a formula opens blank: the editor follows at once and sizes it on apply
+  if (type === 'formula')
+    return {
+      ...(isClick ? { ...start, width: 240, height: 72 } : boxBetween(start, end)),
+      id,
+      type,
+      color: DEFAULT_FORMULA_INK,
+      latex: '',
+    }
   const width = type === 'frame' ? 500 : type === 'note' ? 180 : type === 'text' ? 270 : 150
   const height = type === 'frame' ? 300 : type === 'note' ? 150 : type === 'text' ? 55 : 100
   return {
@@ -173,6 +197,18 @@ function Button({
   )
 }
 
+/** the wide layout floats the title pills over the canvas; the narrow one stacks them */
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const list = window.matchMedia(query)
+    const change = () => setMatches(list.matches)
+    list.addEventListener('change', change)
+    return () => list.removeEventListener('change', change)
+  }, [query])
+  return matches
+}
+
 export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi }) {
   const zh = initial.language.startsWith('zh')
   const t = (en: string, cn: string) => (zh ? cn : en)
@@ -192,8 +228,25 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
   const [panel, setPanel] = useState<Panel>()
   const [aiOpen, setAiOpen] = useState(() => aiPanelInitiallyOpen('whiteboard.showAi'))
   const aiSidebarEnabled = useAiSidebarEnabled(setAiOpen)
-  const { side: aiSide } = useAiPanelPrefs()
   useEffect(() => rememberAiPanelOpen('whiteboard.showAi', aiOpen), [aiOpen])
+  const [aiDock, setAiDock] = useState<DockLayoutState | null>(null)
+  const shell = useRef<HTMLDivElement>(null)
+  const workspace = useRef<HTMLDivElement>(null)
+  const wide = useMediaQuery('(min-width: 761px)')
+  // four toolbars (tools / history / navigation / zoom) dock on any canvas edge or float
+  const dock = useBarDock(workspace, wide ? TITLE_ROW : 8)
+  // when a lane is overfull only its longest bar gives way (inline max length per slot)
+  // per-lane placement: measured lengths → resolved start / cap for every docked bar
+  const laneLayout = useLaneLayout(
+    {
+      left: dock.lane('left'),
+      right: dock.lane('right'),
+      top: dock.lane('top'),
+      bottom: dock.lane('bottom'),
+    },
+    dock.bars,
+  )
+  const [anchorRect, setAnchorRect] = useState<AnchorRect | null>(null)
   const [query, setQuery] = useState('')
   const [grid, setGrid] = useState<Grid>('dots')
   const [snap, setSnap] = useState(false)
@@ -216,6 +269,11 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
   const shapes = preview ?? board.shapes
   const selected = shapes.filter((shape) => selection.has(shape.id))
   const editor = editing && shapes.find((shape) => shape.id === editing.target && 'text' in shape)
+  const formula =
+    editing &&
+    shapes.find(
+      (shape): shape is FormulaShape => shape.id === editing.target && shape.type === 'formula',
+    )
   const selectedBox = selected.length ? bounds(selected) : undefined
   const screenPoint = (x: number, y: number) => {
     const rect = surface.current?.getBoundingClientRect()
@@ -260,11 +318,30 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
     }
     commitShapes([...current.current.shapes, ...generated])
     setSelection(new Set(generated.map((item) => item.id)))
+    // fit the new objects into the part of the canvas a floating AI panel leaves free
     const svg = surface.current
     if (svg) {
-      const reserved = Math.min(aiSide === 'left' ? 421 : 370, svg.clientWidth / 2)
-      const next = fitTo(bounds(generated), svg.clientWidth - reserved, svg.clientHeight)
-      setCamera({ ...next, x: next.x + (aiSide === 'left' ? reserved : 0) })
+      const rect = svg.getBoundingClientRect()
+      const panel = shell.current?.querySelector('.dockshell-panel')?.getBoundingClientRect()
+      const obstacle =
+        aiDock?.position === 'float' && panel
+          ? {
+              x: panel.left - rect.left,
+              y: panel.top - rect.top,
+              width: panel.width,
+              height: panel.height,
+            }
+          : null
+      const free = freeArea(
+        { x: 0, y: 0, width: svg.clientWidth, height: svg.clientHeight },
+        obstacle,
+      )
+      const next = fitTo(
+        bounds(generated),
+        Math.max(120, free.width - 48),
+        Math.max(120, free.height - 48),
+      )
+      setCamera({ ...next, x: next.x + free.x + 24, y: next.y + free.y + 24 })
     }
     return true
   }
@@ -288,10 +365,70 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
   }
 
   function startEdit(shape: Shape) {
-    if ('text' in shape) setEditing({ target: shape.id, before: current.current })
+    setEditing({ target: shape.id, before: current.current })
   }
 
-  function stopEdit(cancel = false) {
+  /** live LaTeX of the formula being edited (the board is the draft, `before` is the rollback point) */
+  function editFormula(latex: string) {
+    if (!editing) return
+    update({
+      ...current.current,
+      shapes: current.current.shapes.map((item) =>
+        item.id === editing.target && item.type === 'formula' ? { ...item, latex } : item,
+      ),
+    })
+  }
+
+  function resizeFormula(width: number, height: number) {
+    const item = current.current.shapes.find(
+      (shape): shape is FormulaShape =>
+        editing !== undefined && shape.id === editing.target && shape.type === 'formula',
+    )
+    // same box = nothing to do (the editor reports the size on every conversion)
+    if (!item || (item.width === width && item.height === height)) return
+    update({
+      ...current.current,
+      shapes: current.current.shapes.map((shape) =>
+        shape.id === item.id ? { ...shape, width, height } : shape,
+      ),
+    })
+  }
+
+  function applyFormulaEdit() {
+    if (!editing) return
+    const target = current.current.shapes.find((shape) => shape.id === editing.target)
+    // a formula emptied out is removed — an empty box on the board is noise
+    const removed = target?.type === 'formula' && !target.latex.trim()
+    const next = removed
+      ? {
+          ...current.current,
+          shapes: current.current.shapes.filter((shape) => shape.id !== editing.target),
+        }
+      : current.current
+    if (editing.before !== next) {
+      history(editing.before)
+      update(next)
+      refreshStatus((v) => v + 1)
+    }
+    if (removed) setSelection(new Set())
+    setEditing(undefined)
+  }
+
+  function cancelFormulaEdit() {
+    if (!editing) return
+    update(editing.before)
+    setEditing(undefined)
+  }
+
+  function deleteFormula() {
+    if (!editing) return
+    const id = editing.target
+    commitShapes(current.current.shapes.filter((shape) => shape.id !== id))
+    setSelection(new Set())
+    setEditing(undefined)
+  }
+
+  function stopTextEdit(cancel = false) {
     if (!editing) return
     if (cancel) update(editing.before)
     else if (editing.before !== current.current) {
@@ -384,7 +521,26 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
     setTool(next)
   }
 
-  function togglePanel(next: Panel) {
+  /** popups open next to whatever launched them: a toolbar, or the header pill */
+  function togglePanel(next: Panel, from: Anchor = 'header') {
+    if (panel !== next) {
+      const area = workspace.current?.getBoundingClientRect()
+      const element =
+        from === 'header'
+          ? shell.current?.querySelector('.header-actions')
+          : workspace.current?.querySelector(`[data-bar="${from}"]`)
+      const rect = element?.getBoundingClientRect()
+      setAnchorRect(
+        rect && area
+          ? {
+              left: rect.left - area.left,
+              top: rect.top - area.top,
+              right: rect.right - area.left,
+              bottom: rect.bottom - area.top,
+            }
+          : null,
+      )
+    }
     setQuery('')
     setPanel((last) => (last === next ? undefined : next))
   }
@@ -574,6 +730,8 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
 
   function pointerStart(event: ReactPointerEvent<SVGSVGElement>) {
     if (event.button > 1 || gesture.current) return
+    // clicking the canvas outside the formula editor keeps what was typed (same as text editing)
+    if (formula) applyFormulaEdit()
     const screen = screenPoint(event.clientX, event.clientY)
     const point = worldPoint(screen, camera)
     const target = event.target as Element
@@ -737,7 +895,8 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
         created.type === 'note' ||
         created.type === 'text' ||
         created.type === 'comment' ||
-        created.type === 'frame'
+        created.type === 'frame' ||
+        created.type === 'formula'
       )
         startEdit(created)
     } else if (state.next) {
@@ -765,7 +924,12 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
     background.setAttribute('fill', 'white')
     svg.append(background, ...Array.from(scene.current.children, (node) => node.cloneNode(true)))
     const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' })
-    const title = (current.current.title || WHITEBOARD_NAME).replace(/[\\/:*?"<>|]/g, '_')
+    // the theme-aware ink is a CSS variable in the live scene; a standalone file needs the value
+    const ink =
+      getComputedStyle(document.documentElement).getPropertyValue('--whiteboard-ink').trim() ||
+      '#253247'
+    svg.setAttribute('style', `--whiteboard-ink: ${ink}`)
+    const title = (current.current.title || initial.names.name).replace(/[\\/:*?"<>|]/g, '_')
     if (format === 'svg') {
       download(blob, `${title}.svg`)
       return
@@ -838,7 +1002,9 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
       ? t('Image', '图片')
       : shape.type === 'diamond'
         ? t('Diamond', '菱形')
-        : (tools.find((entry) => entry[0] === shape.type)?.[zh ? 3 : 2] ?? shape.type))
+        : shape.type === 'formula'
+          ? shape.latex || t('Formula', '公式')
+          : (tools.find((entry) => entry[0] === shape.type)?.[zh ? 3 : 2] ?? shape.type))
   const list = board.shapes.filter(
     (shape) =>
       (panel !== 'frames' || shape.type === 'frame') &&
@@ -873,575 +1039,771 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
     more: t('More tools', '更多工具'),
     help: t('Keyboard shortcuts', '键盘快捷键'),
   }
-  return (
-    <main className={`whiteboard${present ? ' presenting' : ''}`}>
-      <header className="board-header">
-        <div className="board-heading">
-          <span className="board-brand">
-            <Icon name="board" />
-          </span>
-          <div>
-            <input
-              aria-label={t('Board name', '白板名称')}
-              maxLength={200}
-              value={board.title}
-              onFocus={() => {
-                sentTitle.current = current.current
-              }}
-              onChange={(event) => update({ ...current.current, title: event.target.value })}
-              onBlur={() => {
-                if (sentTitle.current && sentTitle.current !== current.current) {
-                  history(sentTitle.current)
-                  refreshStatus((v) => v + 1)
-                }
-                sentTitle.current = undefined
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur()
-              }}
-            />
-            <span className="save-state" role="status">
-              {dirty
-                ? t('Unsaved changes', '有未保存的更改')
-                : hasSaved
-                  ? t('Saved locally', '已保存到本地')
-                  : t('Not saved yet', '尚未保存')}
-            </span>
-          </div>
-        </div>
-        <div className="header-actions">
+  // same wording as the other editors' AI panel (Panel layout menu)
+  const dockLabels: DockLabels = {
+    panelTitle: t('AI Assistant', 'AI 助手'),
+    layoutMenu: t('Panel layout', '面板布局'),
+    dockLeft: t('Dock left', '停靠到左侧'),
+    dockRight: t('Dock right', '停靠到右侧'),
+    dockBottom: t('Dock bottom', '停靠到底部'),
+    dockTop: t('Dock top', '停靠到顶部'),
+    float: t('Floating window', '悬浮窗口'),
+    maximize: t('Maximize panel', '最大化面板'),
+    restore: t('Restore panel', '还原面板'),
+    collapse: t('Collapse AI panel', '收起 AI 面板'),
+  }
+  const gripLabel = t(
+    'Drag to dock on an edge, or let it float',
+    '拖动可停靠到画布四边，或悬浮放置',
+  )
+  const barLabels: Record<BarId, [string, string]> = {
+    tools: ['Drawing tools', '绘图工具'],
+    history: ['History and snapping', '撤销与吸附'],
+    navigation: ['Board navigation', '白板导航'],
+    zoom: ['Zoom', '缩放'],
+  }
+  const barContent: Record<BarId, ReactNode> = {
+    tools: (
+      <>
+        {tools.map(([key, shortcut, en, cn]) => (
           <Button
-            icon="command"
-            label={panelTitle.commands}
-            action={() => togglePanel('commands')}
+            key={key}
+            icon={key}
+            label={`${t(en, cn)} (${shortcut})`}
+            action={() => chooseTool(key)}
+            pressed={tool === key}
           />
-          <Button
-            icon="settings"
-            label={panelTitle.preferences}
-            action={() => togglePanel('preferences')}
-          />
-          <Button icon="download" label={panelTitle.export} action={() => togglePanel('export')} />
-          <Button icon="more" label={panelTitle.more} action={() => togglePanel('more')} />
-          <button className="primary" onClick={() => void save()}>
-            <Icon name="save" />
-            {t('Save', '保存')}
+        ))}
+        <span className="divider" />
+        <Button
+          icon="templates"
+          label={panelTitle.templates}
+          action={() => togglePanel('templates', 'tools')}
+        />
+        <Button
+          icon="shapes"
+          label={panelTitle.shapes}
+          action={() => togglePanel('shapes', 'tools')}
+        />
+        <Button
+          icon="image"
+          label={t('Add image', '添加图片')}
+          action={() => importInput.current?.click()}
+        />
+        <Button
+          icon="add"
+          label={t('Add content', '添加内容')}
+          action={() => togglePanel('commands', 'tools')}
+        />
+      </>
+    ),
+    history: (
+      <>
+        <Button
+          icon="undo"
+          label={t('Undo', '撤销')}
+          action={() => undoRedo(false)}
+          disabled={!undo.current.length}
+        />
+        <Button
+          icon="redo"
+          label={t('Redo', '重做')}
+          action={() => undoRedo(true)}
+          disabled={!redo.current.length}
+        />
+        <Button
+          icon="snap"
+          label={t('Snap to grid', '吸附网格')}
+          action={() => setSnap(!snap)}
+          pressed={snap}
+        />
+      </>
+    ),
+    navigation: (
+      <>
+        <Button
+          icon="timer"
+          label={panelTitle.timer}
+          action={() => togglePanel('timer', 'navigation')}
+          pressed={panel === 'timer'}
+        />
+        {timerEnd !== undefined && (
+          <button className="timer-badge" onClick={() => togglePanel('timer', 'navigation')}>
+            {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
           </button>
-        </div>
-      </header>
-      <div
-        className={`workspace grid-${grid}${dragging ? ' dragging' : ''}`}
-        style={{
-          backgroundSize: `${24 * camera.zoom}px ${24 * camera.zoom}px`,
-          backgroundPosition: `${camera.x}px ${camera.y}px`,
-        }}
-        onDragOver={(event) => {
-          if (event.dataTransfer.types.includes('Files')) {
-            event.preventDefault()
-            setDragging(true)
-          }
-        }}
-        onDragLeave={(event) => {
-          if (
-            !(event.relatedTarget instanceof Node) ||
-            !event.currentTarget.contains(event.relatedTarget)
-          )
-            setDragging(false)
-        }}
-        onDrop={(event) => {
-          event.preventDefault()
-          setDragging(false)
-          const point = worldPoint(screenPoint(event.clientX, event.clientY), camera)
-          Array.from(event.dataTransfer.files).forEach(
-            (file, index) =>
-              void insertImage(file, { x: point.x + 24 * index, y: point.y + 24 * index }),
-          )
-        }}
-      >
-        <svg
-          className={`canvas cursor-${space ? 'hand' : tool}`}
-          ref={surface}
-          tabIndex={0}
-          aria-label={t('Whiteboard canvas', '白板画布')}
-          onPointerDown={pointerStart}
-          onPointerMove={pointerMove}
-          onPointerUp={(event) => pointerEnd(event)}
-          onPointerCancel={(event) => pointerEnd(event, true)}
-          onLostPointerCapture={(event) => pointerEnd(event, true)}
-        >
-          <g transform={`translate(${camera.x} ${camera.y}) scale(${camera.zoom})`}>
-            <g ref={scene}>
-              {shapes.map((shape) => (
-                <ShapeView key={shape.id} shape={shape} editing={editing?.target === shape.id} />
-              ))}
-            </g>
-            {!present &&
-              selected.map((item) => (
-                <rect
-                  className="selection-box"
-                  key={item.id}
-                  x={item.x - 3 / camera.zoom}
-                  y={item.y - 3 / camera.zoom}
-                  width={item.width + 6 / camera.zoom}
-                  height={item.height + 6 / camera.zoom}
-                />
-              ))}
-            {selected.length === 1 && selectedBox && !editing && !present && (
-              <rect
-                className="resize-handle"
-                data-resize=""
-                x={selectedBox.x + selectedBox.width - 3 / camera.zoom}
-                y={selectedBox.y + selectedBox.height - 3 / camera.zoom}
-                width={9 / camera.zoom}
-                height={9 / camera.zoom}
-              />
-            )}
-            {marquee && <rect className="marquee" {...marquee} />}
-          </g>
-        </svg>
-        <div className="canvas-top chrome">
-          <span className="board-tag">{t('On this device', '此设备')}</span>
-          <div
-            className="panel navigation"
-            role="toolbar"
-            aria-label={t('Board navigation', '白板导航')}
+        )}
+        {aiSidebarEnabled && (
+          <button
+            className="icon-button"
+            type="button"
+            title={t('Chayuan AI', '察元 AI')}
+            aria-label={t('Chayuan AI', '察元 AI')}
+            aria-pressed={aiOpen}
+            onClick={() => {
+              setPanel(undefined)
+              setAiOpen((value) => !value)
+            }}
           >
-            <Button
-              icon="timer"
-              label={panelTitle.timer}
-              action={() => togglePanel('timer')}
-              pressed={panel === 'timer'}
+            <ChayuanAiMark size={20} />
+          </button>
+        )}
+        <Button
+          icon="comment"
+          label={panelTitle.comments}
+          action={() => togglePanel('comments', 'navigation')}
+        />
+        <Button
+          icon="search"
+          label={panelTitle.find}
+          action={() => togglePanel('find', 'navigation')}
+        />
+        <Button icon="map" label={panelTitle.map} action={() => togglePanel('map', 'navigation')} />
+        <Button
+          icon="frame"
+          label={panelTitle.frames}
+          action={() => togglePanel('frames', 'navigation')}
+        />
+        <Button
+          icon="list"
+          label={panelTitle.objects}
+          action={() => togglePanel('objects', 'navigation')}
+        />
+        <Button icon="present" label={t('Presentation', '演示')} action={fullFit} />
+      </>
+    ),
+    zoom: (
+      <>
+        <Button icon="frame" label={t('Fit board to screen', '适应屏幕')} action={() => fit()} />
+        <span className="divider" />
+        <Button icon="minus" label={t('Zoom out', '缩小')} action={() => zoom(1 / 1.2)} />
+        <button
+          className="zoom-label"
+          title={t('Reset zoom to 100%', '重置为 100%')}
+          onClick={() => setCamera((last) => zoomAt(last, center(), 1))}
+        >
+          {Math.round(camera.zoom * 100)}%
+        </button>
+        <Button icon="plus" label={t('Zoom in', '放大')} action={() => zoom(1.2)} />
+        <span className="divider" />
+        <Button icon="help" label={panelTitle.help} action={() => togglePanel('help', 'zoom')} />
+      </>
+    ),
+  }
+  const renderBar = (id: BarId, vertical: boolean, floating = false) => (
+    <Bar
+      id={id}
+      vertical={vertical}
+      floating={floating}
+      label={t(barLabels[id][0], barLabels[id][1])}
+      gripLabel={gripLabel}
+      flipLabel={
+        vertical ? t('Switch to horizontal', '切换为横排') : t('Switch to vertical', '切换为竖排')
+      }
+      onGripDown={dock.gripProps(id).onPointerDown}
+      onFlip={() => dock.flip(id)}
+    >
+      {barContent[id]}
+    </Bar>
+  )
+  /** a bar resting in a lane; the carried bar shows here as its drop preview */
+  /** a bar resting in `lane`; the carried bar shows here as its drop preview */
+  const slot = (id: BarId, lane: LaneName, placeholder = false) => {
+    const placement = dock.bars[id]
+    const view = placeholder ? dock.drag : null
+    const offset = view ? view.offset : placement.offset
+    const vertical = lane === 'left' || lane === 'right'
+    const placed = laneLayout.slots[laneKey(lane, id)]
+    // before the first measurement lands (one commit), fall back to the raw offset
+    const lead = placed?.start ?? (offset === 'end' ? undefined : offset)
+    return (
+      <div
+        key={id}
+        data-bar-slot={id}
+        className={`bar-slot${view ? ' is-placeholder' : ''}${placed?.cap != null ? ' is-capped' : ''}`}
+        style={
+          {
+            ...(vertical
+              ? {
+                  top: lead,
+                  left: lane === 'left' ? 0 : undefined,
+                  right: lane === 'right' ? 0 : undefined,
+                }
+              : { left: lead, right: lead === undefined ? 0 : undefined }),
+            ...(placed?.cap != null
+              ? vertical
+                ? { maxHeight: placed.cap }
+                : { maxWidth: placed.cap }
+              : {}),
+          } as CSSProperties
+        }
+      >
+        {renderBar(id, vertical)}
+      </div>
+    )
+  }
+  const laneSlots = (edge: BarEdge) =>
+    dock.lane(edge).map((id) => slot(id, edge, dock.drag?.id === id))
+  // top lane: bars that fit go between the title pills, the rest drop to the row below
+  const topIds = dock.lane('top')
+  const topRow = topIds.filter((id) => !laneLayout.secondRow.has(id))
+  const topBelow = topIds.filter((id) => laneLayout.secondRow.has(id))
+  const floats = BAR_IDS.filter((id) => dock.bars[id].position === 'float' && dock.drag?.id !== id)
+  const area = () => ({
+    width: workspace.current?.clientWidth ?? 0,
+    height: workspace.current?.clientHeight ?? 0,
+  })
+  const hint =
+    tool === 'select'
+      ? t(
+          'Select and move · Double-click to edit · Space to pan',
+          '选择并移动 · 双击编辑 · 空格平移',
+        )
+      : tool === 'hand'
+        ? t('Drag to move around your board', '拖动以平移画布')
+        : tool === 'formula'
+          ? t('Click on the canvas to insert a formula', '在画布上点击即可插入公式')
+          : t(
+              'Click or drag on the canvas · Esc to close panels',
+              '在画布上点击或拖动 · Esc 关闭面板',
+            )
+  const formulaAnchor = formula
+    ? {
+        x: formula.x * camera.zoom + camera.x,
+        y: formula.y * camera.zoom + camera.y,
+        width: formula.width * camera.zoom,
+        height: formula.height * camera.zoom,
+      }
+    : null
+  return (
+    <div className="whiteboard-shell" ref={shell}>
+      <DockShell
+        className="whiteboard-dock"
+        storageKey={AI_DOCK_KEY}
+        open={aiSidebarEnabled && aiOpen && !present}
+        onOpenChange={setAiOpen}
+        panelAvailable={aiSidebarEnabled || aiOpen}
+        labels={dockLabels}
+        onStateChange={setAiDock}
+        renderPanel={(chrome) =>
+          api.ai ? (
+            <AiPanel
+              api={api.ai}
+              language={initial.language}
+              hasModelSettings={Boolean(initial.aiModelSettings)}
+              board={board}
+              selection={selection}
+              filePath={initial.path ?? null}
+              dockChrome={chrome}
+              onInsert={insertAiReply}
             />
-            {timerEnd !== undefined && (
-              <button className="timer-badge" onClick={() => togglePanel('timer')}>
-                {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
+          ) : null
+        }
+      >
+        <main className={`whiteboard${present ? ' presenting' : ''}`}>
+          <header className="board-header">
+            <div className="board-heading">
+              <span className="board-brand">
+                <Icon name="board" />
+              </span>
+              <div>
+                <input
+                  aria-label={t('Board name', '白板名称')}
+                  maxLength={200}
+                  value={board.title}
+                  onFocus={() => {
+                    sentTitle.current = current.current
+                  }}
+                  onChange={(event) => update({ ...current.current, title: event.target.value })}
+                  onBlur={() => {
+                    if (sentTitle.current && sentTitle.current !== current.current) {
+                      history(sentTitle.current)
+                      refreshStatus((v) => v + 1)
+                    }
+                    sentTitle.current = undefined
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur()
+                  }}
+                />
+                <span className="save-state" role="status">
+                  {dirty
+                    ? t('Unsaved changes', '有未保存的更改')
+                    : hasSaved
+                      ? t('Saved locally', '已保存到本地')
+                      : t('Not saved yet', '尚未保存')}
+                </span>
+              </div>
+            </div>
+
+            <div className={`bar-lane lane-top chrome${dock.hot === 'top' ? ' is-hot' : ''}`}>
+              {topRow.map((id) => slot(id, 'top', dock.drag?.id === id))}
+            </div>
+            <div className="header-actions">
+              <Button
+                icon="command"
+                label={panelTitle.commands}
+                action={() => togglePanel('commands')}
+              />
+              <Button
+                icon="settings"
+                label={panelTitle.preferences}
+                action={() => togglePanel('preferences')}
+              />
+              <Button
+                icon="download"
+                label={panelTitle.export}
+                action={() => togglePanel('export')}
+              />
+              <Button icon="more" label={panelTitle.more} action={() => togglePanel('more')} />
+              <button className="primary" onClick={() => void save()}>
+                <Icon name="save" />
+                {t('Save', '保存')}
+              </button>
+            </div>
+          </header>
+          <div
+            className={`workspace grid-${grid}${dragging ? ' dragging' : ''}${
+              topBelow.length ? ' has-second-row' : ''
+            }`}
+            ref={workspace}
+            style={{
+              backgroundSize: `${24 * camera.zoom}px ${24 * camera.zoom}px`,
+              backgroundPosition: `${camera.x}px ${camera.y}px`,
+            }}
+            onDragOver={(event) => {
+              if (event.dataTransfer.types.includes('Files')) {
+                event.preventDefault()
+                setDragging(true)
+              }
+            }}
+            onDragLeave={(event) => {
+              if (
+                !(event.relatedTarget instanceof Node) ||
+                !event.currentTarget.contains(event.relatedTarget)
+              )
+                setDragging(false)
+            }}
+            onDrop={(event) => {
+              event.preventDefault()
+              setDragging(false)
+              const point = worldPoint(screenPoint(event.clientX, event.clientY), camera)
+              Array.from(event.dataTransfer.files).forEach(
+                (file, index) =>
+                  void insertImage(file, { x: point.x + 24 * index, y: point.y + 24 * index }),
+              )
+            }}
+          >
+            <svg
+              className={`canvas cursor-${space ? 'hand' : tool}`}
+              ref={surface}
+              tabIndex={0}
+              aria-label={t('Whiteboard canvas', '白板画布')}
+              onPointerDown={pointerStart}
+              onPointerMove={pointerMove}
+              onPointerUp={(event) => pointerEnd(event)}
+              onPointerCancel={(event) => pointerEnd(event, true)}
+              onLostPointerCapture={(event) => pointerEnd(event, true)}
+            >
+              <g transform={`translate(${camera.x} ${camera.y}) scale(${camera.zoom})`}>
+                <g ref={scene}>
+                  {shapes.map((shape) => (
+                    <ShapeView
+                      key={shape.id}
+                      shape={shape}
+                      editing={editing?.target === shape.id}
+                    />
+                  ))}
+                </g>
+                {!present &&
+                  selected.map((item) => (
+                    <rect
+                      className="selection-box"
+                      key={item.id}
+                      x={item.x - 3 / camera.zoom}
+                      y={item.y - 3 / camera.zoom}
+                      width={item.width + 6 / camera.zoom}
+                      height={item.height + 6 / camera.zoom}
+                    />
+                  ))}
+                {selected.length === 1 && selectedBox && !editing && !present && (
+                  <rect
+                    className="resize-handle"
+                    data-resize=""
+                    x={selectedBox.x + selectedBox.width - 3 / camera.zoom}
+                    y={selectedBox.y + selectedBox.height - 3 / camera.zoom}
+                    width={9 / camera.zoom}
+                    height={9 / camera.zoom}
+                  />
+                )}
+                {marquee && <rect className="marquee" {...marquee} />}
+              </g>
+            </svg>
+
+            <div className={`bar-lane lane-top2 chrome${dock.hot === 'top' ? ' is-hot' : ''}`}>
+              {topBelow.map((id) => slot(id, 'top2', dock.drag?.id === id))}
+            </div>
+            <div className={`bar-lane lane-left chrome${dock.hot === 'left' ? ' is-hot' : ''}`}>
+              {laneSlots('left')}
+            </div>
+            <div className={`bar-lane lane-right chrome${dock.hot === 'right' ? ' is-hot' : ''}`}>
+              {laneSlots('right')}
+            </div>
+            <div className={`bar-lane lane-bottom chrome${dock.hot === 'bottom' ? ' is-hot' : ''}`}>
+              <span className="tool-hint">
+                <span className="board-tag">{t('On this device', '此设备')}</span>
+                {hint}
+              </span>
+              {laneSlots('bottom')}
+            </div>
+            {floats.map((id) => {
+              const placement = dock.bars[id]
+              return (
+                <div
+                  key={id}
+                  data-bar-slot={id}
+                  className="bar-slot is-float chrome"
+                  style={{
+                    left: placement.x,
+                    top: placement.y,
+                    zIndex: 11 + Math.max(0, dock.raised.indexOf(id)),
+                  }}
+                >
+                  {renderBar(id, placement.vertical, true)}
+                </div>
+              )
+            })}
+            {dock.drag && !dock.drag.edge && (
+              <div
+                className="bar-slot bar-ghost chrome"
+                style={{ left: dock.drag.x, top: dock.drag.y }}
+              >
+                {renderBar(dock.drag.id, dock.drag.vertical)}
+              </div>
+            )}
+            {present && (
+              <button className="primary exit-presentation" onClick={() => setPresent(false)}>
+                {t('Exit presentation', '退出演示')}
               </button>
             )}
-            {aiSidebarEnabled && (
-              <button
-                className="icon-button"
-                type="button"
-                title={t('Chayuan AI', '察元 AI')}
-                aria-label={t('Chayuan AI', '察元 AI')}
-                aria-pressed={aiOpen}
-                onClick={() => {
-                  setPanel(undefined)
-                  setAiOpen((value) => !value)
+            {editor && 'text' in editor && (
+              <textarea
+                className="text-editor"
+                autoFocus
+                maxLength={20000}
+                aria-label={t('Edit object text', '编辑对象文本')}
+                style={{
+                  left: editor.x * camera.zoom + camera.x,
+                  top: (editor.y - (editor.type === 'frame' ? 28 : 0)) * camera.zoom + camera.y,
+                  width: Math.max(110, editor.width * camera.zoom),
+                  height: Math.max(
+                    38,
+                    (editor.type === 'frame' ? 36 : editor.height) * camera.zoom,
+                  ),
+                  fontSize: Math.max(12, (editor.type === 'text' ? 24 : 16) * camera.zoom),
+                }}
+                value={editor.text}
+                onChange={(event) =>
+                  update({
+                    ...current.current,
+                    shapes: current.current.shapes.map((item) =>
+                      item.id === editor.id ? { ...item, text: event.target.value } : item,
+                    ),
+                  })
+                }
+                onBlur={() => stopTextEdit()}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    event.stopPropagation()
+                    stopTextEdit(true)
+                  }
+                  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') stopTextEdit()
+                }}
+              />
+            )}
+            {formula && (
+              <FormulaEditor
+                latex={formula.latex}
+                style={formulaEditorStyle(formulaAnchor, area(), wide ? TITLE_ROW : 8)}
+                t={t}
+                onChange={editFormula}
+                onSize={resizeFormula}
+                onApply={applyFormulaEdit}
+                onCancel={cancelFormulaEdit}
+                onDelete={deleteFormula}
+              />
+            )}
+            {selectedBox && !editing && !preview && !present && (
+              <div
+                className="panel selection-tools chrome"
+                role="toolbar"
+                aria-label={t('Selection tools', '选择工具')}
+                style={{
+                  left: Math.max(
+                    78,
+                    Math.min(
+                      (surface.current?.clientWidth ?? 900) - 244,
+                      selectedBox.x * camera.zoom + camera.x,
+                    ),
+                  ),
+                  top: Math.max(
+                    61,
+                    Math.min(
+                      (surface.current?.clientHeight ?? 700) - 105,
+                      (selectedBox.y + selectedBox.height) * camera.zoom + camera.y + 14,
+                    ),
+                  ),
                 }}
               >
-                <GensparkMark size={20} />
-              </button>
-            )}
-            <Button
-              icon="comment"
-              label={panelTitle.comments}
-              action={() => togglePanel('comments')}
-            />
-            <Button icon="search" label={panelTitle.find} action={() => togglePanel('find')} />
-            <Button icon="map" label={panelTitle.map} action={() => togglePanel('map')} />
-            <Button icon="frame" label={panelTitle.frames} action={() => togglePanel('frames')} />
-            <Button icon="list" label={panelTitle.objects} action={() => togglePanel('objects')} />
-            <Button icon="present" label={t('Presentation', '演示')} action={fullFit} />
-          </div>
-        </div>
-        <div className="left-rail chrome">
-          <div className="panel tools" role="toolbar" aria-label={t('Drawing tools', '绘图工具')}>
-            {tools.map(([key, shortcut, en, cn]) => (
-              <Button
-                key={key}
-                icon={key}
-                label={`${t(en, cn)} (${shortcut})`}
-                action={() => chooseTool(key)}
-                pressed={tool === key}
-              />
-            ))}
-            <span className="divider" />
-            <Button
-              icon="templates"
-              label={panelTitle.templates}
-              action={() => togglePanel('templates')}
-            />
-            <Button icon="shapes" label={panelTitle.shapes} action={() => togglePanel('shapes')} />
-            <Button
-              icon="image"
-              label={t('Add image', '添加图片')}
-              action={() => importInput.current?.click()}
-            />
-            <Button
-              icon="add"
-              label={t('Add content', '添加内容')}
-              action={() => togglePanel('commands')}
-            />
-          </div>
-          <div
-            className="panel history-tools"
-            role="toolbar"
-            aria-label={t('History and snapping', '撤销与吸附')}
-          >
-            <Button
-              icon="undo"
-              label={t('Undo', '撤销')}
-              action={() => undoRedo(false)}
-              disabled={!undo.current.length}
-            />
-            <Button
-              icon="redo"
-              label={t('Redo', '重做')}
-              action={() => undoRedo(true)}
-              disabled={!redo.current.length}
-            />
-            <Button
-              icon="snap"
-              label={t('Snap to grid', '吸附网格')}
-              action={() => setSnap(!snap)}
-              pressed={snap}
-            />
-          </div>
-        </div>
-        <div className="canvas-bottom chrome">
-          <span className="tool-hint">
-            {tool === 'select'
-              ? t(
-                  'Select and move · Double-click to edit · Space to pan',
-                  '选择并移动 · 双击编辑 · 空格平移',
-                )
-              : tool === 'hand'
-                ? t('Drag to move around your board', '拖动以平移画布')
-                : t(
-                    'Click or drag on the canvas · Esc to close panels',
-                    '在画布上点击或拖动 · Esc 关闭面板',
-                  )}
-          </span>
-          <div className="panel zoom-tools" role="toolbar" aria-label={t('Zoom', '缩放')}>
-            <Button
-              icon="frame"
-              label={t('Fit board to screen', '适应屏幕')}
-              action={() => fit()}
-            />
-            <span className="divider" />
-            <Button icon="minus" label={t('Zoom out', '缩小')} action={() => zoom(1 / 1.2)} />
-            <button
-              className="zoom-label"
-              title={t('Reset zoom to 100%', '重置为 100%')}
-              onClick={() => setCamera((last) => zoomAt(last, center(), 1))}
-            >
-              {Math.round(camera.zoom * 100)}%
-            </button>
-            <Button icon="plus" label={t('Zoom in', '放大')} action={() => zoom(1.2)} />
-            <span className="divider" />
-            <Button icon="help" label={panelTitle.help} action={() => togglePanel('help')} />
-          </div>
-        </div>
-        {present && (
-          <button className="primary exit-presentation" onClick={() => setPresent(false)}>
-            {t('Exit presentation', '退出演示')}
-          </button>
-        )}
-        {editor && 'text' in editor && (
-          <textarea
-            className="text-editor"
-            autoFocus
-            maxLength={20000}
-            aria-label={t('Edit object text', '编辑对象文本')}
-            style={{
-              left: editor.x * camera.zoom + camera.x,
-              top: (editor.y - (editor.type === 'frame' ? 28 : 0)) * camera.zoom + camera.y,
-              width: Math.max(110, editor.width * camera.zoom),
-              height: Math.max(38, (editor.type === 'frame' ? 36 : editor.height) * camera.zoom),
-              fontSize: Math.max(12, (editor.type === 'text' ? 24 : 16) * camera.zoom),
-            }}
-            value={editor.text}
-            onChange={(event) =>
-              update({
-                ...current.current,
-                shapes: current.current.shapes.map((item) =>
-                  item.id === editor.id ? { ...item, text: event.target.value } : item,
-                ),
-              })
-            }
-            onBlur={() => stopEdit()}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                event.stopPropagation()
-                stopEdit(true)
-              }
-              if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') stopEdit()
-            }}
-          />
-        )}
-        {selectedBox && !editing && !preview && !present && (
-          <div
-            className="panel selection-tools chrome"
-            role="toolbar"
-            aria-label={t('Selection tools', '选择工具')}
-            style={{
-              left: Math.max(
-                78,
-                Math.min(
-                  (surface.current?.clientWidth ?? 900) - 244,
-                  selectedBox.x * camera.zoom + camera.x,
-                ),
-              ),
-              top: Math.max(
-                61,
-                Math.min(
-                  (surface.current?.clientHeight ?? 700) - 105,
-                  (selectedBox.y + selectedBox.height) * camera.zoom + camera.y + 14,
-                ),
-              ),
-            }}
-          >
-            {palette.map((color) => (
-              <button
-                className="color-chip"
-                key={color}
-                style={{ backgroundColor: color }}
-                title={color}
-                aria-label={color}
-                onClick={() =>
-                  commitShapes(
-                    current.current.shapes.map((item) =>
-                      selection.has(item.id) ? { ...item, color } : item,
-                    ),
-                  )
-                }
-              />
-            ))}
-            <Button
-              icon="copy"
-              label={t('Duplicate selection', '复制选区')}
-              action={() => duplicate(selected)}
-            />
-            <Button
-              icon="trash"
-              label={t('Delete selection', '删除选区')}
-              action={removeSelection}
-            />
-          </div>
-        )}
-        {panel && !present && (
-          <section className={`panel popup popup-${panel}`} aria-label={panelTitle[panel]}>
-            <div className="panel-heading">
-              <strong>{panelTitle[panel]}</strong>
-              <Button
-                icon="close"
-                label={t('Close panel', '关闭面板')}
-                action={() => setPanel(undefined)}
-              />
-            </div>
-            {['commands', 'objects', 'find', 'frames', 'comments'].includes(panel) && (
-              <input
-                type="search"
-                autoFocus
-                aria-label={t('Search', '搜索')}
-                value={query}
-                placeholder={t('Search…', '搜索…')}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            )}
-            {(panel === 'commands' || panel === 'help') &&
-              (panel === 'commands' ? commandRows : tools).map(([key, shortcut, en, cn]) => (
-                <button className="panel-row" key={key} onClick={() => chooseTool(key)}>
-                  <Icon name={key} />
-                  {t(en, cn)}
-                  <kbd>{shortcut}</kbd>
-                </button>
-              ))}
-            {(panel === 'objects' ||
-              panel === 'find' ||
-              panel === 'frames' ||
-              panel === 'comments') &&
-              (list.length ? (
-                list.slice(0, 150).map((item) => (
+                {palette.map((color) => (
                   <button
-                    className="panel-row"
-                    key={item.id}
-                    onClick={() => {
-                      fit([item])
-                      setSelection(new Set([item.id]))
-                      setPanel(undefined)
+                    className="color-chip"
+                    key={color}
+                    style={{ backgroundColor: color }}
+                    title={color}
+                    aria-label={color}
+                    onClick={() =>
+                      commitShapes(
+                        current.current.shapes.map((item) =>
+                          selection.has(item.id) ? { ...item, color } : item,
+                        ),
+                      )
+                    }
+                  />
+                ))}
+                <Button
+                  icon="copy"
+                  label={t('Duplicate selection', '复制选区')}
+                  action={() => duplicate(selected)}
+                />
+                <Button
+                  icon="trash"
+                  label={t('Delete selection', '删除选区')}
+                  action={removeSelection}
+                />
+              </div>
+            )}
+
+            {panel && !present && (
+              <section
+                className={`panel popup popup-${panel}`}
+                aria-label={panelTitle[panel]}
+                style={popupStyle(anchorRect, area())}
+              >
+                <div className="panel-heading">
+                  <strong>{panelTitle[panel]}</strong>
+                  <Button
+                    icon="close"
+                    label={t('Close panel', '关闭面板')}
+                    action={() => setPanel(undefined)}
+                  />
+                </div>
+                {['commands', 'objects', 'find', 'frames', 'comments'].includes(panel) && (
+                  <input
+                    type="search"
+                    autoFocus
+                    aria-label={t('Search', '搜索')}
+                    value={query}
+                    placeholder={t('Search…', '搜索…')}
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
+                )}
+                {(panel === 'commands' || panel === 'help') &&
+                  (panel === 'commands' ? commandRows : tools).map(([key, shortcut, en, cn]) => (
+                    <button className="panel-row" key={key} onClick={() => chooseTool(key)}>
+                      <Icon name={key} />
+                      {t(en, cn)}
+                      <kbd>{shortcut}</kbd>
+                    </button>
+                  ))}
+                {(panel === 'objects' ||
+                  panel === 'find' ||
+                  panel === 'frames' ||
+                  panel === 'comments') &&
+                  (list.length ? (
+                    list.slice(0, 150).map((item) => (
+                      <button
+                        className="panel-row"
+                        key={item.id}
+                        onClick={() => {
+                          fit([item])
+                          setSelection(new Set([item.id]))
+                          setPanel(undefined)
+                        }}
+                      >
+                        {objectName(item)}
+                      </button>
+                    ))
+                  ) : (
+                    <p>{t('No matching objects', '没有匹配的对象')}</p>
+                  ))}
+                {panel === 'templates' && (
+                  <>
+                    <button className="panel-row" onClick={() => template('brainstorm')}>
+                      {t('Brainstorm', '头脑风暴')}
+                    </button>
+                    <button className="panel-row" onClick={() => template('kanban')}>
+                      {t('Kanban', '看板')}
+                    </button>
+                    <button className="panel-row" onClick={() => template('retro')}>
+                      {t('Retrospective', '团队复盘')}
+                    </button>
+                  </>
+                )}
+                {panel === 'shapes' && (
+                  <>
+                    <button className="panel-row" onClick={() => chooseTool('rectangle')}>
+                      <Icon name="rectangle" />
+                      {t('Rectangle', '矩形')}
+                    </button>
+                    <button className="panel-row" onClick={() => chooseTool('ellipse')}>
+                      <Icon name="ellipse" />
+                      {t('Ellipse', '椭圆')}
+                    </button>
+                    <button className="panel-row" onClick={() => chooseTool('diamond')}>
+                      <Icon name="diamond" />
+                      {t('Diamond', '菱形')}
+                    </button>
+                  </>
+                )}
+                {panel === 'timer' && (
+                  <>
+                    <div className="timer-value">
+                      {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
+                    </div>
+                    {[1, 5, 10].map((minutes) => (
+                      <button
+                        className="panel-row"
+                        key={minutes}
+                        onClick={() => setTimerEnd(Date.now() + minutes * 60000)}
+                      >
+                        {minutes} {t('min', '分钟')}
+                      </button>
+                    ))}
+                    <button
+                      className="panel-row"
+                      onClick={() => {
+                        setTimerEnd(undefined)
+                        setRemaining(0)
+                      }}
+                    >
+                      {t('Reset', '重置')}
+                    </button>
+                  </>
+                )}
+                {panel === 'map' && (
+                  <svg
+                    className="mini-map"
+                    viewBox={`${minimap.x - 32} ${minimap.y - 32} ${minimap.width + 64} ${minimap.height + 64}`}
+                    onClick={(event) => {
+                      const matrix = event.currentTarget.getScreenCTM()
+                      if (!matrix) return
+                      const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+                        matrix.inverse(),
+                      )
+                      const middle = center()
+                      setCamera({
+                        ...camera,
+                        x: middle.x - point.x * camera.zoom,
+                        y: middle.y - point.y * camera.zoom,
+                      })
                     }}
                   >
-                    {objectName(item)}
-                  </button>
-                ))
-              ) : (
-                <p>{t('No matching objects', '没有匹配的对象')}</p>
-              ))}
-            {panel === 'templates' && (
-              <>
-                <button className="panel-row" onClick={() => template('brainstorm')}>
-                  {t('Brainstorm', '头脑风暴')}
-                </button>
-                <button className="panel-row" onClick={() => template('kanban')}>
-                  {t('Kanban', '看板')}
-                </button>
-                <button className="panel-row" onClick={() => template('retro')}>
-                  {t('Retrospective', '团队复盘')}
-                </button>
-              </>
+                    {shapes.map((item) => (
+                      <rect
+                        key={item.id}
+                        x={item.x}
+                        y={item.y}
+                        width={item.width}
+                        height={item.height}
+                        fill={item.color}
+                        stroke="var(--accent)"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ))}
+                    <rect
+                      x={-camera.x / camera.zoom}
+                      y={-camera.y / camera.zoom}
+                      width={(surface.current?.clientWidth ?? 1) / camera.zoom}
+                      height={(surface.current?.clientHeight ?? 1) / camera.zoom}
+                      className="selection-box"
+                    />
+                  </svg>
+                )}
+                {panel === 'preferences' && (
+                  <>
+                    <label className="setting-row">
+                      {t('Grid', '网格')}
+                      <select
+                        value={grid}
+                        onChange={(event) => setGrid(event.target.value as Grid)}
+                      >
+                        <option value="dots">{t('Dots', '点阵')}</option>
+                        <option value="lines">{t('Lines', '网格线')}</option>
+                        <option value="none">{t('None', '无')}</option>
+                      </select>
+                    </label>
+                    <label className="setting-row">
+                      {t('Snap to grid', '吸附网格')}
+                      <input
+                        type="checkbox"
+                        checked={snap}
+                        onChange={(event) => setSnap(event.target.checked)}
+                      />
+                    </label>
+                  </>
+                )}
+                {panel === 'export' && (
+                  <>
+                    <button className="panel-row" onClick={() => void exportBoard('png')}>
+                      {t('Export PNG', '导出 PNG')}
+                    </button>
+                    <button className="panel-row" onClick={() => void exportBoard('svg')}>
+                      {t('Export SVG', '导出 SVG')}
+                    </button>
+                  </>
+                )}
+                {panel === 'more' && (
+                  <>
+                    <button
+                      className="panel-row"
+                      onClick={() => {
+                        setPanel(undefined)
+                        void save(true)
+                      }}
+                    >
+                      {t('Save As…', '另存为…')}
+                    </button>
+                    <button className="panel-row" onClick={() => setPanel('preferences')}>
+                      {panelTitle.preferences}
+                    </button>
+                    <button className="panel-row" onClick={() => setPanel('help')}>
+                      {panelTitle.help}
+                    </button>
+                  </>
+                )}
+              </section>
             )}
-            {panel === 'shapes' && (
-              <>
-                <button className="panel-row" onClick={() => chooseTool('rectangle')}>
-                  <Icon name="rectangle" />
-                  {t('Rectangle', '矩形')}
-                </button>
-                <button className="panel-row" onClick={() => chooseTool('ellipse')}>
-                  <Icon name="ellipse" />
-                  {t('Ellipse', '椭圆')}
-                </button>
-                <button className="panel-row" onClick={() => chooseTool('diamond')}>
-                  <Icon name="diamond" />
-                  {t('Diamond', '菱形')}
-                </button>
-              </>
+            {dragging && <div className="drop-hint">{t('Drop images here', '将图片拖到这里')}</div>}
+            {error && (
+              <div className="panel error-banner" role="alert">
+                {error}
+                <Button icon="close" label={t('Dismiss', '关闭')} action={() => setError('')} />
+              </div>
             )}
-            {panel === 'timer' && (
-              <>
-                <div className="timer-value">
-                  {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
-                </div>
-                {[1, 5, 10].map((minutes) => (
-                  <button
-                    className="panel-row"
-                    key={minutes}
-                    onClick={() => setTimerEnd(Date.now() + minutes * 60000)}
-                  >
-                    {minutes} {t('min', '分钟')}
-                  </button>
-                ))}
-                <button
-                  className="panel-row"
-                  onClick={() => {
-                    setTimerEnd(undefined)
-                    setRemaining(0)
-                  }}
-                >
-                  {t('Reset', '重置')}
-                </button>
-              </>
-            )}
-            {panel === 'map' && (
-              <svg
-                className="mini-map"
-                viewBox={`${minimap.x - 32} ${minimap.y - 32} ${minimap.width + 64} ${minimap.height + 64}`}
-                onClick={(event) => {
-                  const matrix = event.currentTarget.getScreenCTM()
-                  if (!matrix) return
-                  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
-                    matrix.inverse(),
-                  )
-                  const middle = center()
-                  setCamera({
-                    ...camera,
-                    x: middle.x - point.x * camera.zoom,
-                    y: middle.y - point.y * camera.zoom,
-                  })
-                }}
-              >
-                {shapes.map((item) => (
-                  <rect
-                    key={item.id}
-                    x={item.x}
-                    y={item.y}
-                    width={item.width}
-                    height={item.height}
-                    fill={item.color}
-                    stroke="var(--accent)"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                ))}
-                <rect
-                  x={-camera.x / camera.zoom}
-                  y={-camera.y / camera.zoom}
-                  width={(surface.current?.clientWidth ?? 1) / camera.zoom}
-                  height={(surface.current?.clientHeight ?? 1) / camera.zoom}
-                  className="selection-box"
-                />
-              </svg>
-            )}
-            {panel === 'preferences' && (
-              <>
-                <label className="setting-row">
-                  {t('Grid', '网格')}
-                  <select value={grid} onChange={(event) => setGrid(event.target.value as Grid)}>
-                    <option value="dots">{t('Dots', '点阵')}</option>
-                    <option value="lines">{t('Lines', '网格线')}</option>
-                    <option value="none">{t('None', '无')}</option>
-                  </select>
-                </label>
-                <label className="setting-row">
-                  {t('Snap to grid', '吸附网格')}
-                  <input
-                    type="checkbox"
-                    checked={snap}
-                    onChange={(event) => setSnap(event.target.checked)}
-                  />
-                </label>
-              </>
-            )}
-            {panel === 'export' && (
-              <>
-                <button className="panel-row" onClick={() => void exportBoard('png')}>
-                  {t('Export PNG', '导出 PNG')}
-                </button>
-                <button className="panel-row" onClick={() => void exportBoard('svg')}>
-                  {t('Export SVG', '导出 SVG')}
-                </button>
-              </>
-            )}
-            {panel === 'more' && (
-              <>
-                <button
-                  className="panel-row"
-                  onClick={() => {
-                    setPanel(undefined)
-                    void save(true)
-                  }}
-                >
-                  {t('Save As…', '另存为…')}
-                </button>
-                <button className="panel-row" onClick={() => setPanel('preferences')}>
-                  {panelTitle.preferences}
-                </button>
-                <button className="panel-row" onClick={() => setPanel('help')}>
-                  {panelTitle.help}
-                </button>
-              </>
-            )}
-          </section>
-        )}
-        {api.ai && (
-          <AiPanel
-            api={api.ai}
-            language={initial.language}
-            open={aiSidebarEnabled && aiOpen && !present}
-            hasModelSettings={Boolean(initial.aiModelSettings)}
-            board={board}
-            selection={selection}
-            onClose={() => setAiOpen(false)}
-            onInsert={insertAiReply}
-          />
-        )}
-        {dragging && <div className="drop-hint">{t('Drop images here', '将图片拖到这里')}</div>}
-        {error && (
-          <div className="panel error-banner" role="alert">
-            {error}
-            <Button icon="close" label={t('Dismiss', '关闭')} action={() => setError('')} />
           </div>
-        )}
-      </div>
-      <input
-        type="file"
-        hidden
-        ref={importInput}
-        accept="image/png,image/jpeg,image/gif,image/webp"
-        onChange={(event) => {
-          const file = event.currentTarget.files?.[0]
-          if (file) void insertImage(file)
-          event.currentTarget.value = ''
-        }}
-      />
-    </main>
+          <input
+            type="file"
+            hidden
+            ref={importInput}
+            accept="image/png,image/jpeg,image/gif,image/webp"
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0]
+              if (file) void insertImage(file)
+              event.currentTarget.value = ''
+            }}
+          />
+        </main>
+      </DockShell>
+    </div>
   )
 }

@@ -40,4 +40,22 @@ describe('third-party license aggregation', () => {
     const builder = readFileSync(join(root, 'apps/shell/electron-builder.cjs'), 'utf8')
     expect(builder).toContain('ensureThirdPartyNotices()')
   })
+
+  /**
+   * The whiteboard and the mind map are bundled editors like the rest, and
+   * the formula engine ships as static scripts its Vite plugin publishes
+   * (never imported), so neither reaches the import scan on its own.
+   */
+  it('covers the whiteboard, the mind map and the formula engine', () => {
+    const root = join(__dirname, '../../..')
+    execFileSync(process.execPath, [join(root, 'tools/gen-third-party-notices.mjs')], {
+      cwd: root,
+      stdio: 'pipe',
+    })
+    const text = readFileSync(join(root, 'apps/shell/build/THIRD-PARTY-NOTICES.txt'), 'utf8')
+    expect(text).toContain('mathjax v')
+    expect(text).toContain('@mathjax/mathjax-tex-font v')
+    expect(text).toContain('Martin Hensel')
+    expect(text).toContain('@antv/g6 v')
+  })
 })

@@ -1,7 +1,5 @@
 import { realpathSync } from 'node:fs'
 import { basename, join } from 'node:path'
-// 上游 #3104: AI WHITEBOARD
-import { WHITEBOARD_NAME } from '../../../whiteboard/src/shared/name'
 import {
   createWhiteboardView,
   requestWhiteboardClose,
@@ -950,7 +948,7 @@ export class TabManager {
       lastActiveAt: Date.now(),
       kind: 'whiteboard',
       view,
-      title: openPath ? basename(openPath) : this.untitled('whiteboard', WHITEBOARD_NAME),
+      title: openPath ? basename(openPath) : this.untitled('whiteboard', 'Whiteboard'),
       filePath: openPath,
     })
     this.activateTab(id)
