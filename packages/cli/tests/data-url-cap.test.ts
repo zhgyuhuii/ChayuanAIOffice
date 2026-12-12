@@ -9,6 +9,12 @@ describe('data: URL image cap', () => {
     // branch enforces; on main this allocated the full payload first
     // (measured: a 400 MB URL peaked at ~1 GB RSS).
     const big = `data:image/png;base64,${'A'.repeat(70 * 1024 * 1024)}`
+    // Node 24 commits a large string's pages lazily on first touch, so the
+    // subject scan inside readImageSource would otherwise land the whole
+    // 70 MB inside the measured window (probe: +73 MB RSS on a cold string,
+    // 0 on a warm one) and flake the assertion below. Warm the same scan the
+    // implementation runs before taking the baseline.
+    void /^data:image\/([a-z0-9.+-]+);base64,(.*)$/is.exec(big)
     // The rejection itself must not allocate: on main the decoded payload
     // (~52 MB → ~1 GB peak with a 400 MB URL) appeared before any check.
     const before = process.memoryUsage().rss
