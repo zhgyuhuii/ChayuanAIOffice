@@ -103,6 +103,8 @@ interface Gesture {
   points: Point[]
   next?: Shape[]
   hit?: Shape
+  /** drawing ink captured at gesture start (pen/arrow stroke color) */
+  ink: string
 }
 
 interface Edit {
@@ -110,7 +112,15 @@ interface Edit {
   before: Board
 }
 
-function newShape(tool: Tool, id: string, start: Point, end: Point, points: Point[]): Shape {
+function newShape(
+  tool: Tool,
+  id: string,
+  start: Point,
+  end: Point,
+  points: Point[],
+  /** pen/arrow stroke color; defaults to the historical ink (shapes other than pen/arrow ignore it) */
+  ink = '#253247',
+): Shape {
   if (tool === 'arrow' || tool === 'pen') {
     const path = tool === 'arrow' ? [start, end] : points
     const rectangle = bounds(path.map((p) => ({ ...p, width: 1, height: 1 })))
@@ -118,7 +128,7 @@ function newShape(tool: Tool, id: string, start: Point, end: Point, points: Poin
       ...rectangle,
       id,
       type: tool,
-      color: '#253247',
+      color: ink,
       points: path.map((p) => ({ x: p.x - rectangle.x, y: p.y - rectangle.y })),
     }
   }
@@ -223,6 +233,8 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
   const undo = useRef<Board[]>([])
   const redo = useRef<Board[]>([])
   const [tool, setTool] = useState<Tool>('select')
+  /** current drawing ink: picked in the color strip / selection tools, used by the next pen or arrow stroke */
+  const [ink, setInk] = useState('#253247')
   const [camera, setCamera] = useState(resetCamera)
   const [selection, setSelection] = useState(new Set<string>())
   const [preview, setPreview] = useState<Shape[] | null>(null)
@@ -777,6 +789,7 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
       id: crypto.randomUUID(),
       points: [point],
       hit,
+      ink,
     }
     if (kind === 'erase' && hit) {
       gesture.current.next = current.current.shapes.filter((item) => item.id !== hit.id)
@@ -814,7 +827,7 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
       const end = { x: snapToGrid(point.x), y: snapToGrid(point.y) }
       state.next = [
         ...state.before.shapes,
-        newShape(state.tool, state.id, start, end, state.points),
+        newShape(state.tool, state.id, start, end, state.points, state.ink),
       ]
     } else if (moved || state.next) {
       state.next = state.before.shapes.map((item) => {
@@ -888,7 +901,7 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
         newShape(state.tool, state.id, offset, offset, [
           offset,
           { x: offset.x + 1, y: offset.y + 1 },
-        ])
+        ], state.ink)
       if (!state.next && state.tool === 'arrow') return
       if (current.current.shapes.length >= 5000) return
       commitShapes([...current.current.shapes, created])
@@ -1564,18 +1577,22 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
               >
                 {palette.map((color) => (
                   <button
-                    className="color-chip"
+                    className={`color-chip${ink === color ? ' active' : ''}`}
                     key={color}
                     style={{ backgroundColor: color }}
                     title={color}
                     aria-label={color}
-                    onClick={() =>
+                    aria-pressed={ink === color}
+                    onClick={() => {
+                      // the pick both recolors the selection and becomes the ink
+                      // for the next pen/arrow stroke (common whiteboard convention)
+                      setInk(color)
                       commitShapes(
                         current.current.shapes.map((item) =>
                           selection.has(item.id) ? { ...item, color } : item,
                         ),
                       )
-                    }
+                    }}
                   />
                 ))}
                 <Button
@@ -1590,6 +1607,32 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
                 />
               </div>
             )}
+            {/* ink strip: lets a color be picked BEFORE drawing (no selection yet);
+                pinned bottom-center so it never collides with the selection tools */}
+            {!selectedBox &&
+              !editing &&
+              !preview &&
+              !present &&
+              (tool === 'pen' || tool === 'arrow') && (
+                <div
+                  className="panel selection-tools chrome ink-strip"
+                  role="toolbar"
+                  aria-label={t('Drawing color', '画笔颜色')}
+                  style={{ left: '50%', bottom: 14, transform: 'translateX(-50%)' }}
+                >
+                  {palette.map((color) => (
+                    <button
+                      className={`color-chip${ink === color ? ' active' : ''}`}
+                      key={color}
+                      style={{ backgroundColor: color }}
+                      title={color}
+                      aria-label={color}
+                      aria-pressed={ink === color}
+                      onClick={() => setInk(color)}
+                    />
+                  ))}
+                </div>
+              )}
 
             {panel && !present && (
               <section

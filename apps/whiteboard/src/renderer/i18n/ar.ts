@@ -258,6 +258,7 @@ export const ar = {
   'Exit presentation': 'الخروج من العرض التقديمي',
   'Edit object text': 'تحرير نص الكائن',
   'Selection tools': 'أدوات التحديد',
+  'Drawing color': 'لون الرسم',
   'Duplicate selection': 'تكرار التحديد',
   'Delete selection': 'حذف التحديد',
   'Close panel': 'إغلاق اللوحة',

@@ -260,6 +260,7 @@ export const nl = {
   'Exit presentation': 'Presentatie afsluiten',
   'Edit object text': 'Objecttekst bewerken',
   'Selection tools': 'Selectiehulpmiddelen',
+  'Drawing color': 'Tekenkleur',
   'Duplicate selection': 'Selectie dupliceren',
   'Delete selection': 'Selectie verwijderen',
   'Close panel': 'Paneel sluiten',

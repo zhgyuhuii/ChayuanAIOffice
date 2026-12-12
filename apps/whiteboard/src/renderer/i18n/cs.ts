@@ -260,6 +260,7 @@ export const cs = {
   'Exit presentation': 'Ukončit prezentaci',
   'Edit object text': 'Upravit text objektu',
   'Selection tools': 'Nástroje výběru',
+  'Drawing color': 'Barva kreslení',
   'Duplicate selection': 'Duplikovat výběr',
   'Delete selection': 'Odstranit výběr',
   'Close panel': 'Zavřít panel',

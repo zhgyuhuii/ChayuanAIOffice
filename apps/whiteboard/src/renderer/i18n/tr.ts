@@ -260,6 +260,7 @@ export const tr = {
   'Exit presentation': 'Sunumdan çık',
   'Edit object text': 'Nesne metnini düzenle',
   'Selection tools': 'Seçim araçları',
+  'Drawing color': 'Çizim rengi',
   'Duplicate selection': 'Seçimi çoğalt',
   'Delete selection': 'Seçimi sil',
   'Close panel': 'Paneli kapat',

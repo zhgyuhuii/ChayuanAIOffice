@@ -261,6 +261,7 @@ export const it = {
   'Exit presentation': 'Esci dalla presentazione',
   'Edit object text': 'Modifica il testo dell’oggetto',
   'Selection tools': 'Strumenti di selezione',
+  'Drawing color': 'Colore del disegno',
   'Duplicate selection': 'Duplica selezione',
   'Delete selection': 'Elimina selezione',
   'Close panel': 'Chiudi pannello',

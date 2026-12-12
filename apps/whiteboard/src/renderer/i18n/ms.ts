@@ -261,6 +261,7 @@ export const ms = {
   'Exit presentation': 'Keluar dari persembahan',
   'Edit object text': 'Sunting teks objek',
   'Selection tools': 'Alat pilihan',
+  'Drawing color': 'Warna lukisan',
   'Duplicate selection': 'Gandakan pilihan',
   'Delete selection': 'Padam pilihan',
   'Close panel': 'Tutup panel',

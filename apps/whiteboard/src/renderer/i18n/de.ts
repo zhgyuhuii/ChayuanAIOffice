@@ -263,6 +263,7 @@ export const de = {
   'Exit presentation': 'Präsentation beenden',
   'Edit object text': 'Objekttext bearbeiten',
   'Selection tools': 'Auswahlwerkzeuge',
+  'Drawing color': 'Zeichenfarbe',
   'Duplicate selection': 'Auswahl duplizieren',
   'Delete selection': 'Auswahl löschen',
   'Close panel': 'Panel schließen',

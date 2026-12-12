@@ -256,6 +256,7 @@ export const zhTW = {
   'Exit presentation': '結束簡報',
   'Edit object text': '編輯物件文字',
   'Selection tools': '選取工具',
+  'Drawing color': '畫筆顏色',
   'Duplicate selection': '複製選取範圍',
   'Delete selection': '刪除選取範圍',
   'Close panel': '關閉面板',

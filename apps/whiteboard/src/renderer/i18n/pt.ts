@@ -260,6 +260,7 @@ export const pt = {
   'Exit presentation': 'Sair da apresentação',
   'Edit object text': 'Editar texto do objeto',
   'Selection tools': 'Ferramentas de seleção',
+  'Drawing color': 'Cor do desenho',
   'Duplicate selection': 'Duplicar seleção',
   'Delete selection': 'Excluir seleção',
   'Close panel': 'Fechar painel',

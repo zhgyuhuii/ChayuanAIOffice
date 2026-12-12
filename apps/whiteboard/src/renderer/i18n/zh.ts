@@ -256,6 +256,7 @@ export const zh = {
   'Exit presentation': '退出演示',
   'Edit object text': '编辑对象文本',
   'Selection tools': '选择工具',
+  'Drawing color': '画笔颜色',
   'Duplicate selection': '复制选区',
   'Delete selection': '删除选区',
   'Close panel': '关闭面板',

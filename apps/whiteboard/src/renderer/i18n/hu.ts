@@ -262,6 +262,7 @@ export const hu = {
   'Exit presentation': 'Kilépés a prezentációból',
   'Edit object text': 'Objektum szövegének szerkesztése',
   'Selection tools': 'Kijelölési eszközök',
+  'Drawing color': 'Rajzolási szín',
   'Duplicate selection': 'Kijelölés duplikálása',
   'Delete selection': 'Kijelölés törlése',
   'Close panel': 'Panel bezárása',

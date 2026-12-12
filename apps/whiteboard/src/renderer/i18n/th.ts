@@ -256,6 +256,7 @@ export const th = {
   'Exit presentation': 'ออกจากการนำเสนอ',
   'Edit object text': 'แก้ไขข้อความของวัตถุ',
   'Selection tools': 'เครื่องมือเลือก',
+  'Drawing color': 'สีการวาด',
   'Duplicate selection': 'ทำสำเนาสิ่งที่เลือก',
   'Delete selection': 'ลบสิ่งที่เลือก',
   'Close panel': 'ปิดแผง',

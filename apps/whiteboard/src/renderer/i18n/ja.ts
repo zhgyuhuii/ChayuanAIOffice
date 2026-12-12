@@ -260,6 +260,7 @@ export const ja = {
   'Exit presentation': 'プレゼンテーションを終了',
   'Edit object text': 'オブジェクトのテキストを編集',
   'Selection tools': '選択ツール',
+  'Drawing color': '描画色',
   'Duplicate selection': '選択範囲を複製',
   'Delete selection': '選択範囲を削除',
   'Close panel': 'パネルを閉じる',

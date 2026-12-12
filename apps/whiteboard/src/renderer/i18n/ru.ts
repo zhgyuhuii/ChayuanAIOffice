@@ -260,6 +260,7 @@ export const ru = {
   'Exit presentation': 'Выйти из презентации',
   'Edit object text': 'Изменить текст объекта',
   'Selection tools': 'Инструменты выделения',
+  'Drawing color': 'Цвет рисования',
   'Duplicate selection': 'Дублировать выделение',
   'Delete selection': 'Удалить выделение',
   'Close panel': 'Закрыть панель',

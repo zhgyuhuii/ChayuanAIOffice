@@ -260,6 +260,7 @@ export const ko = {
   'Exit presentation': '프레젠테이션 종료',
   'Edit object text': '개체 텍스트 편집',
   'Selection tools': '선택 도구',
+  'Drawing color': '그리기 색상',
   'Duplicate selection': '선택 항목 복제',
   'Delete selection': '선택 항목 삭제',
   'Close panel': '패널 닫기',

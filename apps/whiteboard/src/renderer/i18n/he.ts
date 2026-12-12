@@ -256,6 +256,7 @@ export const he = {
   'Exit presentation': 'יציאה מהמצגת',
   'Edit object text': 'עריכת טקסט האובייקט',
   'Selection tools': 'כלי בחירה',
+  'Drawing color': 'צבע ציור',
   'Duplicate selection': 'שכפול הבחירה',
   'Delete selection': 'מחיקת הבחירה',
   'Close panel': 'סגירת חלונית',

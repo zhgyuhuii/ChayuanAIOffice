@@ -262,6 +262,7 @@ export const id = {
   'Exit presentation': 'Keluar dari presentasi',
   'Edit object text': 'Edit teks objek',
   'Selection tools': 'Alat seleksi',
+  'Drawing color': 'Warna menggambar',
   'Duplicate selection': 'Duplikat seleksi',
   'Delete selection': 'Hapus seleksi',
   'Close panel': 'Tutup panel',

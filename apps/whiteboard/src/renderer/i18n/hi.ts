@@ -260,6 +260,7 @@ export const hi = {
   'Exit presentation': 'प्रेज़ेंटेशन से बाहर निकलें',
   'Edit object text': 'ऑब्जेक्ट टेक्स्ट संपादित करें',
   'Selection tools': 'चयन उपकरण',
+  'Drawing color': 'ड्रॉइंग का रंग',
   'Duplicate selection': 'चयन का डुप्लिकेट बनाएँ',
   'Delete selection': 'चयन हटाएँ',
   'Close panel': 'पैनल बंद करें',

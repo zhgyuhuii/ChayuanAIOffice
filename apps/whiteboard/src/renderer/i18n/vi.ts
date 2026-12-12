@@ -259,6 +259,7 @@ export const vi = {
   'Exit presentation': 'Thoát chế độ trình bày',
   'Edit object text': 'Sửa văn bản của đối tượng',
   'Selection tools': 'Công cụ chọn',
+  'Drawing color': 'Màu vẽ',
   'Duplicate selection': 'Nhân đôi vùng chọn',
   'Delete selection': 'Xóa vùng chọn',
   'Close panel': 'Đóng panel',

@@ -260,6 +260,7 @@ export const pl = {
   'Exit presentation': 'Zakończ prezentację',
   'Edit object text': 'Edytuj tekst obiektu',
   'Selection tools': 'Narzędzia zaznaczania',
+  'Drawing color': 'Kolor rysowania',
   'Duplicate selection': 'Duplikuj zaznaczenie',
   'Delete selection': 'Usuń zaznaczenie',
   'Close panel': 'Zamknij panel',
