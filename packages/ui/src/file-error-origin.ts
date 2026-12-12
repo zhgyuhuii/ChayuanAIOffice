@@ -16,7 +16,7 @@ export function errorOrigin(error: unknown): string | null {
     // V8: "    at fnName (scheme://host/path/file.js:12:34)" or "    at file.js:12:34"
     const frame = /^\s+at\s+(?:(.+?)\s+\()?(.+?):(\d+):\d+\)?\s*$/.exec(line)
     if (!frame) continue
-    const file = frame[2].split('/').pop()
+    const file = frame[2]?.split('/').pop()
     if (!file) continue
     const where = `${file}:${frame[3]}`
     return frame[1] ? `${frame[1]} (${where})` : where
