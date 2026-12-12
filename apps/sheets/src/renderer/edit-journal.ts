@@ -1644,6 +1644,40 @@ export function removeStructuralOp(
   if (ops.length === 0) journal.structuralOps.delete(sheetId)
 }
 
+/// Whether `op` can fold into `last` (the just-recorded op): both are span
+/// attribute sets of the same kind carrying the same value, and their ranges
+/// touch or overlap. Those ops replay as plain attribute writes over the sheet
+/// XML — no reference reflow, order-independent — so a joined span writes
+/// exactly what the two wrote separately, and merging keeps an AI layout pass
+/// over hundreds of rows from turning into hundreds of journal entries that
+/// the save's structural-op ceiling (MAX_SAVE_STRUCTURAL_OPS) would refuse.
+/// 'set-col-style' is excluded on purpose: ⌘Z retracts it by object identity
+/// (removeStructuralOp, alpha ledger r124/bugbot), which coalescing would
+/// strand by swapping the recorded object out.
+function spanAttrMerge(
+  last: StructuralJournalOp,
+  op: StructuralJournalOp,
+): StructuralJournalOp | null {
+  if (!('start' in op) || !('start' in last)) return null
+  if (op.kind !== last.kind || op.kind === 'set-col-style') return null
+  const sameValue =
+    ('size' in op && 'size' in last && op.size === last.size) ||
+    ('hidden' in op && 'hidden' in last && op.hidden === last.hidden) ||
+    ('level' in op &&
+      'level' in last &&
+      op.level === last.level &&
+      // exact optional equality: an op that leaves the collapsed flag
+      // untouched must not grow to cover one that sets it
+      op.collapsed === last.collapsed)
+  if (!sameValue) return null
+  if (op.start > last.end + 1 || op.end + 1 < last.start) return null
+  const start = Math.min(last.start, op.start)
+  const end = Math.max(last.end, op.end)
+  // the save schema's axis-span ceiling: a wider merge stays as two ops
+  if (end - start >= 100_000) return null
+  return { ...last, start, end }
+}
+
 export function recordStructuralOp(
   journal: EditJournal,
   sheetId: string,
@@ -1676,7 +1710,11 @@ export function recordStructuralOp(
     if (ops.length === 0) journal.structuralOps.delete(sheetId)
     else journal.structuralOps.set(sheetId, ops)
   } else {
-    ops.push(op)
+    // touch-and-same-value span attribute sets fold into their neighbor:
+    // one journal op per merged range instead of one per action
+    const merged = last !== undefined ? spanAttrMerge(last, op) : null
+    if (merged) ops[ops.length - 1] = merged
+    else ops.push(op)
     journal.structuralOps.set(sheetId, ops)
   }
 

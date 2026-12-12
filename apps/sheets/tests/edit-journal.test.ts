@@ -32,6 +32,7 @@ import {
   recordPivotAdd,
   recordStructuralOp,
   recordTableAdd,
+  removeStructuralOp,
   recordVisualAdd,
   toNeutralStyle,
   toRecalcUserInput,
@@ -749,6 +750,109 @@ describe('recordStructuralOp', () => {
     expect(toSaveStructuralOps(journal)).toEqual([
       { sheetId: 'sheet-1', kind: 'set-rows-outline', start: 1, end: 4, level: 1 },
       { sheetId: 'sheet-1', kind: 'set-cols-outline', start: 5, end: 5, level: 0, collapsed: true },
+    ])
+  })
+
+  it('folds touching same-value span attribute ops into one journal entry', () => {
+    const journal = createEditJournal()
+    // an AI layout pass recording row heights one row at a time
+    for (let row = 0; row < 50; row += 1) {
+      recordStructuralOp(journal, 'sheet-1', { kind: 'set-row-size', start: row, end: row, size: 24 })
+    }
+    expect(toSaveStructuralOps(journal)).toEqual([
+      { sheetId: 'sheet-1', kind: 'set-row-size', start: 0, end: 49, size: 24 },
+    ])
+
+    // a different value starts a new run; touching runs of the new value fold together
+    recordStructuralOp(journal, 'sheet-1', { kind: 'set-row-size', start: 50, end: 50, size: 30 })
+    recordStructuralOp(journal, 'sheet-1', { kind: 'set-row-size', start: 51, end: 51, size: 30 })
+    expect(toSaveStructuralOps(journal)).toEqual([
+      { sheetId: 'sheet-1', kind: 'set-row-size', start: 0, end: 49, size: 24 },
+      { sheetId: 'sheet-1', kind: 'set-row-size', start: 50, end: 51, size: 30 },
+    ])
+
+    // recording an earlier value again below the first run folds there, not
+    // at the tail (the merge targets the just-recorded neighbor only)
+    recordStructuralOp(journal, 'sheet-1', { kind: 'set-row-size', start: 60, end: 60, size: 30 })
+    const ops = toSaveStructuralOps(journal)
+    expect(ops).toHaveLength(3)
+    expect(ops[2]).toEqual({ sheetId: 'sheet-1', kind: 'set-row-size', start: 60, end: 60, size: 30 })
+  })
+
+  it('folds overlapping and backward-adjacent spans, keeps gapped ones apart', () => {
+    const journal = createEditJournal()
+    recordStructuralOp(journal, 'sheet-1', { kind: 'set-cols-hidden', start: 5, end: 9, hidden: true })
+    // overlap: folds into 5..14
+    recordStructuralOp(journal, 'sheet-1', { kind: 'set-cols-hidden', start: 10, end: 14, hidden: true })
+    // containment from the left: folds into 2..14
+    recordStructuralOp(journal, 'sheet-1', { kind: 'set-cols-hidden', start: 2, end: 4, hidden: true })
+    expect(toSaveStructuralOps(journal)).toEqual([
+      { sheetId: 'sheet-1', kind: 'set-cols-hidden', start: 2, end: 14, hidden: true },
+    ])
+    // a gap keeps them apart
+    recordStructuralOp(journal, 'sheet-1', { kind: 'set-cols-hidden', start: 20, end: 25, hidden: true })
+    expect(toSaveStructuralOps(journal)).toHaveLength(2)
+  })
+
+  it('keeps outline ops with different collapsed flags apart and folds equal ones', () => {
+    const journal = createEditJournal()
+    // omitted collapsed (flag untouched) vs collapsed:false: not the same op
+    recordStructuralOp(journal, 'sheet-1', { kind: 'set-rows-outline', start: 0, end: 2, level: 1 })
+    recordStructuralOp(journal, 'sheet-1', {
+      kind: 'set-rows-outline',
+      start: 3,
+      end: 5,
+      level: 1,
+      collapsed: false,
+    })
+    expect(toSaveStructuralOps(journal)).toHaveLength(2)
+    // equal collapsed values fold
+    recordStructuralOp(journal, 'sheet-1', {
+      kind: 'set-rows-outline',
+      start: 6,
+      end: 6,
+      level: 1,
+      collapsed: false,
+    })
+    expect(toSaveStructuralOps(journal)).toEqual([
+      { sheetId: 'sheet-1', kind: 'set-rows-outline', start: 0, end: 2, level: 1 },
+      { sheetId: 'sheet-1', kind: 'set-rows-outline', start: 3, end: 6, level: 1, collapsed: false },
+    ])
+  })
+
+  it('never folds set-col-style, whose undo retracts the op by identity', () => {
+    const journal = createEditJournal()
+    const style = { bold: true } as never
+    const first = { kind: 'set-col-style' as const, start: 0, end: 4, style }
+    const second = { kind: 'set-col-style' as const, start: 5, end: 9, style }
+    recordStructuralOp(journal, 'sheet-1', first)
+    recordStructuralOp(journal, 'sheet-1', second)
+    expect(toSaveStructuralOps(journal)).toHaveLength(2)
+    // the identity-based undo still finds and removes its own op
+    removeStructuralOp(journal, 'sheet-1', second)
+    expect(toSaveStructuralOps(journal)).toEqual([{ sheetId: 'sheet-1', ...first }])
+  })
+
+  it('splits a merge that would exceed the save schema span ceiling', () => {
+    const journal = createEditJournal()
+    recordStructuralOp(journal, 'sheet-1', { kind: 'set-row-size', start: 0, end: 99_999, size: 18 })
+    // touching, and the joined span would be 100,050 rows: over the ceiling
+    recordStructuralOp(journal, 'sheet-1', {
+      kind: 'set-row-size',
+      start: 100_000,
+      end: 100_050,
+      size: 18,
+    })
+    expect(toSaveStructuralOps(journal)).toHaveLength(2)
+  })
+
+  it('never folds order-dependent index ops', () => {
+    const journal = createEditJournal()
+    recordStructuralOp(journal, 'sheet-1', { kind: 'insert-rows', index: 0, count: 2 })
+    recordStructuralOp(journal, 'sheet-1', { kind: 'insert-rows', index: 0, count: 3 })
+    expect(toSaveStructuralOps(journal)).toEqual([
+      { sheetId: 'sheet-1', kind: 'insert-rows', index: 0, count: 2 },
+      { sheetId: 'sheet-1', kind: 'insert-rows', index: 0, count: 3 },
     ])
   })
 

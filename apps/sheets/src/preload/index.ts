@@ -2879,7 +2879,10 @@ function parseSaveRequest(input: WorkbookSaveRequest): WorkbookSaveRequest {
   cappedArray('structural operations', input.structuralOps, MAX_SAVE_STRUCTURAL_OPS)
   cappedArray('chart edits', input.chartEdits, 100)
   cappedArray('visual edits', input.visualEdits, 100)
-  cappedArray('visual additions', input.visualAdditions, 100)
+  // mirrors the zod schema's .max(50) exactly: a looser preload cap would let
+  // 51-100 through this gate and fail in the main process with a second,
+  // differently-worded error instead
+  cappedArray('visual additions', input.visualAdditions, 50)
   cappedArray('table additions', input.tableAdditions, 50)
   cappedArray('table edits', input.tableEdits ?? [], 100)
   cappedArray('pivot additions', input.pivotAdditions, 20)
