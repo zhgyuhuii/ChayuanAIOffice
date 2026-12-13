@@ -308,6 +308,9 @@ const NEW_MENU: Array<{ label: string; kind: TabKind }> = [
   { label: '新建 Markdown', kind: 'markdown' },
   { label: '新建 HTML', kind: 'html' },
   { label: '新建导图', kind: 'chamind' },
+  // LOCAL(2026-12-13): 白板进顶部「+」下拉（独立版原生菜单 menuNewWhiteboard
+  // R50 已有，web 形态这份静态清单漏跟——顶部 tab 条新建菜单缺白板入口）
+  { label: '新建白板', kind: 'whiteboard' },
 ]
 
 // ── install ─────────────────────────────────────────────────────────────────
