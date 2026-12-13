@@ -430,10 +430,10 @@ export function installShellShims(): void {
     // 空白页（2026-12-06 修复：dsh 形态 Home「新建导图」此前因 shim 缺
     // newChamind 而静默失败，报 TypeError: newChamind is not a function）
     newChamind: async () => tabManager.openEditor('chamind', { newBlank: true }),
-    // whiteboard（.whiteboard 白板）：web/dsh 尚未随包白板编辑器（build-web
-    // EDITORS 未含 whiteboard）——Home 新建行走降级面（R50 后补 Home 行时
-    // 同步兜住，避免重蹈 newChamind 的 TypeError 覆辙）
-    newWhiteboard: async () => degraded('chaOffice.newWhiteboard'),
+    // whiteboard（.whiteboard 白板）：web/dsh 形态与五类文档同款——开白板编辑器
+    // 空白页（2026-12-13 修复：build-web EDITORS 补 whiteboard + whiteboard-shim
+    // 落地，撤 12 月上旬的降级面——Home 新建白板此前静默失败）
+    newWhiteboard: async () => tabManager.openEditor('whiteboard', { newBlank: true }),
 
     // ── home folder tree (upstream 7036122): no local filesystem here — the
     // tree renders empty and the mutating actions degrade. folderRoots MUST

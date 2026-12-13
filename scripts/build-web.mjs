@@ -23,7 +23,8 @@ const dist = join(root, 'dist', 'web')
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 
 // LOCAL(2026-12-03, main@3ac661d35): chaMind 编辑器进 web 构建
-const EDITORS = ['docs', 'sheets', 'slides', 'pdf', 'markdown', 'html', 'chamind']
+// LOCAL(2026-12-13, main@whiteboard-shim): 白板编辑器进 web 构建（同 chamind 2026-12-03 前案）
+const EDITORS = ['docs', 'sheets', 'slides', 'pdf', 'markdown', 'html', 'chamind', 'whiteboard']
 
 function run(cmd, opts = {}) {
   console.log(`> ${cmd}`)
