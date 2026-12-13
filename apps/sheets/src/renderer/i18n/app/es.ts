@@ -1521,7 +1521,7 @@ export const es = {
   appSpellRecheck: 'Volver a comprobar',
   appSpellReplaceAll: 'Reemplazar todo por «{suggestion}»',
   appSpellTitle: 'Ortografía',
-  appSpellToggle: 'Comprobar ortografía',
+  appSpellToggle: 'Activar ortografía',
   appSpellToggleTip: 
     'Activa la comprobación ortográfica (F7 y el botón de Revisar); desactivada, los cuadros de comentarios dejan de mostrar subrayados',
   appSpellTruncated: 'Demasiadas celdas de texto; solo se comprobaron las primeras.',

@@ -1438,7 +1438,7 @@ export const th = {
   appSpellRecheck: 'ตรวจอีกครั้ง',
   appSpellReplaceAll: 'แทนที่ทั้งหมดด้วย "{suggestion}"',
   appSpellTitle: 'ตรวจการสะกดคำ',
-  appSpellToggle: 'ตรวจการสะกด',
+  appSpellToggle: 'เปิดการตรวจการสะกด',
   appSpellToggleTip: 
     'เปิดการตรวจการสะกดคำ (F7 และปุ่มในแท็บ Review) เมื่อปิด กล่องความคิดเห็นจะไม่แสดงเส้นใต้คลื่นอีกต่อไป',
   appSpellTruncated: 'มีเซลล์ข้อความมากเกินไป ตรวจเฉพาะส่วนแรกเท่านั้น',

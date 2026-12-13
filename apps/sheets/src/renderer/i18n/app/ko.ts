@@ -1460,7 +1460,7 @@ export const ko = {
   appSpellRecheck: '다시 검사',
   appSpellReplaceAll: '모두 "{suggestion}"(으)로 바꾸기',
   appSpellTitle: '맞춤법 검사',
-  appSpellToggle: '맞춤법 검사',
+  appSpellToggle: '맞춤법 검사 사용',
   appSpellToggleTip: 
     '맞춤법 검사(F7 및 Review 버튼)를 켭니다. 끄면 댓글 입력란에 맞춤법 물결표가 표시되지 않습니다',
   appSpellTruncated: '텍스트 셀이 너무 많아 앞부분만 검사했습니다.',

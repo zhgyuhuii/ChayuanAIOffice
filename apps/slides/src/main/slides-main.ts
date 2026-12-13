@@ -298,6 +298,7 @@ import { unplayableAudioCodec } from './mp4-audio-sniff'
 import { audioFrame, videoFrame, videoSize, type Point, type Size } from './video-size'
 import { AUDIO_EXTS, VIDEO_EXTS } from '../shared/media-kinds'
 import { baseName } from '../shared/base-name'
+import { loadWithAlternates, readPictureAlternates } from '../shared/picture-alternates'
 import { OPENABLE_DECK_EXTENSIONS, deckExtension } from '../shared/deck-open-formats'
 import type {
   AddChartOp,
@@ -2543,9 +2544,10 @@ export function registerSlidesIpc(): void {
     'slides:local-page-generate',
     async (
       _e,
-      op: { specJson: string; size?: unknown; style?: unknown },
+      op: { specJson: string; size?: unknown; style?: unknown; imageAlternates?: unknown },
     ): Promise<LocalPageResult> => {
       const size = validSlideSize(op?.size)
+      const alternates = readPictureAlternates(op?.imageAlternates)
       const canvas = size ? canvasForSlideSize(size) : undefined
       try {
         const parsed = await pageSpecOf(String(op?.specJson ?? ''), op?.style, size)
@@ -2555,22 +2557,25 @@ export function registerSlidesIpc(): void {
           parsed.spec,
           {
             fontMetrics: getFontMetrics(),
-            fetchImage: async (url) => {
-              const resp = await fetchRemoteImage(url)
-              if (!resp || !resp.ok) return null
-              const buf = await readBodyCapped(resp, MAX_REMOTE_IMAGE_BYTES)
-              const mime = sniffImageMime(buf) ?? resp.headers.get('content-type') ?? ''
-              const ext = /png/.test(mime)
-                ? 'png'
-                : /gif/.test(mime)
-                  ? 'gif'
-                  : /webp/.test(mime)
-                    ? 'webp'
-                    : /bmp/.test(mime)
-                      ? 'bmp'
-                      : 'jpg'
-              return { bytes: buf, ext }
-            },
+            fetchImage: (picture) =>
+              loadWithAlternates(picture, alternates, async (url) => {
+                const resp = await fetchRemoteImage(url)
+                if (!resp || !resp.ok) return null
+                const buf = await readBodyCapped(resp, MAX_REMOTE_IMAGE_BYTES)
+                const mime = sniffImageMime(buf) ?? resp.headers.get('content-type') ?? ''
+                // a 200 that carries a block page is a refused download
+                if (!buf.length || !/^image\//i.test(mime)) return null
+                const ext = /png/.test(mime)
+                  ? 'png'
+                  : /gif/.test(mime)
+                    ? 'gif'
+                    : /webp/.test(mime)
+                      ? 'webp'
+                      : /bmp/.test(mime)
+                        ? 'bmp'
+                        : 'jpg'
+                return { bytes: buf, ext }
+              }),
             imageDims: (bytes) => {
               try {
                 const s = nativeImage.createFromBuffer(Buffer.from(bytes)).getSize()

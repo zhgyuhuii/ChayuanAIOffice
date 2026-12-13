@@ -725,6 +725,7 @@ export const ru = {
   ribbonLandscape: 'Альбомная',
   ribbonPaperSize: 'Размер',
   ribbonMorePaperSizes: 'Другие размеры бумаги…',
+  ribbonMoreTabs: 'Другие вкладки',
   ribbonPaperSizeDialogTitle: 'Размер бумаги',
   ribbonPaperWidth: 'Ширина',
   ribbonPaperHeight: 'Высота',

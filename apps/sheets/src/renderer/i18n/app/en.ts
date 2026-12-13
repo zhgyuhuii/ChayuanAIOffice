@@ -1452,7 +1452,7 @@ export const en = {
   appSpellRecheck: 'Recheck',
   appSpellReplaceAll: 'Replace All with "{suggestion}"',
   appSpellTitle: 'Spelling',
-  appSpellToggle: 'Check Spelling',
+  appSpellToggle: 'Enable Spelling',
   appSpellToggleTip: 
     'Enable the spelling check (F7 and the Review button); when off, comment boxes stop showing spelling squiggles',
   appSpellTruncated: 'Too many text cells; only the earlier ones were checked.',

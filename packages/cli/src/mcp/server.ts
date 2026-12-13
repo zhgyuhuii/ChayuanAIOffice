@@ -17,7 +17,7 @@ import {
 import { buildArgv, resolveTools, toolShape, type ResolvedTool } from './tools'
 
 const ABOUT =
-  'ChaAI Office: create, read, convert, edit and render Office documents locally (docx, xlsx, pptx, pdf, md, html, csv). The app need not be running; render, convert-to-pdf and create_pdf start a hidden ChaAI Office process for a few seconds.'
+  'ChaAI Office: create, read, convert, edit and render Office documents locally (docx, xlsx, pptx, pdf, md, html, csv, whiteboard). The app need not be running; render, convert-to-pdf and create_pdf start a hidden ChaAI Office process for a few seconds.'
 const WORKFLOW = [
   'Editing: read the file with the *_read tool, write the ops with the op reference from guide (or the chaoffice://guide/* resources), then *_apply. A rejected op names its index and reason; fix that op and resend the whole batch.',
   'A new presentation for a person: deck_start (style sheet + outline), deck_page once per page in order, deck_build, then slides_render to look and slides_audit for geometry, deck_replace to fix a page. Edits to an existing deck: slides_read + slides_apply, keeping its design.',
@@ -61,6 +61,12 @@ const GUIDES: { uri: string; name: string; argv: string[]; description: string }
     name: 'PowerPoint ops reference',
     argv: ['guide', 'slides'],
     description: 'the slides_apply op groups and vocabulary',
+  },
+  {
+    uri: 'chaoffice://guide/whiteboard',
+    name: 'Whiteboard ops reference',
+    argv: ['guide', 'whiteboard'],
+    description: 'every whiteboard_apply op with its fields',
   },
   {
     uri: 'chaoffice://guide/slides/design',

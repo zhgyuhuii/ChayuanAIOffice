@@ -722,6 +722,7 @@ export const he = {
   ribbonLandscape: 'לרוחב',
   ribbonPaperSize: 'גודל',
   ribbonMorePaperSizes: 'גדלי נייר נוספים…',
+  ribbonMoreTabs: 'כרטיסיות נוספות',
   ribbonPaperSizeDialogTitle: 'גודל נייר',
   ribbonPaperWidth: 'רוחב',
   ribbonPaperHeight: 'גובה',

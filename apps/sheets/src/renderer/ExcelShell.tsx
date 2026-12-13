@@ -4985,17 +4985,21 @@ function Ribbon({
             symbol="🧮"
             onClick={() => onCommand('workbook-statistics')}
           />
-          <div className="row-stack">
-            <button
-              className="styles-row as-button"
-              aria-pressed={spellcheckOn}
-              data-tip={t('appSpellToggleTip')}
-              onClick={() => onCommand('spellcheck-toggle')}
-            >
-              <ToolSymbol symbol={spellcheckOn ? '✓' : '○'} />
-              {t('appSpellToggle')}
-            </button>
-          </div>
+          <button
+            className={`ribbon-tool as-button large${spellcheckOn ? ' is-current' : ''}`}
+            aria-pressed={spellcheckOn}
+            data-tip={t('appSpellToggleTip')}
+            onClick={() => onCommand('spellcheck-toggle')}
+          >
+            {/* A tall toggle like its neighbours, pressed while on (it was the
+                one small icon-beside-label row in a group of tall buttons). */}
+            <span className="tool-icon-row">
+              <ToolSymbol symbol="﹏" />
+            </span>
+            <span>
+              <strong>{t('appSpellToggle')}</strong>
+            </span>
+          </button>
         </RibbonGroup>
         <RibbonGroup label={t('appGroupLanguage')}>
           <div className="ribbon-tool large" data-tip={t('appTranslateTitle')}>
@@ -5633,10 +5637,26 @@ function Ribbon({
                   <button
                     data-tip={t('dlgFcWrapText')}
                     aria-label={t('dlgFcWrapText')}
-                    className={selectionFormat?.wrap ? 'is-active' : ''}
+                    className={selectionFormat?.wrap ? 'labeled is-active' : 'labeled'}
                     onClick={() => onCommand('wrap')}
                   >
-                    <ToolSymbol symbol="↩" />
+                    <ToolSymbol symbol="↩" /> {t('dlgFcWrapText')}
+                  </button>
+                  <button
+                    data-tip={t('appDecreaseIndent')}
+                    aria-label={t('appDecreaseIndent')}
+                    disabled={!selectionFormat?.indent}
+                    onClick={() => onCommand('indent-step:-1')}
+                  >
+                    <ToolSymbol symbol="⇤" />
+                  </button>
+                  <button
+                    data-tip={t('appIncreaseIndent')}
+                    aria-label={t('appIncreaseIndent')}
+                    disabled={(selectionFormat?.indent ?? 0) >= 250}
+                    onClick={() => onCommand('indent-step:1')}
+                  >
+                    <ToolSymbol symbol="⇥" />
                   </button>
                   <MenuSelect
                     className="select-like compact"

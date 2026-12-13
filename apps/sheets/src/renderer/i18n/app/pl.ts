@@ -1506,7 +1506,7 @@ export const pl = {
   appSpellRecheck: 'Sprawdź ponownie',
   appSpellReplaceAll: 'Zamień wszystkie na „{suggestion}”',
   appSpellTitle: 'Pisownia',
-  appSpellToggle: 'Sprawdzanie pisowni',
+  appSpellToggle: 'Włącz pisownię',
   appSpellToggleTip: 
     'Włącza sprawdzanie pisowni (F7 i przycisk Recenzja); po wyłączeniu pola komentarzy przestają pokazywać faliste podkreślenia',
   appSpellTruncated: 'Zbyt wiele komórek z tekstem; sprawdzono tylko pierwsze.',

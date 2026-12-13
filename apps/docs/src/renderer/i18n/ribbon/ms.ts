@@ -726,6 +726,7 @@ export const ms = {
   ribbonLandscape: 'Landskap',
   ribbonPaperSize: 'Saiz',
   ribbonMorePaperSizes: 'Lagi Saiz Kertas…',
+  ribbonMoreTabs: 'Lagi tab',
   ribbonPaperSizeDialogTitle: 'Saiz Kertas',
   ribbonPaperWidth: 'Lebar',
   ribbonPaperHeight: 'Tinggi',

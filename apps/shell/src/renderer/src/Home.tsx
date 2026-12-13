@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactElement, ReactNode } from 'react'
+import { OPENABLE_FAMILIES } from '@chaoffice/electron-utils/openable-files'
 import { FileBadge } from './file-badge'
 import { KbAskPanel } from './KbAskPanel'
 import {
@@ -100,7 +101,7 @@ const PAGE_SIZE = 50
    sync with the main-process open-dialog filter (OPEN_DIALOG_EXTENSIONS). */
 // LOCAL(2026-12-03, main@3ac661d35): .xmind 加入打开过滤器（与主进程 OPEN_DIALOG_EXTENSIONS 同步）
 const OPEN_LOCAL_EXTENSIONS =
-  '.docx / .doc / .dot / .odt / .ott / .hwpx / .hwp / .xlsx / .xlsm / .xls / .csv / .tsv / .ods / .ots / .pptx / .ppt / .odp / .otp / .pdf / .md / .markdown / .txt / .json / .html / .xmind / .whiteboard'
+  '.docx / .doc / .dot / .odt / .ott / .hwpx / .hwp / .xlsx / .xlsm / .xls / .csv / .tsv / .ods / .ots / .pptx / .ppt / .odp / .otp / .pdf / .md / .markdown / .txt / .json / .html / .xmind / .whiteboard / .vsdx / .vsdm'
 
 /**
  * Width of the viewport that fixed-position menus anchor to. The layout engine
@@ -157,13 +158,7 @@ const RECENT_FILTERS: { key: string; label: string }[] = [
 ]
 
 /** sidebar filter keys that stand for a family of extensions (mirrors recent-files.ts) */
-const FILTER_FAMILY: Record<string, readonly string[]> = {
-  docx: ['docx', 'doc', 'dot', 'odt', 'ott', 'hwpx', 'hwp'],
-  xlsx: ['xlsx', 'xlsm', 'xls', 'csv', 'tsv', 'ods', 'ots'],
-  pptx: ['pptx', 'ppt', 'odp', 'otp'],
-  md: ['md', 'markdown', 'txt', 'json'],
-  html: ['html', 'htm'],
-}
+const FILTER_FAMILY: Record<string, readonly string[]> = OPENABLE_FAMILIES
 
 function _matchesFilter(entry: RecentEntry, filter: string): boolean {
   if (filter === 'all') return true
@@ -3289,26 +3284,26 @@ export function Home() {
                 <path
                   d="M8 1.8l1.55 4.65L14.2 8l-4.65 1.55L8 14.2 6.45 9.55 1.8 8l4.65-1.55z"
                   stroke="currentColor"
-                  strokeWidth="1.3"
+                  strokeWidth="1.17"
                   strokeLinejoin="round"
                 />
               </svg>
               <span className="side-files-title">{t('navCloud')}</span>
               <svg
                 className="nav-external"
-                width="13"
-                height="13"
-                viewBox="0 0 16 16"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
                 fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
                 aria-hidden="true"
               >
-                <path
-                  d="M6.5 3.5H4a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 4 13.5h7A1.5 1.5 0 0 0 12.5 12V9.5M9.5 2.5h4v4M13 3l-5.5 5.5"
-                  stroke="currentColor"
-                  strokeWidth="1.3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+                <path d="M11 3.5H6.5a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-5" />
+                <path d="M14.5 3.5h6v6" />
+                <path d="m20.5 3.5-8.5 8.5" />
               </svg>
             </button>
           </nav>

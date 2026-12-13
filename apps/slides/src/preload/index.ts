@@ -4,6 +4,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { IpcRendererEvent } from 'electron'
 import { KB_CHANNELS } from '@chaoffice/ai-host/kb-channels'
 import { toCommandMenuState, type CommandMenuState } from '../shared/commands'
+import type { PictureAlternates } from '../shared/picture-alternates'
 import type { ProjectApi } from '@chaoffice/project-store'
 import { installDropOpenBridge } from '@chaoffice/electron-utils/drop-open'
 import { installFilesPaneBridge } from '@chaoffice/electron-utils/files-pane-bridge'
@@ -13,6 +14,7 @@ import type {
   AddElementOp,
   InsertEquationOp,
   EquationPlace,
+  ExternalPictureRequest,
   AiRunFailure,
   ApplyEditScriptOp,
   ApplyTxnOp,
@@ -250,6 +252,7 @@ const api: SlidesApi = {
     specJson: string
     size?: { cx: number; cy: number }
     style?: string
+    imageAlternates?: PictureAlternates
   }) => ipcRenderer.invoke('slides:local-page-generate', op),
   localPageDraft: (op: {
     partial: string
@@ -676,6 +679,13 @@ const api: SlidesApi = {
   },
   reportCommandState: (state: CommandMenuState) =>
     ipcRenderer.send('slides:command-state', toCommandMenuState(state)),
+  onExternalPicture: (handler: (request: ExternalPictureRequest) => void) => {
+    const listener = (_e: IpcRendererEvent, request: ExternalPictureRequest) => handler(request)
+    ipcRenderer.on('slides:external-picture', listener)
+    return () => ipcRenderer.removeListener('slides:external-picture', listener)
+  },
+  reportExternalPicture: (requestId: string, ok: boolean) =>
+    ipcRenderer.send('slides:external-picture-result', requestId, ok === true),
   onOpened: (handler: (result: OpenResult) => void) => {
     const listener = (_e: IpcRendererEvent, result: OpenResult) => handler(result)
     ipcRenderer.on('slides:opened', listener)

@@ -341,6 +341,8 @@ import {
   singleCutCell,
   columnLayoutSpecs,
   widthPassGate,
+  wrapKeys,
+  changedWrapBlocks,
   newWidthPassState,
   resetWidthPassHistory,
   vAlignShiftSpecs,
@@ -3633,7 +3635,10 @@ export function App() {
   // from the shell main process and run against the live ctx (refs refresh per render).
   useEffect(() => {
     if (tornDown || !editor) return
-    return installMcpBridge({ getCtx: () => fileCtxRef.current })
+    return installMcpBridge({
+      getCtx: () => fileCtxRef.current,
+      insertPictureAtSelection: (target, dataUrl) => insertImageFromDataUrl(target, dataUrl),
+    })
   }, [tornDown, editor])
 
   // Recompute the document-level line-height factor while editing:
@@ -5851,6 +5856,7 @@ export function App() {
               text: fn?.text ?? '',
               ...(richParas ? { richParas } : {}),
               ...(fn?.noRefMark ? { noRefMark: true as const } : {}),
+              ...(fn?.bidi ? { bidi: true as const } : {}),
             },
             kind,
             contentW,
@@ -6169,6 +6175,7 @@ export function App() {
             text: fn.text,
             ...(richParas ? { richParas } : {}),
             ...(fn.noRefMark ? { noRefMark: true as const } : {}),
+            ...(fn.bidi ? { bidi: true as const } : {}),
             height: info.height,
             lineHeightPx: info.lineHeightPx,
             fontSizePt: info.fontSizePt,
@@ -6263,6 +6270,7 @@ export function App() {
         text: n.text,
         ...(richParas ? { richParas } : {}),
         ...(n.noRefMark ? { noRefMark: true as const } : {}),
+        ...(n.bidi ? { bidi: true as const } : {}),
         height: info.height,
         lineHeightPx: info.lineHeightPx,
         fontSizePt: info.fontSizePt,
@@ -6495,6 +6503,7 @@ export function App() {
     })
     let secWidthSig = ''
     let charSpaceSig = ''
+    let wrapApplied: ReadonlyMap<HTMLElement, string> | null = null
     const colWidthPass = newWidthPassState()
     // the body editor: an open first-page header editor is an earlier .ProseMirror
     const pmEl = () =>
@@ -8151,7 +8160,21 @@ export function App() {
         }
         // the shrink loops measured line breaks the new widths just moved;
         // their re-decision rides the follow-up pass already scheduled
-        if (wrapWidthsChanged) document.dispatchEvent(new Event(WRAP_WIDTHS_COMMITTED_EVENT))
+        // once a pass has left every width where it was, a later pass (an edit adds or
+        // drops a block) re-wraps only the blocks whose own widths it moved; until then
+        // every block is measured against the widths still landing
+        const wrapNow = wrapKeys(
+          [...secWSpecs, ...colSpecs, ...vertSpecs, ...sectStartSpecs],
+          charSpecs,
+        )
+        const rewrapped = wrapApplied && changedWrapBlocks(wrapApplied, wrapNow)
+        if (wrapApplied || !wrapWidthsChanged) wrapApplied = wrapNow
+        if (wrapWidthsChanged)
+          document.dispatchEvent(
+            new CustomEvent(WRAP_WIDTHS_COMMITTED_EVENT, {
+              detail: rewrapped ? { blocks: rewrapped } : null,
+            }),
+          )
         // the last page paints as a full sheet like the ones above it:
         // extend the canvas to that page's paper bottom, measured from the last gap
         const bands = pagePaperEdges(cuts, mTopPx).filter((e) => e.gap.kind !== 'cut')
@@ -13453,7 +13476,7 @@ export function App() {
                     aria-label={t('ribbonPrintLayout')}
                     onClick={() => switchView('print')}
                   >
-                    <IconPrintLayout size={14} />
+                    <IconPrintLayout size={14} paint={1.17} />
                   </button>
                   <button
                     className={`status-view-btn${viewMode === 'web' ? ' on' : ''}`}
@@ -13461,7 +13484,7 @@ export function App() {
                     aria-label={t('ribbonWebLayout')}
                     onClick={() => switchView('web')}
                   >
-                    <IconWebLayout size={14} />
+                    <IconWebLayout size={14} paint={1.17} />
                   </button>
                   <button
                     className={`status-view-btn${viewMode === 'outline' ? ' on' : ''}`}
@@ -13469,7 +13492,7 @@ export function App() {
                     aria-label={t('ribbonOutlineView')}
                     onClick={() => switchView('outline')}
                   >
-                    <IconOutlineView size={14} />
+                    <IconOutlineView size={14} paint={1.17} />
                   </button>
                   <button
                     className={`status-view-btn${viewMode === 'draft' ? ' on' : ''}`}
@@ -13477,7 +13500,7 @@ export function App() {
                     aria-label={t('ribbonDraft')}
                     onClick={() => switchView('draft')}
                   >
-                    <IconDraftView size={14} />
+                    <IconDraftView size={14} paint={1.17} />
                   </button>
                   <button
                     className={`status-view-btn${viewMode === 'story' ? ' on' : ''}`}
@@ -13485,7 +13508,7 @@ export function App() {
                     aria-label={t('ribbonStoryView')}
                     onClick={() => switchView('story')}
                   >
-                    <IconStoryView size={14} />
+                    <IconStoryView size={14} paint={1.17} />
                   </button>
                   <button
                     className={`status-view-btn${readMode ? ' on' : ''}`}
@@ -13493,7 +13516,7 @@ export function App() {
                     aria-label={t('ribbonReadMode')}
                     onClick={() => setReadModeExclusive(!readMode)}
                   >
-                    <IconReadMode size={14} />
+                    <IconReadMode size={14} paint={1.17} />
                   </button>
                 </div>
               )}

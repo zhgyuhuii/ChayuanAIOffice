@@ -1535,7 +1535,7 @@ export const de = {
   appSpellRecheck: 'Erneut prüfen',
   appSpellReplaceAll: 'Alle durch „{suggestion}“ ersetzen',
   appSpellTitle: 'Rechtschreibung',
-  appSpellToggle: 'Rechtschreibung prüfen',
+  appSpellToggle: 'Rechtschreibung aktivieren',
   appSpellToggleTip: 
     'Aktiviert die Rechtschreibprüfung (F7 und die Review-Schaltfläche); ausgeschaltet zeigen Kommentarfelder keine Wellenlinien mehr',
   appSpellTruncated: 'Zu viele Textzellen; nur die ersten wurden geprüft.',

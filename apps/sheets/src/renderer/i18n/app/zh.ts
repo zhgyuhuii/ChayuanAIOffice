@@ -1375,7 +1375,7 @@ export const zh = {
   appSpellRecheck: '重新检查',
   appSpellReplaceAll: '全部替换为“{suggestion}”',
   appSpellTitle: '拼写检查',
-  appSpellToggle: '检查拼写',
+  appSpellToggle: '启用拼写检查',
   appSpellToggleTip: '开启拼写检查（F7 与 Review 按钮）；关闭后批注输入框不再显示拼写波浪线',
   appSpellTruncated: '文本单元格过多，仅检查了前面的部分。',
   appSpellUnavailable: '此窗口无法使用拼写检查。',

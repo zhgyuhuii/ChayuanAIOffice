@@ -1,4 +1,9 @@
 import { existsSync } from 'node:fs'
+import {
+  KNOWN_UNSUPPORTED_EXTENSIONS,
+  OPENABLE_EXTENSIONS,
+  extensionPattern,
+} from '@chaoffice/electron-utils/openable-files'
 
 import { ASSOCIATED_TEXT_EXTENSIONS } from './app-routing'
 
@@ -9,40 +14,14 @@ import { ASSOCIATED_TEXT_EXTENSIONS } from './app-routing'
  *  handed over by Windows "Open With" was filtered out of argv here and the
  *  file never reached the open route at all. */
 export const LAUNCHABLE_EXTS: readonly string[] = [
-  'docx',
-  'doc',
-  'dot',
-  'odt',
-  'ott',
-  'hwpx',
-  'hwp',
-  'xlsx',
-  'xlsm',
-  'xls',
-  'csv',
-  'tsv',
-  'ods',
-  'ots',
-  'pptx',
-  'ppt',
-  'odp',
-  'otp',
-  'pdf',
-  'md',
-  'markdown',
-  'txt',
-  'json',
-  'html',
-  'htm',
+  ...OPENABLE_EXTENSIONS,
   // LOCAL(2026-12-03, main@3ac661d35): chaMind 第七编辑器（路由已有、关联此前漏声明）
   'xmind',
-  // R49 上游 #3104: AI WHITEBOARD 关联
-  'whiteboard',
   ...ASSOCIATED_TEXT_EXTENSIONS,
 ]
 
-const SUPPORTED_LAUNCH_RE = new RegExp(`\\.(${LAUNCHABLE_EXTS.join('|')})$`, 'i')
-const UNSUPPORTED_LAUNCH_RE = /\.(rtf|pps|xlsb|pages|key|numbers)$/i
+const SUPPORTED_LAUNCH_RE = extensionPattern(LAUNCHABLE_EXTS)
+const UNSUPPORTED_LAUNCH_RE = extensionPattern(KNOWN_UNSUPPORTED_EXTENSIONS)
 
 interface LaunchPayload {
   launchPaths?: unknown

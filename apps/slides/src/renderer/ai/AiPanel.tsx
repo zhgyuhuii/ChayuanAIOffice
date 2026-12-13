@@ -1416,6 +1416,7 @@ function AiConversationBody({ conversation,
               const page = await window.slidesApi.localGeneratePage({
                 specJson: specFonts(specJson),
                 ...pageOp,
+                ...(args.imageAlternates ? { imageAlternates: args.imageAlternates } : {}),
               })
               if (page.ok && page.marker) built = true
               return page

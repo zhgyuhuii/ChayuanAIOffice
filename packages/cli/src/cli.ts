@@ -20,6 +20,7 @@ import { renderCommand } from './commands/render'
 import { sheetCommand } from './commands/sheet'
 import { skillCommand } from './commands/skill'
 import { slidesCommand } from './commands/slides'
+import { whiteboardCommand } from './commands/whiteboard'
 import { CommandRegistry, commandHelp, type CommandContext } from './registry'
 import {
   CliError,
@@ -54,6 +55,7 @@ export function defaultRegistry(): CommandRegistry {
     .register(convertCommand)
     .register(createCommand)
     .register(slidesCommand)
+    .register(whiteboardCommand)
     .register(sheetCommand)
     .register(docsCommand)
     .register(renderCommand)

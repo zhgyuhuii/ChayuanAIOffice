@@ -12,6 +12,7 @@ import type { ThemeColorPick, ThemePaletteCell } from '@chaoffice/ui'
  * them to the model and rebuilds the RenderSlide.
  */
 import type { RenderSlide, TextLine } from '@chaoffice/pptx-render'
+import type { PictureAlternates } from './picture-alternates'
 import type { NotesMath } from './notes-math'
 import type { CommandId, CommandMenuState } from './commands'
 import type {
@@ -1909,6 +1910,15 @@ export type AddImageBytesOp = {
   | { naturalPx: { width: number; height: number }; centerPx?: { x: number; y: number } }
 )
 
+/** A picture another tab hands over: placed on the slide being shown, answered by request id. */
+export interface ExternalPictureRequest {
+  requestId: string
+  /** base64 PNG without the data: prefix */
+  base64: string
+  width: number
+  height: number
+}
+
 /** Swap a picture's backing image in place: frame, z-order, border and effects survive. */
 /** A 3D model the renderer read and rendered: inserted centred, half the slide high. */
 export interface AddModel3dOp {
@@ -2640,6 +2650,8 @@ export interface SlidesApi {
     size?: { cx: number; cy: number }
     /** The deck's Style Skill; when it is a style object, the page may refer to its styles and colors by name */
     style?: string
+    /** Other search results to try, in order, for a picture of the spec that does not download */
+    imageAlternates?: PictureAlternates
   }) => Promise<LocalPageResult>
   /** What a page spec still being written already draws, pictures as plain boxes; null while it draws no more than `have` elements */
   localPageDraft: (op: {
@@ -3280,6 +3292,8 @@ export interface SlidesApi {
   ) => () => void
   /** tells the menu bar which toggle commands are on */
   reportCommandState: (state: CommandMenuState) => void
+  onExternalPicture: (handler: (request: ExternalPictureRequest) => void) => () => void
+  reportExternalPicture: (requestId: string, ok: boolean) => void
   onOpened: (handler: (result: OpenResult) => void) => () => void
   /** The file was renamed externally (shell Home list rename) — pushes the new path, the renderer updates the title bar */
   onRenamed: (handler: (newPath: string) => void) => () => void

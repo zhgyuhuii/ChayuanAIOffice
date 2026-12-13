@@ -1479,7 +1479,7 @@ export const ms = {
   appSpellRecheck: 'Semak semula',
   appSpellReplaceAll: 'Ganti semua dengan "{suggestion}"',
   appSpellTitle: 'Ejaan',
-  appSpellToggle: 'Semak ejaan',
+  appSpellToggle: 'Dayakan ejaan',
   appSpellToggleTip: 
     'Mengaktifkan semakan ejaan (F7 dan butang Semak Semula); apabila dimatikan, kotak komen tidak lagi menampilkan garis bergelombang',
   appSpellTruncated: 'Terlalu banyak sel teks; hanya bahagian awal disemak.',

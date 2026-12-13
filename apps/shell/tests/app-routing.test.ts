@@ -102,6 +102,17 @@ describe('appForPath', () => {
     // 否则 tab 条与文件列表回落灰底兜底瓦片（R50 图标不一致修复）
     const badge = readFileSync('../../packages/ui/src/file-tiles/badge.tsx', 'utf8')
     expect(badge).toContain('whiteboard: iconWhiteboard')
+  it('opens Visio drawings in the whiteboard, but not the legacy binary or stencils', () => {
+    expect(appForPath('/x/board.whiteboard')).toBe('whiteboard')
+    expect(appForPath('/x/flow.vsdx')).toBe('whiteboard')
+    expect(appForPath('/x/FLOW.VSDM')).toBe('whiteboard')
+    expect(appForPath('/x/old.vsd')).toBeUndefined()
+    expect(appForPath('/x/shapes.vssx')).toBeUndefined()
+    expect(appForPath('/x/template.vstx')).toBeUndefined()
+  })
+  it('has no app for an extension nothing opens', () => {
+    expect(appForPath('/x/a.xyz')).toBeUndefined()
+    expect(appForPath('/x/noextension')).toBeUndefined()
   })
 
   it('is case-insensitive, because the filesystem is', () => {
@@ -159,6 +170,13 @@ describe('renameStaysInApp', () => {
     expect(renameStaysInApp('/x/legacy.doc', 'legacy.pdf')).toBe(false)
     expect(renameStaysInApp('/x/a.xlsx', 'a.csv')).toBe(true)
     expect(renameStaysInApp('/x/a.png', 'a.png')).toBe(true)
+  })
+
+  it('refuses to rename a Visio drawing into a whiteboard file or back', () => {
+    expect(renameStaysInApp('/x/flow.vsdx', 'flow.whiteboard')).toBe(false)
+    expect(renameStaysInApp('/x/board.whiteboard', 'board.vsdx')).toBe(false)
+    expect(renameStaysInApp('/x/flow.vsdx', 'flow.vsdm')).toBe(true)
+    expect(renameStaysInApp('/x/board.whiteboard', 'plan.whiteboard')).toBe(true)
   })
 
   it('stays put when the file was never openable to begin with', () => {

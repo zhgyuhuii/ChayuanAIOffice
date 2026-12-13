@@ -982,7 +982,7 @@ function IconNewChat({ size }: { size: number }): React.JSX.Element {
   return (
     <Svg size={size}>
       <path
-        d="M13.5 7.2v-3A1.7 1.7 0 0 0 11.8 2.5H4.2a1.7 1.7 0 0 0-1.7 1.7v6.1a1.7 1.7 0 0 0 1.7 1.7h1.1v2l2.6-2h1.3"
+        d="M13.5 7.2V3.5A1 1 0 0 0 12.5 2.5H3.5A1 1 0 0 0 2.5 3.5V11A1 1 0 0 0 3.5 12H5.3V14L7.9 12H9.2"
         strokeLinejoin="round"
       />
       <path d="M12.2 9.4v4M10.2 11.4h4" />

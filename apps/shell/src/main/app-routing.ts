@@ -1,18 +1,22 @@
+import { basename, extname } from 'node:path'
+import { OPENABLE_FAMILIES, extensionPattern } from '@chaoffice/electron-utils/openable-files'
+import { VISIO_RE } from '../../../whiteboard/src/shared/visio'
 import type { DocumentTabKind } from '../shared/tabs-api'
 
 // shared by the open route, the open-dialog filter and the rename gate so they cannot drift
 // .odt/.odp (and the .ott/.ots/.otp templates), legacy Word .doc/.dot, PowerPoint .ppt
 // and .hwp/.hwpx open through the docs/slides/sheets import filters (converted copies)
-const DOCX_RE = /\.(docx|doc|dot|odt|ott|hwpx|hwp)$/i
-const XLSX_RE = /\.(xlsx|xlsm|xls|csv|tsv|ods|ots)$/i
-const PPTX_RE = /\.(pptx|ppt|odp|otp)$/i
-const PDF_RE = /\.pdf$/i
-export const WHITEBOARD_RE = /\.whiteboard$/i
-const HTML_RE = /\.html?$/i
+const DOCX_RE = extensionPattern(OPENABLE_FAMILIES.docx)
+const XLSX_RE = extensionPattern(OPENABLE_FAMILIES.xlsx)
+const PPTX_RE = extensionPattern(OPENABLE_FAMILIES.pptx)
+const PDF_RE = extensionPattern(OPENABLE_FAMILIES.pdf)
+// Visio .vsdx/.vsdm open in the whiteboard as an unsaved import; the drawing is never written
+export const WHITEBOARD_RE = extensionPattern(OPENABLE_FAMILIES.whiteboard)
+const HTML_RE = extensionPattern(OPENABLE_FAMILIES.html)
 // LOCAL(2026-12-03, main@3ac661d35): chaMind 第七编辑器 路由 .xmind
-const MIND_RE = /\.xmind$/i
+const MIND_RE = extensionPattern(['xmind'])
 
-const TEXT_RE = /\.(md|markdown|txt|json)$/i
+const TEXT_RE = extensionPattern(OPENABLE_FAMILIES.md)
 
 export { DOCX_RE, XLSX_RE, PPTX_RE, PDF_RE, HTML_RE, TEXT_RE, MIND_RE }
 
@@ -103,10 +107,14 @@ export function appForPath(path: string): DocumentTabKind {
   return 'markdown'
 }
 
-/** A rename that would move a file into a different editor's route is refused;
- *  within the source-text family (and to/from unrouted names) every
- *  destination still opens, so the rename goes through. */
+// an imported Visio drawing is not the tab's own file, so its extension stays out of the title
+export function fileTitle(path: string): string {
+  return VISIO_RE.test(path) ? basename(path, extname(path)) : basename(path)
+}
+
+/** A legal name in an extension no app routes to would turn an openable file into an unopenable one.
+ *  LOCAL: appForPath always routes (source editor is the fallback), so only the Visio pairing matters. */
 export function renameStaysInApp(from: string, newName: string): boolean {
   const current = appForPath(from)
-  return appForPath(newName) === current
+  return appForPath(newName) === current && VISIO_RE.test(from) === VISIO_RE.test(newName)
 }

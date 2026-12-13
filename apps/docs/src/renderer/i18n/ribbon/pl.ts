@@ -727,6 +727,7 @@ export const pl = {
   ribbonLandscape: 'Pozioma',
   ribbonPaperSize: 'Rozmiar',
   ribbonMorePaperSizes: 'Więcej rozmiarów papieru…',
+  ribbonMoreTabs: 'Więcej kart',
   ribbonPaperSizeDialogTitle: 'Rozmiar papieru',
   ribbonPaperWidth: 'Szerokość',
   ribbonPaperHeight: 'Wysokość',

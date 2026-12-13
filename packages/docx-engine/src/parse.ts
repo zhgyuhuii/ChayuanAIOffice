@@ -9092,6 +9092,7 @@ function noteParagraphReader(ctx: BuildContext): NoteParagraphReader {
     return {
       runs,
       ...(eff.styleId ? { styleId: eff.styleId } : {}),
+      ...(eff.bidi ? { bidi: true } : {}),
       spacing: {
         beforeTwips: sp.before,
         afterTwips: sp.after,
@@ -9121,6 +9122,8 @@ function noteRunOf(run: Run, base: EffectiveRPr): NoteRun {
   const caps = run.caps ?? base.caps
   if (caps === 'all' || caps === 'small') out.caps = caps
   if (run.textOutline) out.textOutline = run.textOutline
+  const vertAlign = run.effective?.vertAlign ?? run.vertAlign
+  if (vertAlign) out.vertAlign = vertAlign
   if (run.ins) out.ins = run.ins
   if (run.del) out.del = run.del
   return out

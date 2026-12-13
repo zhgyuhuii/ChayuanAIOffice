@@ -1383,7 +1383,7 @@ export const zhTW = {
   appSpellRecheck: '重新檢查',
   appSpellReplaceAll: '全部取代為「{suggestion}」',
   appSpellTitle: '拼字檢查',
-  appSpellToggle: '檢查拼字',
+  appSpellToggle: '啟用拼字檢查',
   appSpellToggleTip: '開啟拼字檢查（F7 與 Review 按鈕）；關閉後註解輸入框不再顯示拼字波浪線',
   appSpellTruncated: '文字儲存格過多，僅檢查了前面的部分。',
   appSpellUnavailable: '此視窗無法使用拼字檢查。',

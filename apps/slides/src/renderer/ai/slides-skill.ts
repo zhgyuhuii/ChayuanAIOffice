@@ -24,6 +24,7 @@ import {
 } from '@chaoffice/pipelines/slides/layout-audit'
 import type { NeighborPage, PageImage } from '@chaoffice/pipelines/slides/prompts'
 import { generatedPicturePrompts } from '@chaoffice/pipelines/slides/outline'
+import { pictureAlternates, type PictureAlternates } from '../../shared/picture-alternates'
 import { runLayoutScript, type LayoutScriptElement } from './layout-script'
 import { allocateImagery, resolveDeckImageSource, sourceKeyword } from './image-source'
 import { rasterizeSvg } from './svg-raster'
@@ -345,6 +346,7 @@ export interface DeckAccess {
     assets?: DeckImageAsset[]
     imageDetails?: PageImage[]
     missingImages?: string[]
+    imageAlternates?: PictureAlternates
     prev?: NeighborPage
     next?: NeighborPage
     context?: string
@@ -3135,6 +3137,7 @@ ${r.text}`,
       // page gets them after its searched ones. LOCAL gate: only the web/model imagery
       // sources route to external generation — svg draws inline, local pins user picks.
       const externalImagery = resolvedDeckSource.source === 'web' || resolvedDeckSource.source === 'model'
+      const imageAlternatesByPage = new Map<Record<string, unknown>, PictureAlternates>()
       const madeByPage = new Map<Record<string, unknown>, (string | null)[]>()
       const toMake =
         canGeneratePictures && externalImagery
@@ -3355,6 +3358,32 @@ ${r.text}`,
             : []
           if (missing.length) missingImagesByPage.set(p, missing)
         }
+        // a result that does not download gives its place to the next one of the same search
+        // (upstream #3198 picture alternates, grafted onto the local slot allocation)
+        const usedUrls = new Set<string>()
+        const picksByPage = new Map<
+          Record<string, unknown>,
+          { url: string; from: readonly string[] }[]
+        >()
+        for (const p of pages) {
+          const urls = Array.isArray(p.image_queries) ? (p.image_queries as string[]) : []
+          const picks: { url: string; from: readonly string[] }[] = []
+          const pageSuited = [...(suitedByPage.get(p)?.values() ?? [])].flat()
+          for (const url of urls) {
+            usedUrls.add(url)
+            picks.push({ url, from: pageSuited.filter((u) => u !== url) })
+          }
+          if (picks.length) picksByPage.set(p, picks)
+        }
+        const picked = [...picksByPage].flatMap(([p, picks]) => picks.map((pick) => ({ p, pick })))
+        pictureAlternates(
+          picked.map(({ pick }) => pick),
+          usedUrls,
+        ).forEach((alternates, i) => {
+          if (!alternates.length) return
+          const { p, pick } = picked[i]!
+          imageAlternatesByPage.set(p, { ...imageAlternatesByPage.get(p), [pick.url]: alternates })
+        })
       }
 
       await making
@@ -3521,6 +3550,9 @@ ${r.text}`,
           ...(deckAssets.length ? { assets: deckAssets } : {}),
           ...(imageDetailsByPage.has(p) ? { imageDetails: imageDetailsByPage.get(p)! } : {}),
           ...(missingImagesByPage.has(p) ? { missingImages: missingImagesByPage.get(p)! } : {}),
+          ...(imageAlternatesByPage.has(p)
+            ? { imageAlternates: imageAlternatesByPage.get(p)! }
+            : {}),
           ...(prev ? { prev } : {}),
           ...(next ? { next } : {}),
           ...(pageContext ? { context: pageContext } : {}),

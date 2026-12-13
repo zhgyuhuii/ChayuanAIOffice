@@ -1384,7 +1384,7 @@ export const cs = {
   appSpellRecheck: 'Zkontrolovat znovu',
   appSpellReplaceAll: 'Nahradit vše za „{suggestion}“',
   appSpellTitle: 'Pravopis',
-  appSpellToggle: 'Kontrola pravopisu',
+  appSpellToggle: 'Zapnout pravopis',
   appSpellToggleTip: 
     'Zapne kontrolu pravopisu (F7 a tlačítko Revize); po vypnutí pole komentářů nezobrazují vlnkové podtržení',
   appSpellTruncated: 'Příliš mnoho textových buněk; zkontrolovány byly jen první.',

@@ -1493,7 +1493,7 @@ export const ru = {
   appSpellRecheck: 'Проверить снова',
   appSpellReplaceAll: 'Заменить все на «{suggestion}»',
   appSpellTitle: 'Орфография',
-  appSpellToggle: 'Проверка орфографии',
+  appSpellToggle: 'Включить орфографию',
   appSpellToggleTip: 
     'Включает проверку орфографии (F7 и кнопка на вкладке «Рецензирование»); при выключении поле комментариев больше не показывает подчёркивания',
   appSpellTruncated: 'Слишком много текстовых ячеек; проверены только первые.',

@@ -1477,7 +1477,7 @@ export const id = {
   appSpellRecheck: 'Periksa ulang',
   appSpellReplaceAll: 'Ganti semua dengan "{suggestion}"',
   appSpellTitle: 'Ejaan',
-  appSpellToggle: 'Periksa ejaan',
+  appSpellToggle: 'Aktifkan ejaan',
   appSpellToggleTip: 
     'Mengaktifkan pemeriksaan ejaan (F7 dan tombol Tinjau); saat nonaktif, kotak komentar tidak lagi menampilkan garis bergelombang',
   appSpellTruncated: 'Terlalu banyak sel teks; hanya bagian awal yang diperiksa.',

@@ -1514,7 +1514,7 @@ export const nl = {
   appSpellRecheck: 'Opnieuw controleren',
   appSpellReplaceAll: 'Alle vervangen door "{suggestion}"',
   appSpellTitle: 'Spelling',
-  appSpellToggle: 'Spelling controleren',
+  appSpellToggle: 'Spelling inschakelen',
   appSpellToggleTip: 
     'Zet de spellingcontrole aan (F7 en de Review-knop); uitgeschakeld tonen commentaarvakken geen golflijnen meer',
   appSpellTruncated: 'Te veel tekstcellen; alleen de eerste zijn gecontroleerd.',

@@ -1414,7 +1414,7 @@ export const he = {
   appSpellRecheck: 'בדיקה חוזרת',
   appSpellReplaceAll: 'החלף הכול ב־«{suggestion}»',
   appSpellTitle: 'איות',
-  appSpellToggle: 'בדיקת איות',
+  appSpellToggle: 'הפעלת בדיקת איות',
   appSpellToggleTip: 
     'מפעיל את בדיקת האיות (F7 ולחצן סקירה); כשהיא כבויה, תיבות הערה לא מציגות קווים אדומים',
   appSpellTruncated: 'יותר מדי תאי טקסט; נבדקו רק הראשונים.',

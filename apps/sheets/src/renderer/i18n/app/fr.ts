@@ -1547,7 +1547,7 @@ export const fr = {
   appSpellRecheck: 'Revérifier',
   appSpellReplaceAll: 'Tout remplacer par « {suggestion} »',
   appSpellTitle: 'Orthographe',
-  appSpellToggle: "Vérifier l'orthographe",
+  appSpellToggle: "Activer l'orthographe",
   appSpellToggleTip: 
     "Active la vérification orthographique (F7 et le bouton Révision) ; désactivée, les zones de commentaire n'affichent plus les soulignements",
   appSpellTruncated: 'Trop de cellules de texte ; seules les premières ont été vérifiées.',

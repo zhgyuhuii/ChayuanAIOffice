@@ -1474,7 +1474,7 @@ export const hi = {
   appSpellRecheck: 'फिर जाँचें',
   appSpellReplaceAll: 'सबको "{suggestion}" से बदलें',
   appSpellTitle: 'वर्तनी',
-  appSpellToggle: 'वर्तनी जाँचें',
+  appSpellToggle: 'वर्तनी जाँच चालू करें',
   appSpellToggleTip: 
     'वर्तनी जाँच (F7 और Review बटन) चालू करता है; बंद होने पर टिप्पणी बॉक्स लहरदार रेखाएँ नहीं दिखाते',
   appSpellTruncated: 'टेक्स्ट सेल बहुत अधिक हैं; केवल पहले वाले जाँचे गए।',

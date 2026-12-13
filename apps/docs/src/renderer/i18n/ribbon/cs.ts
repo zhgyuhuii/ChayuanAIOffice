@@ -719,6 +719,7 @@ export const cs = {
   ribbonLandscape: 'Na šířku',
   ribbonPaperSize: 'Velikost',
   ribbonMorePaperSizes: 'Další velikosti papíru…',
+  ribbonMoreTabs: 'Další karty',
   ribbonPaperSizeDialogTitle: 'Velikost papíru',
   ribbonPaperWidth: 'Šířka',
   ribbonPaperHeight: 'Výška',

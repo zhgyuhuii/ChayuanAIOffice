@@ -414,7 +414,12 @@ function AiConversationBody({
   const langRef = useRef(lang)
   langRef.current = lang
   const apiRef = useRef(api)
-  /** "Selection only" (#3161): off by default; a send with a selection then carries only that selection */
+  /** the selection and region picture a run was sent with; null between runs and for retries */
+  const sentScopeRef = useRef<{
+    sel: ReturnType<PdfAppDeps['selection']>
+    picture: string | null
+  } | null>(null)
+  /** "Selection only" (genoffice#3161): off by default; a send with a selection then carries only that selection */
   const [selectionOnly, setSelectionOnly] = useState(false)
   const selectionOnlyRef = useRef(selectionOnly)
   selectionOnlyRef.current = selectionOnly
@@ -478,10 +483,14 @@ function AiConversationBody({
       currentPage: () => apiRef.current.currentPage(),
       readOnly: () => apiRef.current.readOnly(),
       ocrText: (idx) => apiRef.current.ocrText(idx),
-      selection: () => apiRef.current.selection(),
+      selection: () =>
+        sentScopeRef.current ? sentScopeRef.current.sel : apiRef.current.selection(),
       selectionOnly: () => scopedRunRef.current,
       regionPictureSent: () => pictureSentRef.current,
-      regionImage: () => apiRef.current.regionImage?.() ?? null,
+      regionImage: () =>
+        sentScopeRef.current
+          ? sentScopeRef.current.picture
+          : (apiRef.current.regionImage?.() ?? null),
       pendingSummary: () => apiRef.current.pendingSummary(),
       outline: () => apiRef.current.outline(),
       searchIndex: () => apiRef.current.searchIndex(),
@@ -681,6 +690,15 @@ function AiConversationBody({
     if (!instruction || !loop || loop.busy) return
     stickToBottomRef.current = true
     const scope = retryScope !== undefined ? (retryScope ?? undefined) : selectionScopeQuote()
+    // the run's scope is the selection the quote was taken from, not whatever is
+    // selected once the settings and skills have been read
+    sentScopeRef.current =
+      retryScope === undefined
+        ? {
+            sel: apiRef.current.selection(),
+            picture: apiRef.current.regionImage?.() ?? null,
+          }
+        : null
     persistMessage('user', instruction, undefined, scope)
     if (conversation) conversation.onFirstMessage(instruction)
     segTextRef.current = ''
@@ -707,7 +725,8 @@ function AiConversationBody({
         if (kb.lastCitations.current.length > 0)
           patchLast({ kbCitations: kb.lastCitations.current })
         // decided in the same tick the skill builds its context, from the same scope
-        const sel = apiRef.current.selection()
+        const frozen = sentScopeRef.current
+        const sel = frozen ? frozen.sel : apiRef.current.selection()
         const scoped = !!sel && (sel.text.trim().length > 0 || !!sel.region)
         scopedRunRef.current = selectionOnlyRef.current && scoped
         // a region with no text goes as a picture, when the model can see one
@@ -748,6 +767,8 @@ function AiConversationBody({
           isError: true,
         })
         setBusy(false)
+      } finally {
+        sentScopeRef.current = null
       }
     })()
   }

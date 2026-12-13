@@ -22,6 +22,7 @@ import { executeOps, opNames } from './ops'
 import { clipExcerpt, repliesOf, resolveCommentAnchor } from './comment-ops'
 import { redactTextBetween } from './redact-view'
 import { insertPictureAtSelection } from '../editor/insert-picture'
+import { withAiScopeEnforced } from '../editor/ai-scope-guard'
 import {
   DEFAULT_TEXT_WIDTH_TWIPS,
   layoutAuditNote,
@@ -1532,7 +1533,7 @@ async function insertPicture(
   if (editedExternally(editor)) return fail(summary, STALE_DOC_ERROR)
   const pos = insertPosition(editor, call.input.afterBlockIndex)
   if ('error' in pos) return fail(summary, pos.error)
-  editor.chain().insertContentAt(pos.pos, built.node).run()
+  withAiScopeEnforced(editor, () => editor.chain().insertContentAt(pos.pos, built.node).run())
   markDocSeen(editor)
   return {
     output: `Inserted the ${float ? 'floating ' : ''}picture (${built.widthPx}x${built.heightPx}px) after block ${at.after}.`,
@@ -1592,14 +1593,16 @@ async function insertImageDataUrl(
     const userEditedDuringFetch = editedExternally(editor)
     // 上游 #2035 快照:插图统一走 insertPictureAtSelection(表格单元格内降级为
     // docInlineImage 内联图,正文仍是 docProtected 块)——genImage 元数据保持
-    insertPictureAtSelection(editor, {
-      dataUrl,
-      base64,
-      mime,
-      widthPx: w,
-      heightPx: h,
-      label: labels.blockLabel,
-    })
+    withAiScopeEnforced(editor, () =>
+      insertPictureAtSelection(editor, {
+        dataUrl,
+        base64,
+        mime,
+        widthPx: w,
+        heightPx: h,
+        label: labels.blockLabel,
+      }),
+    )
     if (!userEditedDuringFetch) markDocSeen(editor)
     return {
       output: `Inserted the image (${w}×${h}px).`,

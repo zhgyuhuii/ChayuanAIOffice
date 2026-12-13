@@ -1438,7 +1438,7 @@ export const ar = {
   appSpellRecheck: 'إعادة التدقيق',
   appSpellReplaceAll: 'استبدال الكل بـ «{suggestion}»',
   appSpellTitle: 'التدقيق الإملائي',
-  appSpellToggle: 'تدقيق الإملاء',
+  appSpellToggle: 'تفعيل التدقيق الإملائي',
   appSpellToggleTip: 
     'يُفعّل التدقيق الإملائي (F7 وزر المراجعة)؛ عند إيقافه تتوقف مربعات التعليقات عن إظهار التسطير',
   appSpellTruncated: 'خلايا نصية كثيرة جدًا؛ تم تدقيق الأولى فقط.',

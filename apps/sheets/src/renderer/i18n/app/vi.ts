@@ -1390,7 +1390,7 @@ export const vi = {
   appSpellRecheck: 'Kiểm tra lại',
   appSpellReplaceAll: 'Thay tất cả bằng "{suggestion}"',
   appSpellTitle: 'Chính tả',
-  appSpellToggle: 'Kiểm tra chính tả',
+  appSpellToggle: 'Bật kiểm tra chính tả',
   appSpellToggleTip: 
     'Bật kiểm tra chính tả (F7 và nút Review); khi tắt, hộp nhận xét không còn hiện gạch chân sóng',
   appSpellTruncated: 'Quá nhiều ô văn bản; chỉ kiểm tra các ô đầu tiên.',

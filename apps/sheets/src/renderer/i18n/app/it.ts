@@ -1519,7 +1519,7 @@ export const it = {
   appSpellRecheck: 'Ricontrolla',
   appSpellReplaceAll: 'Sostituisci tutto con «{suggestion}»',
   appSpellTitle: 'Ortografia',
-  appSpellToggle: 'Controllo ortografia',
+  appSpellToggle: 'Attiva ortografia',
   appSpellToggleTip: 
     'Attiva il controllo ortografico (F7 e il pulsante Revisione); disattivato, le caselle dei commenti non mostrano più le sottolineature',
   appSpellTruncated: 'Troppe celle di testo; sono state controllate solo le prime.',
