@@ -45,6 +45,15 @@ export function installDocsShim(client: BridgeClient): void {
     async consumeNewBlankDoc(): Promise<boolean> {
       return !pendingFromHash()
     },
+    // 键位覆盖层（Customize Keyboard 的 machine 档）：web 形态没有持久化存储，
+    // 回空表。必须显式提供——缺席时 shim 兜底 get* 面 resolve undefined，渲染层
+    // installKeyLayer 的 .then(apply) 把 machine 毒化成 undefined，此后
+    // rebuild() 的 Object.keys 抛「Cannot convert undefined or null to
+    // object」，新建/打开/保存全灭（2026-12-13 OS 形态真机根因）。
+    async getKeyOverrides(): Promise<Record<string, never>> {
+      return {}
+    },
+    async setKeyOverrides(): Promise<void> {},
     // R37 headless-export 握手位（markdown/html 同款）：缺席即结构化 reject
     async consumeHeadlessExport(): Promise<null> {
       return null

@@ -39,7 +39,12 @@ function rebuild(): void {
 }
 
 function apply(next: KeyOverrides): void {
-  machine = next
+  // web/dsh 形态的 window.desktop 兜底 getter 会 resolve undefined（shim 的
+  // get* degradation 面没有键位覆盖存储），`.then(apply)` 就把 machine 毒化成
+  // undefined——此后每次 rebuild 的 Object.keys(machine) 都抛「Cannot convert
+  // undefined or null to object」：新建/打开/保存后重解析全灭（2026-12-13 OS
+  // 形态真机实锤，即 Win/Linux 一直报的「无法创建/打开文档」）。回退空表。
+  machine = next ?? {}
   rebuild()
 }
 
