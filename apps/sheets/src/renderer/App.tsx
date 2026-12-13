@@ -3314,6 +3314,13 @@ export function App({
         if (merge) {
           for (const range of params.ranges ?? []) {
             if (range.endRow < range.startRow || range.endColumn < range.startColumn) continue
+            if (
+              merge === 'merge-cells' &&
+              range.endRow === range.startRow &&
+              range.endColumn === range.startColumn
+            ) {
+              continue
+            }
             recordStructuralOp(state.editJournal, params.subUnitId, {
               kind: merge,
               range: {
