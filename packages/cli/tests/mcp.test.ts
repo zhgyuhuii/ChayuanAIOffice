@@ -374,6 +374,67 @@ describe('mcp server', () => {
     expect(r.json()).toMatchObject({ status: 'ok', command: 'docs', output_path: copy })
     const after = await call('docs_read', { file: copy, range: '0', full: true })
     expect(after.json().detail.items[0].text).toContain('CHAOFFICE')
+    expect(after.json().detail.items[0].text).toContain('CHAOFFICE')
+  })
+
+  it('keeps a tracked-change author whose name starts with dashes', async () => {
+    const file = join(dir, 'tracked-author.docx')
+    copyFileSync(DOCX, file)
+    const before = await call('docs_read', { file, range: '0', full: true })
+    const first = (before.json().detail.items[0].text as string).split(' ')[0]!
+    const applied = await call('docs_apply', {
+      file,
+      ops: [{ op: 'findReplace', find: first, replace: 'Revised' }],
+      track: true,
+      author: '--review-team',
+    })
+    expect(applied.isError, applied.text).toBe(false)
+    const read = await call('docs_read', { file, revisions: true })
+    expect(read.json().detail.revisions).toEqual(
+      expect.arrayContaining([expect.objectContaining({ author: '--review-team' })]),
+    )
+  })
+
+  it('spells out the lost ops ahead of a partial batch envelope, without isError', async () => {
+    const textbox = (slide: number, text: string) => ({
+      op: 'addElement',
+      target: { slide },
+      kind: 'textbox',
+      offset: { x: 914400, y: 914400, cx: 3657600, cy: 914400 },
+      paragraphs: [{ runs: [{ text }] }],
+    })
+    const pptx = join(dir, 'partial.pptx')
+    const created = await call('create_pptx', { ops: [textbox(0, 'Hello')], out: pptx })
+    expect(created.isError).toBe(false)
+    const r = await call('slides_apply', {
+      file: pptx,
+      ops: [textbox(0, 'one'), textbox(7, 'nope'), textbox(0, 'three')],
+      best_effort: true,
+    })
+    expect(r.isError).toBe(false)
+    expect(r.content).toHaveLength(2)
+    const [first, second] = r.content as { text: string }[]
+    expect(first!.text.split('\n')[0]).toBe('partial: 2 of 3 ops applied, 1 failed')
+    expect(first!.text).toMatch(/\n {2}op 1 \(addElement\): .+/)
+    const envelope = JSON.parse(second!.text)
+    expect(envelope).toMatchObject({ status: 'partial', command: 'slides' })
+    expect(envelope.detail.batch).toEqual({ total: 3, applied: 2, failed: 1, skipped: 0 })
+    expect(envelope.detail.failures[0].index).toBe(1)
+
+    const stopped = await call('slides_apply', {
+      file: pptx,
+      ops: [textbox(0, 'four'), textbox(7, 'nope'), textbox(0, 'six')],
+      stop_on_error: true,
+    })
+    expect(stopped.isError).toBe(false)
+    expect((stopped.content[0] as { text: string }).text.split('\n')[0]).toBe(
+      'partial: 1 of 3 ops applied, 1 failed, 1 skipped',
+    )
+
+    const clean = await call('slides_apply', { file: pptx, ops: [textbox(0, 'seven')] })
+    expect(clean.isError).toBe(false)
+    expect(clean.content).toHaveLength(1)
+>>>>>>> 0f28704f0 (fix(mcp): preserve option values starting with dashes (#3200))
   })
 
   it('serves the guides as plain text tools and as resources', async () => {
