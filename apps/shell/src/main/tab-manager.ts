@@ -1347,9 +1347,10 @@ export class TabManager {
     }
   }
 
-  /** a tab with a renderer; dormant and Home tabs have none */
+  /** a tab with an available renderer; crashed tabs belong to the recovery prompt */
   private isLive(tab: TabRecord): boolean {
-    return !!tab.view
+    const wc = tab.view?.webContents
+    return !!wc && !wc.isDestroyed() && !wc.isCrashed()
   }
 
   setPinned(id: string, pinned: boolean): void {
@@ -1385,6 +1386,7 @@ export class TabManager {
   private canSleep(tab: TabRecord): boolean {
     return (
       tab.id !== this.activeId &&
+      this.isLive(tab) &&
       !tab.pinned &&
       !tab.present &&
       !!tab.filePath &&
