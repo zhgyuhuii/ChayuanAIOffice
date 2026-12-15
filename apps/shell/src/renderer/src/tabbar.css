@@ -177,7 +177,7 @@ body.overlay-title-bar .tab-bar-drag-spacer {
    * start, opaque, and the other tabs pass under it. The strip's 10px edge
    * padding is covered by the shadow, so nothing peeks out beside it. */
   position: sticky;
-  inset-inline-start: 8px;
+  inset-inline-start: 0;
   z-index: 2;
   background: linear-gradient(var(--tab-tint), var(--tab-tint)), var(--tabstrip-bg);
   box-shadow:

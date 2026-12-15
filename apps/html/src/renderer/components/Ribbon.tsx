@@ -2,6 +2,7 @@ import { memo, useRef, useState } from 'react'
 import {
   ChayuanAiMark,
   RibbonCollapseButton,
+  RibbonEdgeScroll,
   RibbonExpandButton,
   useDismissablePopover,
   useRibbonCollapse,
@@ -589,6 +590,7 @@ export const Ribbon = memo(function Ribbon(p: Props) {
           </div>
         </div>
       </div>
+      <RibbonEdgeScroll />
       <RibbonCollapseButton state={collapse} label={t('ribbonCollapse')} />
     </div>
   )

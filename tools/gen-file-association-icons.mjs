@@ -29,7 +29,7 @@ const assetDir = join(root, 'packages/ui/src/file-tiles')
 const outDir = join(root, 'apps/shell/build')
 
 // One icon per visual type; associations for xlsm/xls/csv/markdown reuse
-// these via the fileAssociations `icon` field. Sources are the single-glyph
+// these via the fileAssociations `icon` field (vsdx/vsdm reuse whiteboard). Sources are the single-glyph
 // SVG tiles (W/X/P/PDF 丝带/M↓/</>/行文/{}) — the same files the in-app
 // badges render, so Finder/Explorer and the tab/home lists share one design.
 // (2026-11-19 用户令：横幅文字在缩略图尺寸不可辨，全量单字形。)

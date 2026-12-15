@@ -1,10 +1,13 @@
 import { normalizeLang } from '@chaoffice/i18n'
-import { applyAiPanelPrefs } from '@chaoffice/ui'
+import { applyAiPanelPrefs, installScreenTips } from '@chaoffice/ui'
 import { createRoot } from 'react-dom/client'
 import type { Theme, WhiteboardApi } from '../shared/api'
 import { App } from './App'
 import { LocaleProvider, applyDocumentLang, translateFor } from './i18n/locale'
+import '@genoffice/ui/screentip.css'
 import './styles.css'
+
+installScreenTips()
 
 declare global {
   interface Window {

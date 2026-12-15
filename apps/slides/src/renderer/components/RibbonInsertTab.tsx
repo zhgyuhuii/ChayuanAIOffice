@@ -1,5 +1,5 @@
 /** Insert tab of the slides ribbon. Extracted from Ribbon.tsx. */
-import { Fragment, type ReactNode } from 'react'
+import { Fragment } from 'react'
 import type { InsertKind } from '../../shared/ipc'
 import { platformShortcuts } from '@chaoffice/i18n'
 import { WORDART_PRESETS, wordArtStrokePx } from '@chaoffice/ui'
@@ -114,9 +114,6 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
     onInsertEquation,
     onEquationPress,
     onCommand,
-    collapsedGroups,
-    collapseOpen,
-    setCollapseOpen,
     onOpenHeaderFooter,
     onOpenLink,
     onToggleScreenRecord,
@@ -135,15 +132,6 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
     tableHover,
     tableOpen,
   } = rb
-  const fold = (groupId: string, icon: ReactNode) => ({
-    collapsed: collapsedGroups.includes(groupId),
-    open: collapseOpen === groupId,
-    onToggle: () => {
-      closePanels(['collapse'])
-      setCollapseOpen((v) => (v === groupId ? null : groupId))
-    },
-    icon,
-  })
   return (
     <>
       <Group label={t('ribbonGroupSlides')}>
@@ -261,11 +249,7 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
         </div>
       </Group>
       <div className="ribbon-sep" />
-      <Group
-        label={t('ribbonGroupImages')}
-        groupId="insertImages"
-        collapse={fold('insertImages', <IconPicture size={BIG} />)}
-      >
+      <Group label={t('ribbonGroupImages')} groupId="insertImages">
         <button
           className="rb-big"
           disabled={!hasDoc}
@@ -290,11 +274,7 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
         </button>
       </Group>
       <div className="ribbon-sep" />
-      <Group
-        label={t('ribbonGroupIllustrations')}
-        groupId="insertIllustrations"
-        collapse={fold('insertIllustrations', <IconShapes size={BIG} />)}
-      >
+      <Group label={t('ribbonGroupIllustrations')} groupId="insertIllustrations">
         {dropBig(
           'shapes',
           <IconShapes size={BIG} />,
@@ -435,11 +415,7 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
         )}
       </Group>
       <div className="ribbon-sep" />
-      <Group
-        label={t('ribbonGroupLinks')}
-        groupId="insertLinks"
-        collapse={fold('insertLinks', <IconLink size={BIG} />)}
-      >
+      <Group label={t('ribbonGroupLinks')} groupId="insertLinks">
         {dropBig(
           'zoom',
           <IconZoomJump size={BIG} />,
@@ -506,11 +482,7 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
         </button>
       </Group>
       <div className="ribbon-sep" />
-      <Group
-        label={t('ribbonShapeGroupText')}
-        groupId="insertText"
-        collapse={fold('insertText', <IconTextBox size={BIG} />)}
-      >
+      <Group label={t('ribbonShapeGroupText')} groupId="insertText">
         <button
           className="rb-big"
           disabled={!hasDoc}
@@ -597,11 +569,7 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
         </button>
       </Group>
       <div className="ribbon-sep" />
-      <Group
-        label={t('ribbonGroupSymbols')}
-        groupId="insertSymbols"
-        collapse={fold('insertSymbols', <IconEquation size={BIG} />)}
-      >
+      <Group label={t('ribbonGroupSymbols')} groupId="insertSymbols">
         {/* the press is where the caret is still in the text an equation would go into */}
         <span className="rb-drop-wrap" onMouseDownCapture={onEquationPress}>
           {dropBig(
@@ -649,19 +617,7 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
         </button>
       </Group>
       <div className="ribbon-sep" />
-      <Group
-        label={t('ribbonGroupMedia')}
-        groupId="insertMedia"
-        collapse={{
-          collapsed: collapsedGroups.includes('insertMedia'),
-          open: collapseOpen === 'insertMedia',
-          onToggle: () => {
-            closePanels(['collapse'])
-            setCollapseOpen((v) => (v === 'insertMedia' ? null : 'insertMedia'))
-          },
-          icon: <IconVideo size={BIG} />,
-        }}
-      >
+      <Group label={t('ribbonGroupMedia')} groupId="insertMedia">
         <button
           className="rb-big"
           disabled={!hasDoc}

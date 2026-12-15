@@ -721,12 +721,14 @@ const FILE_ASSOCIATIONS = [
     ext: 'vsdx',
     name: 'Visio Drawing',
     role: 'Viewer',
+    icon: 'whiteboard',
     mimeType: 'application/vnd.ms-visio.drawing',
   },
   {
     ext: 'vsdm',
     name: 'Visio Macro-Enabled Drawing',
     role: 'Viewer',
+    icon: 'whiteboard',
     mimeType: 'application/vnd.ms-visio.drawing.macroEnabled.12',
   },
 ]

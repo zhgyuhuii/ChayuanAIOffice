@@ -803,12 +803,6 @@ export function RibbonHomeTab({ rb }: { rb: RibbonTabCtx }) {
             </div>
             {fmtBtn('fontSizeUp', <IconGrowFont size={18} />, t('ribbonGrowFont'))}
             {fmtBtn('fontSizeDown', <IconShrinkFont size={18} />, t('ribbonShrinkFont'))}
-            {fmtBtn(
-              'removeFormat',
-              <IconClearFormat size={18} />,
-              t('ribbonClearFormatting'),
-              'rb-push-right',
-            )}
           </div>
           <div className="rb-row">
             {(
@@ -905,6 +899,9 @@ export function RibbonHomeTab({ rb }: { rb: RibbonTabCtx }) {
                 </div>
               )}
             </div>
+            {/* Clear Formatting closes the formatting row, so both rows of the
+                group end on one edge */}
+            {fmtBtn('removeFormat', <IconClearFormat size={18} />, t('ribbonClearFormatting'))}
           </div>
         </div>
       </Group>

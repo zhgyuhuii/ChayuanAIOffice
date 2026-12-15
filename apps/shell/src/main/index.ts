@@ -343,6 +343,7 @@ import {
   finalizePdfUntitled,
   flushPdfSave,
   markPdfUntitledPath,
+  pdfCarriesOldVersions,
   pdfFileRenamed,
   pdfIsDirty,
   pdfUntitledDialogDefault,
@@ -9226,11 +9227,12 @@ async function savePdfAs(): Promise<void> {
     })
     const target = pdfSaveAsTarget(picked, tab.filePath)
     if (!target) return
-    if (pdfIsDirty(tab.webContents.id)) {
+    if (pdfIsDirty(tab.webContents.id) || pdfCarriesOldVersions(tab.filePath)) {
       // Renderer applies its pending edits onto the source bytes; the pdf main
-      // process writes the result to the picked path only. An untitled tab is
-      // retargeted by the save handler itself (temp backing file retired).
-      if (!(await requestPdfSaveAs(tab.webContents, picked.filePath))) return
+      // process writes the result to the picked path only, without the versions
+      // that earlier saves replaced. An untitled tab is retargeted by the save
+      // handler itself (temp backing file retired).
+      if (!(await requestPdfSaveAs(tab.webContents, target))) return
     } else {
       // No pending edits → a byte-identical copy
       copyFileSync(tab.filePath, picked.filePath)

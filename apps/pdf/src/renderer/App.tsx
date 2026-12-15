@@ -59,6 +59,8 @@ import {
   visibleNoteThreads,
 } from './note-threads'
 import type { NoteInput, NoteThreadItem, SavedNoteAnnot } from './note-threads'
+import { LivePreviewPatch } from './LivePreviewPatch'
+import type { PageRect } from './night-picture-regions'
 import { resolveNightMode, useUiThemeIsDark, writeNightModePref } from './night-mode-pref'
 import { drawingOutline, outlineHit, type SavedShapeAnnot } from './shape-hit'
 import { FormLayer } from './FormLayer'
@@ -122,7 +124,6 @@ function liveFieldNames(
 import {
   buildFormCatalog,
   documentFormFeatures,
-  hasXfaMarker,
   visibleFormWidgets,
   type FormCatalog,
   type FormField,
@@ -167,7 +168,6 @@ import {
 } from './heading-outline'
 import { readFileBytes, readFileHead } from './file-bytes'
 import type { PdfFileHead } from './file-bytes'
-import { IpcRangeTransport } from './range-transport'
 import type { PdfEncryptionInput, PdfPermissions } from '../shared/ipc'
 import { mayChangeProtection } from './protection-gate'
 import { MAX_REDACTION_REGIONS, systemFontId } from '../shared/ipc'
@@ -197,7 +197,8 @@ import type { HeaderFooterConfig, WatermarkConfig } from './stamps'
 import { createSearchIndexCache, findPatternsInIndex, patternMarks, searchInIndex } from './search'
 import { REDACT_PATTERNS } from './redact-patterns'
 import type { RedactPattern } from './redact-patterns'
-import type { SearchIndex, SearchMatch } from './search'
+import { drawPageOnce } from './render-turns'
+import type { PageEntry, SearchIndex, SearchMatch } from './search'
 import { mapDocFont, type DocFontStyle } from './doc-font'
 import { groupPageBlocks, type TextBlock } from './text-block'
 import { extractPageRules, type PageRule } from './page-rules'
@@ -230,6 +231,10 @@ import {
   ChayuanAiMark,
   DockShell,
   Dropdown,
+  RibbonEdgeScroll,
+  aiPanelInitiallyOpen,
+  rememberAiPanelOpen,
+>>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
   useDismissablePopover,
   isMacStandaloneWindow,
   useRibbonCollapse,
@@ -282,7 +287,9 @@ import {
 import type { PageSize, FitMode } from './view-config'
 import { useVisibleSet, PdfPage, MarkupOverlay } from './PdfPage'
 import { probePageGeometry } from './page-probe'
-import { loadPdfForRange, loadPdfForView } from './open-document'
+import { loadPdfForView, StaleSourceError } from './open-document'
+import { useIdlePdfCleanup } from './use-idle-cleanup'
+>>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
 import { PdfThumb, ThumbPendingOverlay } from './PdfThumb'
 import type { ThumbMenu } from './PdfThumb'
 import { SignDropOverlay, signPlaceK, imagePlaceK, staticFormFillPlaceK } from './SignDropOverlay'
@@ -330,6 +337,7 @@ import { buildOcrBakeInserts } from './ocr-bake'
 import { planEditOps, reduceBucket } from './edit-ops'
 import type { Bucket, Op, OpContext, PlanResult } from './edit-ops'
 import { rectsNear } from './edit-state'
+import { installRibbonFit } from './ribbon-fit'
 import type {
   StampConfig,
   SavedAnnot,
@@ -436,24 +444,6 @@ import {
 } from './icons'
 
 GlobalWorkerOptions.workerSrc = workerUrl
-
-/** Range-streamed open for large files: bridges pdf.js's lazy range fetches
- *  onto the chunk IPC (only the head exists up front) and tears the loading
- *  task down when a slice can no longer be served — the transport itself has
- *  no error channel and a dropped range would hang the parser forever. */
-function loadPdfRanged(path: string, head: PdfFileHead): ReturnType<typeof loadPdfForRange> {
-  // pdf.js transfers initialData's buffer to its worker (detaching it), while
-  // the open pipeline keeps scanning the head for the /XFA marker afterwards —
-  // hand the transport its own copy.
-  const transport = new IpcRangeTransport(head.fileSize, head.data.slice(), window.pdfApi, path)
-  const task = loadPdfForRange(transport)
-  transport.onReadError = (err) => {
-    console.error('[pdf] ranged read failed:', err)
-    void task.destroy()
-  }
-  return task
-}
-
 import { RedactionLayer } from './RedactionLayer'
 import type { LocalRedaction } from './RedactionLayer'
 /** How close (display px) a click or the eraser must come to a drawn shape's stroke */
@@ -481,17 +471,23 @@ const RIBBON_TABS = [
 ] as const
 type RibbonTab = (typeof RIBBON_TABS)[number]['id'] | 'fillForm' | 'formDesign'
 
-/** The file's bytes before and after a change written to it at once */
+/** The file before and after a change written to it at once: snapshots the main process keeps on disk */
 interface WrittenStep {
-  before: Uint8Array
-  after: Uint8Array
+  before: string
+  after: string
 }
 interface WrittenSteps {
   undo: WrittenStep[]
   redo: WrittenStep[]
 }
-/** Each step holds the whole file twice: a long history of them would hold that much memory */
+const snapshotsOf = (steps: WrittenSteps): string[] =>
+  [...steps.undo, ...steps.redo].flatMap((step) => [step.before, step.after])
+/** Each step keeps the file twice on disk, as full copies where the file system cannot share them */
+const NO_MATCHES: SearchMatch[] = []
 const MAX_WRITTEN_STEPS = 10
+const STALE_LOAD_RETRIES = 2
+const STALE_LOAD_RETRY_MS = 500
+const STALE_RELOAD_MS = 3000
 
 export default function App() {
   const { lang, t } = useI18n()
@@ -1233,8 +1229,17 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('')
   const [searchMatchCase, setSearchMatchCase] = useState(false)
   const [searchWholeWord, setSearchWholeWord] = useState(false)
-  const [searchMatches, setSearchMatches] = useState<SearchMatch[]>([])
+  /** The matches together with what they answer (the query with its options, and the index
+      they were run on), so the two cannot disagree; null when there are none to show */
+  const [searchResult, setSearchResult] = useState<{
+    key: string
+    index: unknown
+    matches: SearchMatch[]
+  } | null>(null)
+  const searchMatches = searchResult?.matches ?? NO_MATCHES
   const [searchCur, setSearchCur] = useState(0)
+  /** A search has been running for more than a moment: a document's first search reads every page */
+  const [searchReading, setSearchReading] = useState(false)
   const [undoStack, setUndoStack] = useState<EditSnapshot[]>([])
   const [redoStack, setRedoStack] = useState<EditSnapshot[]>([])
   /** The file around each change written to it at once (Replace pages, Page size, Crop, Insert
@@ -1242,7 +1247,21 @@ export default function App() {
   const writtenRef = useRef<WrittenSteps>({ undo: [], redo: [] })
   /** Their counts, for the Undo and Redo buttons */
   const [written, setWrittenCounts] = useState({ undo: 0, redo: 0 })
-  const setWritten = (steps: WrittenSteps) => {
+  /** Snapshots no step holds any more, not yet dropped */
+  const unheldSnapshotsRef = useRef(new Set<string>())
+  /** Written steps between their reload, which empties the steps, and putting the history back */
+  const stepReloadsRef = useRef(0)
+  /** How many reloads have emptied the steps: a step expects one, its own */
+  const writtenClearsRef = useRef(0)
+  /** `settled: false` while a step's reload has emptied the steps */
+  const setWritten = (steps: WrittenSteps, settled = true) => {
+    const unheld = unheldSnapshotsRef.current
+    for (const snapshot of snapshotsOf(writtenRef.current)) unheld.add(snapshot)
+    for (const snapshot of snapshotsOf(steps)) unheld.delete(snapshot)
+    if (settled && unheld.size > 0) {
+      void window.pdfApi.dropSnapshots([...unheld])
+      unheld.clear()
+    }
     writtenRef.current = steps
     setWrittenCounts({ undo: steps.undo.length, redo: steps.redo.length })
   }
@@ -1285,7 +1304,49 @@ export default function App() {
   const [ocrPages, setOcrPages] = useState<Map<number, OcrPageData>>(new Map())
   /** One text extraction per loaded document, shared by search, paragraph boxes,
       the AI tools and the auto-OCR pass */
-  const [searchIndexCache] = useState(createSearchIndexCache)
+  /** the file a document was read from, as it was then */
+  const docSourceRef = useRef<{
+    doc: PDFDocumentProxy
+    /** shared with the document's own transport; a rename writes the new path here */
+    origin: { path: string }
+    fileSize: number
+    mtimeMs: number
+  } | null>(null)
+  const [searchIndexCache] = useState(() =>
+    createSearchIndexCache(async (shown) => {
+      const source = docSourceRef.current
+      if (source?.doc !== shown) return null
+      // The file is another one by now: its text is not the text of the pages on
+      // screen. This build fails, and the shown document learns of it here, since
+      // its own transport only notices on its next read.
+      const refuse = (): never => {
+        void task.destroy()
+        staleSourceRef.current(shown)
+        throw new StaleSourceError()
+      }
+      let stale = false
+      const { task, fileSize, mtimeMs } = await loadPdfForView(
+        window.pdfApi,
+        () => source.origin.path,
+        passwordRef.current,
+        () => {
+          stale = true
+          void task.destroy()
+        },
+      )
+      // destroying the task rejects its promise whether or not anyone awaits it
+      task.promise.catch(() => undefined)
+      if (fileSize !== source.fileSize || mtimeMs !== source.mtimeMs) refuse()
+      try {
+        const doc = await task.promise
+        return { doc, close: () => task.destroy() }
+      } catch {
+        if (stale) refuse()
+        void task.destroy()
+        return null
+      }
+    }),
+  )
   /** In-flight auto-OCR pass, so its toast can stop it */
   const ocrAbortRef = useRef<AbortController | null>(null)
   /** Auto-OCR progress: `stop: null` while the pass runs (the toast offers Stop),
@@ -1382,6 +1443,7 @@ export default function App() {
     '800px 0px',
     status === 'ready',
   )
+  useIdlePdfCleanup(doc, `${[...visibleRows].join(',')}@${scale}`)
   const { visible: visibleThumbs, setItemRef: setThumbRef } = useVisibleSet(
     thumbsRef,
     pageCount,
@@ -1429,24 +1491,25 @@ export default function App() {
     [],
   )
 
-  const loadDoc = useCallback(
+  const pageSurveyRef = useRef<{
+    doc: PDFDocumentProxy
+    survey: Promise<{ sparse: number[]; widgets: number[] } | null>
+  } | null>(null)
+  const staleSourceRef = useRef<(staleDoc: PDFDocumentProxy) => void>(() => undefined)
+  const loadsInFlightRef = useRef(0)
+  const staleReloadRef = useRef<{
+    doc: PDFDocumentProxy | null
+    idle: () => boolean
+    run: () => Promise<void>
+  } | null>(null)
+  const loadDocNow = useCallback(
     async (
       path: string,
       previous: PDFDocumentProxy | null,
       saved?: SavedSnapshot,
       waitForPageNos: number[] = [],
     ) => {
-      // Big-document path: one head slice up front and pdf.js streams the rest
-      // through the chunk IPC as the parser needs it (tail xref first, page
-      // objects while rendering) — a 1 GB file must never become a contiguous
-      // 1 GB ArrayBuffer on the render side, let alone the extra copy pdf.js
-      // transfers to its worker. Password retries and known-encrypted sessions
-      // keep the full-bytes loader: the session unlock handler needs the whole
-      // document anyway and the password + range combination is the least
-      // tested corner of pdf.js.
-      const head = await readFileHead(window.pdfApi, path)
-      let bytes: Uint8Array | null = head.whole ? head.data : null
-      setFormHasXfa(hasXfaMarker(head.data))
+>>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
       if (!saved) {
         setFormCatalog(null)
         setSavedAttachments(null)
@@ -1463,16 +1526,37 @@ export default function App() {
         setSelectedFormFieldId(null)
         setFreshFormFieldId(null)
       }
-      let task: ReturnType<typeof loadPdfForView>
-      if (bytes === null && passwordRef.current === undefined) {
-        task = loadPdfRanged(path, head)
-      } else {
-        if (bytes === null) bytes = await readFileBytes(window.pdfApi, path)
-        task = loadPdfForView(bytes, passwordRef.current)
+      // Until the document is adopted nobody else reloads it: a file replaced
+      // mid-load fails this load (PDF.js would wait for its ranges forever) and
+      // loadDoc starts over
+      const source: { adopted: PDFDocumentProxy | null; stale: boolean } = {
+        adopted: null,
+        stale: false,
       }
+      const origin = { path }
+      let failStale: (error: Error) => void = () => undefined
+      const staleLoad = new Promise<never>((_, reject) => (failStale = reject))
+      staleLoad.catch(() => undefined)
+      const live = <T,>(step: Promise<T>): Promise<T> => Promise.race([step, staleLoad])
+      const {
+        task,
+        fileSize: sourceSize,
+        mtimeMs: sourceMtimeMs,
+      } = await loadPdfForView(
+        window.pdfApi,
+        () => origin.path,
+        passwordRef.current,
+        () => {
+          if (source.adopted) return staleSourceRef.current(source.adopted)
+          source.stale = true
+          failStale(new StaleSourceError())
+          void task.destroy()
+        },
+      )
+>>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
       let loaded: PDFDocumentProxy
       try {
-        loaded = await task.promise
+        loaded = await live(task.promise)
       } catch (err) {
         // a failed open (wrong password, corrupt file) leaves the rejected task
         // holding the file bytes and its worker: retire it before surfacing
@@ -1484,7 +1568,7 @@ export default function App() {
       const origins: [number, number][] = []
       const userUnits: number[] = []
       try {
-        const metadata = await loaded.getMetadata()
+        const metadata = await live(loaded.getMetadata())
         const documentInfo = metadata.info as {
           EncryptFilterName?: string | null
           IsXFAPresent?: boolean
@@ -1499,11 +1583,12 @@ export default function App() {
           subject: documentInfo.Subject ?? '',
           keywords: documentInfo.Keywords ?? '',
         })
-        // The byte-level /XFA marker scans only the head slice on the streamed
-        // path (the metadata flag above is authoritative for well-formed files);
-        // the whole document is read only for encrypted ones, whose session
-        // unlock handler genuinely needs the full bytes.
-        const formFeatures = documentFormFeatures(documentInfo, bytes ?? head.data)
+        const formFeatures = documentFormFeatures(
+          documentInfo,
+          documentInfo.IsXFAPresent === true ||
+            (await window.pdfApi.fileHasXfaMarker(path).catch(() => false)),
+        )
+>>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
         setFormHasXfa(formFeatures.hasXfa)
         setDocumentEncrypted(formFeatures.encrypted)
         if (formFeatures.encrypted) {
@@ -1511,7 +1596,7 @@ export default function App() {
           // pdf.js already accepted this password for rendering; the session's own
           // handler must accept it too before the document counts as editable
           const password = passwordRef.current ?? ''
-          const outcome = await window.pdfApi.decryptPdf(bytes, password)
+          const outcome = await window.pdfApi.checkPdfPassword(path, password)
           if (outcome.ok) {
             setEncryption({
               userPassword: password,
@@ -1536,7 +1621,7 @@ export default function App() {
           diskPasswordRef.current = null
         }
         setProtectionDirty(false)
-        const probe = await probePageGeometry(loaded)
+        const probe = await live(probePageGeometry(loaded))
         for (const geo of probe.pages) {
           all.push({ width: geo.width, height: geo.height })
           rots.push(geo.rotate)
@@ -1592,8 +1677,11 @@ export default function App() {
       setPendingAttachmentAdds([])
       setPendingAttachmentRemoves([])
       try {
-        setFormCatalog(await buildFormCatalog(loaded))
-      } catch {
+        const survey = window.pdfApi.surveyPages(path).catch(() => null)
+        pageSurveyRef.current = { doc: loaded, survey }
+        setFormCatalog(await live(buildFormCatalog(loaded, (await survey)?.widgets)))
+      } catch (err) {
+        if (err instanceof StaleSourceError) throw err
         setFormCatalog({
           widgets: [],
           fields: new Map(),
@@ -1606,6 +1694,9 @@ export default function App() {
       } catch {
         setSavedStaticFormFills([])
       }
+      // steps that are not raced against it may have been under way when it went
+      // stale; nothing below waits, so the geometry is only ever set with its document
+      if (source.stale) throw new StaleSourceError()
       setSizes(all)
       setBaseRots(rots)
       let renderedPages: Promise<void> | null = null
@@ -1627,6 +1718,13 @@ export default function App() {
           postSaveRenderWaitRef.current = wait
           if (wait.pending.size === 0) wait.finish()
         })
+      }
+      source.adopted = loaded
+      docSourceRef.current = {
+        doc: loaded,
+        origin,
+        fileSize: sourceSize,
+        mtimeMs: sourceMtimeMs,
       }
       setDoc(loaded)
       if (renderedPages) await renderedPages
@@ -1831,12 +1929,14 @@ export default function App() {
           return mapped.every((n, i) => n === i) ? null : mapped
         })
       }
-      setFileSize(head.fileSize)
+      setFileSize(sourceSize)
+>>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
       setSelected(null)
       setDeleteToast(false)
       setUndoStack([])
       setRedoStack([])
-      setWritten({ undo: [], redo: [] })
+      writtenClearsRef.current += 1
+      setWritten({ undo: [], redo: [] }, stepReloadsRef.current === 0)
       outlineDocRef.current = loaded
       // A save-reload keeps the current tree (page indices already remapped
       // above) visible while headings rescan
@@ -1865,6 +1965,24 @@ export default function App() {
       return loaded.numPages
     },
     [],
+  )
+  const loadDoc = useCallback(
+    async (...args: Parameters<typeof loadDocNow>) => {
+      loadsInFlightRef.current += 1
+      try {
+        for (let retries = STALE_LOAD_RETRIES; ; retries--) {
+          try {
+            return await loadDocNow(...args)
+          } catch (err) {
+            if (!(err instanceof StaleSourceError) || retries === 0) throw err
+            await new Promise((resolve) => window.setTimeout(resolve, STALE_LOAD_RETRY_MS))
+          }
+        }
+      } finally {
+        loadsInFlightRef.current -= 1
+      }
+    },
+    [loadDocNow],
   )
 
   /** A fit mode is recomputed at 'ready'; a custom zoom must be in place before it so
@@ -1901,8 +2019,7 @@ export default function App() {
           // reports it like a password failure, and the answer has to name the
           // real reason instead of looping the prompt
           try {
-            const raw = await readFileBytes(window.pdfApi, path)
-            const probe = await window.pdfApi.decryptPdf(raw, '')
+            const probe = await window.pdfApi.checkPdfPassword(path, '')
             if (!probe.ok && probe.reason === 'certificate-encryption') {
               showNotice(t('pwCertEncrypted'))
               setStatus('error')
@@ -2649,6 +2766,17 @@ export default function App() {
     return base.then((idx) => idx.map((entry, i) => ocrPages.get(i)?.entry ?? entry))
   }, [doc, ocrPages, searchIndexCache])
 
+  const getPageEntry = useCallback(
+    (origIdx: number): Promise<PageEntry | undefined> | null => {
+      if (!doc) return null
+      const recognized = ocrPages.get(origIdx)?.entry
+      if (recognized) return Promise.resolve(recognized)
+      if (origIdx < 0 || origIdx >= doc.numPages) return Promise.resolve(undefined)
+      return searchIndexCache.page(doc, origIdx)
+    },
+    [doc, ocrPages, searchIndexCache],
+  )
+
   // Auto-OCR for scanned pages (issue #119): once the base index shows pages with
   // no extractable text, recognize them sequentially in the background, starting
   // at the current page. Boxes are stored in PDF space, so later zooms/rotations
@@ -2675,6 +2803,9 @@ export default function App() {
       const live = ocrAbortRef.current
       const controller = live && !live.signal.aborted ? live : new AbortController()
       ocrAbortRef.current = controller
+      // a run asked for by hand ends in a notice of its own: the previous one
+      // would sit next to this run's progress and read as its result
+      if (manualLimit !== undefined) setNotice(null)
       setOcrRunning(true)
       setOcrRun((prev) => ({
         done: doneBefore,
@@ -2688,6 +2819,13 @@ export default function App() {
           result = await runAutoOcr({
             doc,
             cache: searchIndexCache,
+            // the automatic pass looks at the pages the survey points to; asked for
+            // by hand, every page's text is read, which misses no scan
+            candidates: async () =>
+              (manualLimit === undefined &&
+                pageSurveyRef.current?.doc === doc &&
+                (await pageSurveyRef.current.survey)?.sparse) ||
+              null,
             fromPage: () => currentOrigIdxRef.current,
             ...(pending === null ? {} : { pending }),
             ...(manualLimit === undefined ? {} : { limit: manualLimit }),
@@ -2775,8 +2913,7 @@ export default function App() {
     for (const r of visibleRows)
       for (const i of rows[r] ?? []) if (!pageBlocks.has(i)) missing.push(i)
     if (missing.length === 0) return
-    const index = getSearchIndex()
-    if (!index) return
+    const index = Promise.all(missing.map((i) => getPageEntry(i)))
     let stale = false
     void index.then(async (entries) => {
       if (stale) return
@@ -2793,7 +2930,7 @@ export default function App() {
       if (stale) return
       const grouped = new Map<number, TextBlock[]>()
       for (const [k, i] of missing.entries()) {
-        const entry = entries[i]
+        const entry = entries[k]
         grouped.set(i, entry ? groupPageBlocks(entry, pageRules[k]) : [])
       }
       setPageBlocks((prev) => {
@@ -2809,7 +2946,7 @@ export default function App() {
     return () => {
       stale = true
     }
-  }, [editTextMode, readOnly, doc, visibleRows, rows, pageBlocks, getSearchIndex])
+  }, [editTextMode, readOnly, doc, visibleRows, rows, pageBlocks, getPageEntry])
 
   /** Saved markup/note annotations are keyed to the loaded doc; drop them on save-reload */
   useEffect(() => {
@@ -2852,30 +2989,49 @@ export default function App() {
     }
   }, [doc, visibleRows, rows, savedMarkups])
 
+  const searchKey = JSON.stringify([searchQuery.trim(), searchMatchCase, searchWholeWord])
   useEffect(() => {
     if (!searchOpen || !searchQuery.trim()) {
-      setSearchMatches([])
+      setSearchResult(null)
       setSearchCur(0)
+      setSearchReading(false)
       return
     }
     let cancelled = false
+    let shown: number | undefined
     const timer = setTimeout(() => {
-      void getSearchIndex()?.then((idx) => {
-        if (cancelled) return
-        setSearchMatches(
-          searchInIndex(idx, searchQuery.trim(), {
-            matchCase: searchMatchCase,
-            wholeWord: searchWholeWord,
-          }),
-        )
-        setSearchCur(0)
-      })
+      const index = getSearchIndex()
+      if (!index) return
+      // an index already built answers before this fires
+      shown = window.setTimeout(() => setSearchReading(true), 250)
+      void index
+        .then((idx) => {
+          if (cancelled) return
+          setSearchResult({
+            key: searchKey,
+            index: getSearchIndex,
+            matches: searchInIndex(idx, searchQuery.trim(), {
+              matchCase: searchMatchCase,
+              wholeWord: searchWholeWord,
+            }),
+          })
+          setSearchCur(0)
+        })
+        // a document that cannot be read leaves the query unanswered: nothing is claimed
+        .catch(() => undefined)
+        .finally(() => {
+          window.clearTimeout(shown)
+          if (!cancelled) setSearchReading(false)
+        })
     }, 200)
     return () => {
       cancelled = true
       clearTimeout(timer)
+      window.clearTimeout(shown)
     }
-  }, [searchOpen, searchQuery, searchMatchCase, searchWholeWord, getSearchIndex])
+  }, [searchOpen, searchQuery, searchMatchCase, searchWholeWord, searchKey, getSearchIndex])
+  /** The matches on hand are those of the query in the box, not of an earlier one or another index */
+  const searchIsAnswered = searchResult?.key === searchKey && searchResult.index === getSearchIndex
 
   /** Pages with unsaved deletion are excluded from match navigation */
   const activeMatches = useMemo(
@@ -2967,8 +3123,7 @@ export default function App() {
       let text = ''
       let image: string | null = null
       try {
-        const index = await getSearchIndex()
-        const entry = index?.[origIdx]
+        const entry = await getPageEntry(origIdx)
         text = entry ? textUnderRect(entry, rect) : ''
         image =
           regionNeedsPicture(text) && doc
@@ -3385,6 +3540,9 @@ export default function App() {
     if (!doc || isBlankPage(origIdx)) return null
     try {
       const page = await doc.getPage(origIdx + 1)
+      // an idle cleanup lets the page's font objects go; reading the page's
+      // operators once more brings them back
+      if (!page.commonObjs.has(fontId)) await page.getOperatorList()
       const f = page.commonObjs.get(fontId) as { name?: string } | null
       if (!f?.name) return null
       const style = mapDocFont(f.name)
@@ -3407,10 +3565,10 @@ export default function App() {
     ) ?? undefined
 
   const seedDraftFont = (origIdx: number, rect: [number, number, number, number]) => {
-    const index = getSearchIndex()
+    const index = getPageEntry(origIdx)
     if (!index) return
-    void index.then(async (entries) => {
-      const items = entries[origIdx]?.items
+    void index.then(async (entry) => {
+      const items = entry?.items
       if (!items) return
       const weight = new Map<string, number>()
       for (const it of items) {
@@ -5275,7 +5433,7 @@ export default function App() {
         await loadDoc(targetPath, doc)
         // loadDoc leaves the text index and hits alone; both still hold the removed text
         searchIndexCache.clear()
-        setSearchMatches([])
+        setSearchResult(null)
         setSearchCur(0)
         setStatus('ready')
         requestAnimationFrame(() => {
@@ -6492,6 +6650,32 @@ export default function App() {
     return map
   }, [imageEdits, annotDeletes, textEdits, draftProbe, draftOwnedIds])
 
+  /** Page fractions a live-preview patch needs to find its pictures at night */
+  const livePreviewPictureRects = (
+    pageIndex: number,
+    clip: { x: number; y: number; width: number; height: number },
+  ): { view: PageRect; hidden: PageRect[] } => {
+    const geom = pageGeom(pageIndex)
+    const { width, height } = geomDispSize(geom)
+    return {
+      view: [
+        clip.x / width,
+        clip.y / height,
+        (clip.x + clip.width) / width,
+        (clip.y + clip.height) / height,
+      ],
+      hidden: (livePreviewRects.get(pageIndex)?.rects ?? []).map((rect) => {
+        const box = pdfRectToCss(geom, rect, 1)
+        return [
+          box.left / width,
+          box.top / height,
+          (box.left + box.width) / width,
+          (box.top + box.height) / height,
+        ]
+      }),
+    }
+  }
+
   const [livePreview, setLivePreview] = useState<
     Map<
       number,
@@ -6640,7 +6824,7 @@ export default function App() {
           })
           canvas.width = Math.floor(viewport.width)
           canvas.height = Math.floor(viewport.height)
-          await page.render({ canvas, viewport }).promise
+          await drawPageOnce(page, { canvas, viewport })
           images.push(encodePage(canvas))
           pageNumbers.push(visList.indexOf(origIdx) + 1)
         }
@@ -6883,13 +7067,61 @@ export default function App() {
     else if ('canceled' in result) return { ok: true, canceled: true, flushed }
     return result as Exclude<R, { canceled: true }>
   }
+  /**
+   * A written step's reload and the history it leaves, as one stretch. `run`
+   * reloads the file and answers the history to keep. A reload from elsewhere
+   * in that stretch (a save) has ended the history, and it stays ended: the
+   * step's snapshots are of a file that is no longer the one on disk.
+   */
+  const throughStepReload = async <T,>(
+    run: (held: WrittenSteps) => Promise<{ history: WrittenSteps; value: T }>,
+  ): Promise<T> => {
+    const held = writtenRef.current
+    const clears = writtenClearsRef.current
+    const ended = { undo: [], redo: [] }
+    stepReloadsRef.current += 1
+    try {
+      const { history, value } = await run(held)
+      const own = writtenClearsRef.current === clears + 1
+      if (!own)
+        for (const snapshot of snapshotsOf(history)) unheldSnapshotsRef.current.add(snapshot)
+      setWritten(own ? history : ended)
+      return value
+    } catch (err) {
+      const cleared = writtenClearsRef.current - clears
+      if (cleared > 0) setWritten(cleared === 1 ? held : ended)
+      throw err
+    } finally {
+      stepReloadsRef.current -= 1
+    }
+  }
   /** Reloads the file a change just wrote, and keeps the file from *before* it as an Undo step */
-  const reloadWritten = async (before: Uint8Array): Promise<number> => {
-    const kept = writtenRef.current.undo
-    const pageCount = await loadDoc(filePath, doc)
-    const after = await readFileBytes(window.pdfApi, filePath)
-    setWritten({ undo: [...kept.slice(-(MAX_WRITTEN_STEPS - 1)), { before, after }], redo: [] })
-    return pageCount
+  const reloadWritten = (before: string): Promise<number> =>
+    throughStepReload(async (held) => {
+      let pageCount: number
+      try {
+        pageCount = await loadDoc(filePath, doc)
+      } catch (err) {
+        void window.pdfApi.dropSnapshots([before])
+        throw err
+      }
+      const after = await window.pdfApi.snapshotFile(filePath)
+      if (after.ok) {
+        const undo = [
+          ...held.undo.slice(-(MAX_WRITTEN_STEPS - 1)),
+          { before, after: after.snapshot },
+        ]
+        return { history: { undo, redo: [] }, value: pageCount }
+      }
+      // the change is in the file but cannot be stepped over: earlier steps would put back a file without it
+      unheldSnapshotsRef.current.add(before)
+      return { history: { undo: [], redo: [] }, value: pageCount }
+    })
+  /** The file as it is now, kept for Undo; a change that cannot be undone is not made */
+  const snapshotBefore = async (): Promise<string> => {
+    const kept = await window.pdfApi.snapshotFile(filePath)
+    if (!kept.ok) throw new Error(kept.error)
+    return kept.snapshot
   }
 
   /** Undo or Redo of a change written at once, once no pending edit is left; false when there is none */
@@ -6901,21 +7133,22 @@ export default function App() {
     writtenStepBusyRef.current = true
     void (async () => {
       try {
-        const bytes = direction === 'undo' ? step.before : step.after
         const result = await window.pdfApi.restoreFile({
           path: filePath,
-          bytes: bytes.slice().buffer as ArrayBuffer,
+          snapshot: direction === 'undo' ? step.before : step.after,
         })
         if (!result.ok) {
           opFailed(result.error)
           return
         }
-        await loadDoc(filePath, doc)
-        setWritten(
-          direction === 'undo'
-            ? { undo: undoable.slice(0, -1), redo: [...redoable, step] }
-            : { undo: [...undoable, step], redo: redoable.slice(0, -1) },
-        )
+        await throughStepReload(async () => {
+          await loadDoc(filePath, doc)
+          const history =
+            direction === 'undo'
+              ? { undo: undoable.slice(0, -1), redo: [...redoable, step] }
+              : { undo: [...undoable, step], redo: redoable.slice(0, -1) }
+          return { history, value: undefined }
+        })
       } finally {
         writtenStepBusyRef.current = false
       }
@@ -6926,12 +7159,19 @@ export default function App() {
   const rewriteInPlace = async (
     run: () => Promise<{ ok: true } | { ok: true; canceled: true } | { ok: false; error: string }>,
   ): Promise<FileOpResult> => {
-    const held: { before?: Uint8Array } = {}
+    const held: { before?: string } = {}
     const result = await runFileOp(async () => {
-      held.before = await readFileBytes(window.pdfApi, filePath)
+      try {
+        held.before = await snapshotBefore()
+      } catch (err) {
+        return { ok: false as const, error: err instanceof Error ? err.message : String(err) }
+      }
       return run()
     })
-    if (!result.ok || 'canceled' in result) return result
+    if (!result.ok || 'canceled' in result) {
+      if (held.before) void window.pdfApi.dropSnapshots([held.before])
+      return result
+    }
     return {
       ok: true,
       pageCount: held.before ? await reloadWritten(held.before) : await loadDoc(filePath, doc),
@@ -7018,13 +7258,20 @@ export default function App() {
     // the flush bakes the visible order into the file, so the anchor becomes its visible position
     const afterPageIndex = visListOf(orderRef.current).indexOf(afterOrigIdx)
     return flushThen(async () => {
-      const before = await readFileBytes(window.pdfApi, filePath)
-      const result = await window.pdfApi.insertPdf({ path: filePath, afterPageIndex })
-      if (!result.ok) {
-        opFailed(result.error)
+      let before: string
+      try {
+        before = await snapshotBefore()
+      } catch (err) {
+        opFailed(err instanceof Error ? err.message : String(err))
         return
       }
-      if (!('canceled' in result)) await reloadWritten(before)
+      const result = await window.pdfApi.insertPdf({ path: filePath, afterPageIndex })
+      if (!result.ok || 'canceled' in result) {
+        void window.pdfApi.dropSnapshots([before])
+        if (!result.ok) opFailed(result.error)
+        return
+      }
+      await reloadWritten(before)
     })
   }
 
@@ -7138,7 +7385,7 @@ export default function App() {
       const canvas = document.createElement('canvas')
       canvas.width = Math.floor(viewport.width)
       canvas.height = Math.floor(viewport.height)
-      await page.render({ canvas, viewport }).promise
+      await drawPageOnce(page, { canvas, viewport })
       const png = canvas.toDataURL('image/png').split(',')[1]
       canvas.width = 0
       if (!png) return
@@ -8043,7 +8290,15 @@ export default function App() {
   }, [scale])
 
   // renamed / moved from the shell: keep saving to the file's new location
-  useEffect(() => window.pdfApi.onFileRenamed((next) => setFilePath(next)), [])
+  useEffect(
+    () =>
+      window.pdfApi.onFileRenamed((next) => {
+        setFilePath(next)
+        // the open document goes on reading its file, now under the new name
+        if (docSourceRef.current) docSourceRef.current.origin.path = next
+      }),
+    [],
+  )
 
   // Re-read the signatures whenever the document on screen is (re)loaded: a save rewrites the
   // file, which is exactly when an old signature stops matching
@@ -8080,6 +8335,15 @@ export default function App() {
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
   })
+
+  // A narrow window takes spacing, then the big captions, before the band
+  // scrolls. The ribbon is only mounted once a document is showing.
+  const ribbonRoot = collapse.rootRef
+  const ribbonMounted = status === 'ready' && doc !== null
+  useEffect(() => {
+    const root = ribbonRoot.current
+    return root ? installRibbonFit(root) : undefined
+  }, [ribbonRoot, ribbonMounted])
 
   if (status === 'password') {
     return (
@@ -8308,7 +8572,7 @@ export default function App() {
 
   const editTextBtn = (
     <button
-      className={`rb-big${editTextMode ? ' active' : ''}`}
+      className={`rb-big${editTextMode ? ' active armed' : ''}`}
       disabled={readOnly}
       data-tip={t('editTextHint')}
       onClick={() => {
@@ -8330,7 +8594,7 @@ export default function App() {
 
   const insertTextBtn = (
     <button
-      className={`rb-big${pendingTextInsert ? ' active' : ''}`}
+      className={`rb-big${pendingTextInsert ? ' active armed' : ''}`}
       disabled={readOnly}
       data-tip={t('insertTextHint')}
       onClick={() => {
@@ -8407,6 +8671,41 @@ export default function App() {
     setCertSignDlg(true)
   }
 
+  // Our own writes reload the document themselves and pending edits wait for
+  // their save; what is left is another program having rewritten the file.
+  const staleReload = {
+    doc,
+    idle: () => !dirty && saveInFlightRef.current === null && loadsInFlightRef.current === 0,
+    run: async () => {
+      try {
+        await loadDoc(filePath, doc)
+        // read now, not before the load: the reader may have scrolled meanwhile
+        const scrollTop = scrollRef.current?.scrollTop ?? 0
+        searchIndexCache.clear()
+        setSearchResult(null)
+        setSearchCur(0)
+        requestAnimationFrame(() => {
+          if (scrollRef.current) scrollRef.current.scrollTop = scrollTop
+        })
+      } catch (err) {
+        // still being written: look again once it settles; gone or unreadable,
+        // the pages already shown stay
+        if (err instanceof StaleSourceError && doc) staleSourceRef.current(doc)
+      }
+    },
+  }
+  staleReloadRef.current = staleReload
+  staleSourceRef.current = (staleDoc) => {
+    const check = () => {
+      const now = staleReloadRef.current
+      if (now?.doc !== staleDoc) return
+      if (now.idle()) void now.run()
+      // the load that adopted it may still be finishing: look again after it
+      else if (loadsInFlightRef.current > 0) window.setTimeout(check, STALE_RELOAD_MS)
+    }
+    window.setTimeout(check, STALE_RELOAD_MS)
+  }
+
   /** The signed copy becomes this tab's document; reload it like a Save As target */
   const adoptSignedFile = async (path: string) => {
     setCertSignDlg(false)
@@ -8416,7 +8715,7 @@ export default function App() {
     try {
       await loadDoc(path, doc)
       searchIndexCache.clear()
-      setSearchMatches([])
+      setSearchResult(null)
       setSearchCur(0)
       setStatus('ready')
       requestAnimationFrame(() => {
@@ -8503,8 +8802,8 @@ export default function App() {
               strokeLinejoin="round"
               aria-hidden="true"
             >
-              <rect x="4" y="4" width="9" height="16" rx="1" />
-              <path d="M16 6.5 L20 6.5 M16 12 L20 12 M16 17.5 L20 17.5" />
+              <rect x="4.8" y="4.8" width="8.1" height="14.4" rx="0.9" />
+              <path d="M 15.6 7.05 L 19.2 7.05 M 15.6 12 L 19.2 12 M 15.6 16.95 L 19.2 16.95" />
             </svg>
           </span>
           <span>{t('compare')}</span>
@@ -8541,7 +8840,7 @@ export default function App() {
           <span>{spread === 2 ? t('singlePage') : t('twoPage')}</span>
         </button>
         <button
-          className={`rb-big${handTool ? ' active' : ''}`}
+          className={`rb-big${handTool ? ' active armed' : ''}`}
           data-tip={t('handTool')}
           aria-pressed={handTool}
           onClick={() => setHandTool((v) => !v)}
@@ -8553,7 +8852,7 @@ export default function App() {
         </button>
         {aiSidebarEnabled && (
           <button
-            className={`rb-big${aiRegionMode ? ' active' : ''}`}
+            className={`rb-big${aiRegionMode ? ' active armed' : ''}`}
             data-tip={t('aiRegionToolTip')}
             aria-pressed={aiRegionMode}
             onClick={() => {
@@ -10152,6 +10451,11 @@ export default function App() {
                                     width: `${(lp.clip.width / size.width) * 100}%`,
                                     height: `${(lp.clip.height / size.height) * 100}%`,
                                   }}
+                                  night={nightMode}
+                                  doc={doc}
+                                  pageNo={origIdx + 1}
+                                  rotationDelta={rotDelta(origIdx)}
+                                  {...livePreviewPictureRects(origIdx, lp.clip)}
                                 />
                               )
                             })()}
