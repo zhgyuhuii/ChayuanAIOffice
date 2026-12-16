@@ -5,6 +5,7 @@
  * as callbacks.
  */
 import { stepFontSize } from './font-size-ladder'
+import { stepZoomPercent } from './zoom-range'
 import {
   BaselineOffset,
   BooleanNumber,
