@@ -190,6 +190,10 @@ export interface RibbonCommandContext {
   chartEditRef: { readonly current: (chartPath: string, edit: ChartEditData) => void }
   shapeEditRef: { readonly current: (visualId: string, changes: ShapeEditChanges) => void }
   refreshSelectionFormatRef: { readonly current: () => void }
+  /// The grid's one zoom entry point: it applies the ratio and re-places the
+  /// open cell editor, so the slider and the +/- buttons keep zooming while a
+  /// cell is edited (worksheet.zoom() is refused there).
+  applyZoom: (zoom: number) => void
   selectedVisual: WorkbookVisualObject | null
   selectedChart: {
     readonly isPie: boolean
@@ -2085,10 +2089,10 @@ export function handleRibbonCommand(ctx: RibbonCommandContext, command: string):
       if (!worksheet) return
       const next =
         command === 'zoom-reset'
-          ? 1
-          : Math.min(4, Math.max(0.5, worksheet.getZoom() + (command === 'zoom-in' ? 0.1 : -0.1)))
-      worksheet.zoom(Number(next.toFixed(2)))
-      ctx.setMessage(t('appZoom', { percent: Math.round(next * 100) }))
+          ? 100
+          : stepZoomPercent(Math.round(worksheet.getZoom() * 100), command === 'zoom-in' ? 1 : -1)
+      ctx.applyZoom(percent / 100)
+      ctx.setMessage(t('appZoom', { percent }))
       return
     }
     case 'zoom-to-selection': {
@@ -3012,9 +3016,10 @@ export function handleRibbonCommand(ctx: RibbonCommandContext, command: string):
     return
   }
   if (command.startsWith('zoom:')) {
-    const percent = Number(command.slice('zoom:'.length))
-    if (worksheet && Number.isInteger(percent) && percent >= 25 && percent <= 400) {
-      worksheet.zoom(percent / 100)
+    const raw = Number(command.slice('zoom:'.length))
+    if (worksheet && Number.isFinite(raw)) {
+      const percent = clampZoomPercent(raw)
+      ctx.applyZoom(percent / 100)
       ctx.setMessage(t('appZoom', { percent }))
     }
     return
