@@ -353,6 +353,7 @@ export interface HomeApi {
   /** options.dock (home-chat open_document): dock the file into the Home
    *  right pane instead of opening a full tab (P1 契约) */
   openPath(path: string, options?: { dock?: boolean }): Promise<void>
+  openPath(path: string, opts?: { page?: number }): Promise<void>
   /** file picker accepting every supported extension, then routes */
   browse(): Promise<void>
   /** open a docs window at its start screen; `dir` = folder the first save should land in */

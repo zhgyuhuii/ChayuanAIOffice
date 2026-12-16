@@ -3403,7 +3403,9 @@ export function Home() {
 
       {askMode ? (
         <KbAskPanel
-          onOpenPath={(path) => void window.chaOffice.openPath(path)}
+          onOpenPath={(path, page) =>
+            void window.chaOffice.openPath(path, page !== undefined ? { page } : undefined)
+          }
           onGoToRecents={() => setAskMode(false)}
           onOpenSettings={() => handleSettingsOpenChange(true)}
         />

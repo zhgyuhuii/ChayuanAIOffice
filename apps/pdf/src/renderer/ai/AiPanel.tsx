@@ -909,8 +909,8 @@ function AiConversationBody({
     },
   }
   // [name](filenav:///abs/path) citations open the cited file in its own app
-  const fileNav = createFileNav((path) => {
-    void window.pdfApi.openSourcePath(path)
+  const fileNav = createFileNav((path, page) => {
+    void window.pdfApi.openSourcePath(path, page !== undefined ? { page } : undefined)
   })
 
   /** Assistant tab: the one-click actions from the old empty state, docs list style */

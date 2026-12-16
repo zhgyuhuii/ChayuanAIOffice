@@ -13,7 +13,8 @@ const api: PdfApi = {
   skillsList: () => ipcRenderer.invoke('ai:skills-list'),
   skillText: (name: string) => ipcRenderer.invoke('ai:skill-text', name),
   consumePending: () => ipcRenderer.invoke(PDF_CHANNELS.consumePending),
-  openSourcePath: (path: string) => ipcRenderer.invoke('home:open-path', path),
+  openSourcePath: (path: string, opts?: { page?: number }) =>
+    ipcRenderer.invoke('home:open-path', path, opts),
   readFile: (path) => ipcRenderer.invoke(PDF_CHANNELS.readFile, path),
   readFileChunk: (path: string, start: number, end: number) =>
     ipcRenderer.invoke(PDF_CHANNELS.readFileChunk, path, start, end),

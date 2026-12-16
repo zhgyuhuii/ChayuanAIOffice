@@ -163,7 +163,7 @@ import {
   type RestoreRelease,
 } from './last-session'
 import { startControlServer, type ControlServer } from './control-server'
-import { controlHandler } from './control-handlers'
+import { controlHandler, gotoTabTarget, parseOpenPage } from './control-handlers'
 import { installCliLinkBestEffort } from './cli-link'
 import { createDefaultAppService, execFileRunner } from './default-app'
 import { registerIntegrationsIpc } from './integrations-ipc'
@@ -6894,6 +6894,7 @@ function registerHomeIpc(): void {
   // remote 物化+dock 结构(本地 routeDocumentPath 语义保留)；R49 并入上游开启状态回执
   // （'refused'/'missing'，供渲染端区分打不开的原因），dock 形参经 openDocumentPath 透传
   ipcMain.handle(HOME_CHANNELS.openPath, (event, path: unknown, options?: { dock?: boolean }) => {
+  ipcMain.handle(HOME_CHANNELS.openPath, (event, path: unknown, opts?: unknown) => {
     if (typeof path !== 'string' || !path || path.length > 4096) return 'refused'
     const dock = options?.dock === true
     if (isRemoteUri(path)) {
@@ -6926,19 +6927,29 @@ function registerHomeIpc(): void {
       !sharedPathGrants().has(event.sender.id, path)
     )
       return 'refused'
+    const requestedPage = parseOpenPage(opts)
     // no grant here: opening is its own authority, and a grant to the calling
     // view would let any view read anything beside a folder root or a recent
     // through files:read without ever opening it
     // adapted: dock=本地 P1 停靠契约透传；"Stay on Home when opening" (#2990)：
     // Home 在屏时从 Home 页开的文档挂成后台 tab、不切走
     const background =
+      requestedPage === undefined &&
       stayOnHomeEnabled() &&
       event.sender === shellWindow?.webContents &&
       tabManager?.homeIsActive() === true
     const opened = openDocumentPath(path, undefined, dock, background)
     // 上游 #757: 文档开关后刷新全文索引
     fileIndexer?.refresh()
-    if (opened) return undefined
+    if (opened) {
+      if (requestedPage !== undefined && PDF_RE.test(path)) {
+        const tab = tabManager?.findTabByPath(path) ?? findDetachedTabByPath(path)
+        if (tab && tab.kind === 'pdf') {
+          void gotoTabTarget(tab.webContents, { kind: 'page', page: requestedPage })
+        }
+      }
+      return undefined
+    }
     // only a path the view may open is told apart as missing
     return existsSync(path) ? 'refused' : 'missing'
   })
