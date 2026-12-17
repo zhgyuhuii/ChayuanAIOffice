@@ -14,8 +14,8 @@ import {
   PDFRef,
   PDFString,
 } from 'pdf-lib'
-import { atomicWriteVia } from '@genoffice/electron-utils/atomic-write'
-import { copyFileExclusive } from '@genoffice/electron-utils/copy-file'
+import { atomicWriteVia } from '@chaoffice/electron-utils/atomic-write'
+import { copyFileExclusive } from '@chaoffice/electron-utils/copy-file'
 import type { FileBackedDocument } from './file-backed-document'
 import { PdfFileReader, UnsupportedPdfStructure } from './pdf-file-reader'
 

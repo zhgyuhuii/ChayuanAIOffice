@@ -208,7 +208,7 @@ describe('slides Home tab layout', () => {
     expect(ribbonSrc).toContain(
       'withRibbonMotion(el, RIBBON_MOTION, () => fitRibbon(el, steps, compactBand))',
     )
-    expect(ribbonSrc).toContain("from '@genoffice/ui/ribbon-fit-motion'")
+    expect(ribbonSrc).toContain("from '@chaoffice/ui/ribbon-fit-motion'")
     const ladder = css.slice(css.indexOf('a band short of room gives up spacing before labels'))
     const tight = ladder.indexOf('.ribbon-body.rb-band-tight {')
     const snug = ladder.indexOf('.ribbon-body.rb-band-snug > .ribbon-sep {')

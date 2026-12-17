@@ -124,7 +124,7 @@ import type {
   SignWithCertificateResult,
   SignaturePosition,
 } from '../shared/ipc'
-import { atomicCopyFile } from '@genoffice/electron-utils/atomic-write'
+import { atomicCopyFile } from '@chaoffice/electron-utils/atomic-write'
 import { writePdfAtomically } from './atomic-write'
 import {
   carriesOldVersions,

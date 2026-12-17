@@ -1,7 +1,6 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
->>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
 import {
   PDFArray,
   PDFBool,
@@ -673,7 +672,7 @@ const CARET_DEPTH = 6
  *  Polygon); notes get an AP icon so Preview (Quartz) draws them instead of nothing.
  *  The AP is what makes a saved shape visible: pdf.js has no default appearance for
  *  a Caret and pdfium's generator covers neither Caret nor Polygon, so both would
- *  come back blank in ChaAI Office, Preview, Chrome or Edge. */
+ *  come back blank in ChaOffice, Preview, Chrome or Edge. */
 function addDrawing(
   pdfDoc: PDFDocument,
   page: PDFPage,
@@ -1218,8 +1217,14 @@ export async function mergePagesBytes(
   const total = src.getPageCount()
   const first = src.getPage(0)
   const { cols, rows } = mergeGrid(perSheet)
-  const sheetW = perSheet === 2 ? first.getHeight() : first.getWidth()
-  const sheetH = perSheet === 2 ? first.getWidth() : first.getHeight()
+  const normalizeRotation = (angle: number): number =>
+    (((Math.round(angle / 90) * 90) % 360) + 360) % 360
+  const firstRotation = normalizeRotation(first.getRotation().angle)
+  const firstTurns = firstRotation === 90 || firstRotation === 270
+  const firstDisplayW = firstTurns ? first.getHeight() : first.getWidth()
+  const firstDisplayH = firstTurns ? first.getWidth() : first.getHeight()
+  const sheetW = perSheet === 2 ? firstDisplayH : firstDisplayW
+  const sheetH = perSheet === 2 ? firstDisplayW : firstDisplayH
   // embedPages throws on pages without a content stream (e.g. our own inserted
   // blank pages) — give those an empty stream so they embed as empty cells
   for (const p of src.getPages()) {
@@ -1234,17 +1239,40 @@ export async function mergePagesBytes(
     const sheet = out.addPage([sheetW, sheetH])
     for (let i = 0; i < perSheet && start + i < total; i++) {
       const ep = embedded[start + i]!
-      const scale = Math.min(cellW / ep.width, cellH / ep.height)
+      const sourcePage = src.getPage(start + i)
+      const rotation = normalizeRotation(sourcePage.getRotation().angle)
+      const turns = rotation === 90 || rotation === 270
+      const displayW = turns ? ep.height : ep.width
+      const displayH = turns ? ep.width : ep.height
+      const scale = Math.min(cellW / displayW, cellH / displayH)
       const w = ep.width * scale
       const h = ep.height * scale
       const col = options.direction === 'vertical' ? Math.floor(i / rows) : i % cols
       const row = options.direction === 'vertical' ? i % rows : Math.floor(i / cols)
+      const cellX = col * cellW
+      const cellY = sheetH - (row + 1) * cellH
+      const x =
+        rotation === 90
+          ? cellX + (cellW - h) / 2
+          : rotation === 180
+            ? cellX + (cellW + w) / 2
+            : rotation === 270
+              ? cellX + (cellW + h) / 2
+              : cellX + (cellW - w) / 2
+      const y =
+        rotation === 90
+          ? cellY + (cellH + w) / 2
+          : rotation === 180
+            ? cellY + (cellH + h) / 2
+            : rotation === 270
+              ? cellY + (cellH - w) / 2
+              : cellY + (cellH - h) / 2
       sheet.drawPage(ep, {
-        x: col * cellW + (cellW - w) / 2,
-        // PDF y goes up: row 0 must land at the top of the sheet
-        y: sheetH - (row + 1) * cellH + (cellH - h) / 2,
-        width: w,
-        height: h,
+        x,
+        y,
+        xScale: scale,
+        yScale: scale,
+        rotate: degrees((360 - rotation) % 360),
       })
     }
     if (options.separator) {
@@ -1898,7 +1926,6 @@ async function saveWholeDocument(
     new Uint8Array(await readFile(sourcePath)),
     request,
   )
->>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
   await verifyContentEdits(bytes, request, skips)
   await writePdfAtomically(targetPath, bytes)
   return skips
@@ -1935,7 +1962,6 @@ async function appendBlankPages(bytes: Uint8Array, blanks: BlankPageInput[]): Pr
  * here; they rewrite page content before or after this.
  */
 async function applyDocumentEdits(pdfDoc: PDFDocument, request: SavePdfRequest): Promise<void> {
->>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
   if (request.formValues.length > 0) applyFormValues(pdfDoc, request.formValues)
   const pages = pdfDoc.getPages()
   // Apply rotations first so markup appearances draw lines for the page's final orientation
@@ -2140,76 +2166,24 @@ export async function applySaveRequest(
     // inside a document declared encrypted
     await pdfDoc.flush()
     protect(pdfDoc)
->>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
   }
-}
-
-/**
- * An incremental save reuses the bytes already on disk and appends one
- * revision, so it can only serve requests whose stages mutate the object
- * graph. Content-stream rewrites (text/image edits, blank pages, annotation
- * deletion) produce a fresh byte stream, encryption re-serializes every
- * string and stream, and redaction hands the document to PDFium — those keep
- * the full-rewrite path, as do small documents where the rewrite is cheap
- * and long-proven.
- */
-export const INCREMENTAL_SAVE_MIN_BYTES = 64 * 1024 * 1024
-
-export function incrementalSaveEligible(request: SavePdfRequest, sourceBytes: number): boolean {
-  if (sourceBytes < INCREMENTAL_SAVE_MIN_BYTES) return false
-  if (request.decryption !== undefined || request.encryption !== undefined) return false
-  if ((request.annotDeletes?.length ?? 0) > 0) return false
-  if ((request.blankPages?.length ?? 0) > 0) return false
-  if ((request.textEdits?.length ?? 0) > 0) return false
-  if ((request.textInserts?.length ?? 0) > 0) return false
-  if ((request.imageEdits?.length ?? 0) > 0) return false
-  if ((request.redactions?.length ?? 0) > 0) return false
-  return true
-}
-
-/** Transient Windows codes: antivirus/indexer briefly lock the rename target
- *  (same set the shared atomic writer retries). */
-const RETRYABLE_RENAME_CODES = new Set(['EPERM', 'EACCES', 'EBUSY'])
-const RENAME_RETRY_DELAYS_MS = [50, 100, 200, 400]
-
-async function renameWithRetry(from: string, to: string): Promise<void> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      await rename(from, to)
-      return
-    } catch (err) {
-      const code = (err as NodeJS.ErrnoException).code ?? ''
-      if (attempt >= RENAME_RETRY_DELAYS_MS.length || !RETRYABLE_RENAME_CODES.has(code)) throw err
-      await new Promise((resolve) => setTimeout(resolve, RENAME_RETRY_DELAYS_MS[attempt]))
+  let saved = await pdfDoc.save({ useObjectStreams: false, updateFieldAppearances: false })
+  // Redaction is the final serializer. EmbedPDF's full SaveAsCopy writes only the
+  // reachable cleaned object graph; no subsequent pdf-lib pass can revive old streams.
+  if (request.redactions?.length) {
+    saved = await redactPdf(saved, request.redactions)
+    if (protection !== null) {
+      const cleaned = await PDFDocument.load(saved, { updateMetadata: false })
+      await cleaned.flush()
+      protect(cleaned)
+      saved = await cleaned.save({ useObjectStreams: false })
     }
   }
-}
-
-/**
- * Land an incremental save on disk without ever materializing the whole updated
- * document in memory: stage a copy of the source beside the target (APFS clones
- * it; other filesystems stream it), append the revision to the copy, then swap
- * it in with the same temp+rename atomicity the full writer uses. A crash
- * before the rename leaves the original untouched.
- */
-async function writeIncrementalPdf(
-  sourcePath: string,
-  targetPath: string,
-  revision: Uint8Array,
-): Promise<void> {
-  // No leading dot in the temp name: the macOS SMB client marks dot-files
-  // hidden and the flag survives the rename (chaoffice#2145)
-  const tmp = join(
-    dirname(targetPath),
-    `${basename(targetPath)}.${randomBytes(6).toString('hex')}.tmp`,
-  )
-  try {
-    await copyFile(sourcePath, tmp)
-    await appendFile(tmp, revision)
-    await renameWithRetry(tmp, targetPath)
-  } catch (err) {
-    await unlink(tmp).catch(() => {})
-    throw err
+  return {
+    bytes: saved,
+    skippedTextEdits,
+    skippedTextInserts,
+    skippedImageEdits,
   }
 }
 

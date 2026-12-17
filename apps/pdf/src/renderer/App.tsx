@@ -234,7 +234,6 @@ import {
   RibbonEdgeScroll,
   aiPanelInitiallyOpen,
   rememberAiPanelOpen,
->>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
   useDismissablePopover,
   isMacStandaloneWindow,
   useRibbonCollapse,
@@ -289,7 +288,6 @@ import { useVisibleSet, PdfPage, MarkupOverlay } from './PdfPage'
 import { probePageGeometry } from './page-probe'
 import { loadPdfForView, StaleSourceError } from './open-document'
 import { useIdlePdfCleanup } from './use-idle-cleanup'
->>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
 import { PdfThumb, ThumbPendingOverlay } from './PdfThumb'
 import type { ThumbMenu } from './PdfThumb'
 import { SignDropOverlay, signPlaceK, imagePlaceK, staticFormFillPlaceK } from './SignDropOverlay'
@@ -1509,7 +1507,6 @@ export default function App() {
       saved?: SavedSnapshot,
       waitForPageNos: number[] = [],
     ) => {
->>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
       if (!saved) {
         setFormCatalog(null)
         setSavedAttachments(null)
@@ -1553,7 +1550,6 @@ export default function App() {
           void task.destroy()
         },
       )
->>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
       let loaded: PDFDocumentProxy
       try {
         loaded = await live(task.promise)
@@ -1588,11 +1584,9 @@ export default function App() {
           documentInfo.IsXFAPresent === true ||
             (await window.pdfApi.fileHasXfaMarker(path).catch(() => false)),
         )
->>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
         setFormHasXfa(formFeatures.hasXfa)
         setDocumentEncrypted(formFeatures.encrypted)
         if (formFeatures.encrypted) {
-          if (bytes === null) bytes = await readFileBytes(window.pdfApi, path)
           // pdf.js already accepted this password for rendering; the session's own
           // handler must accept it too before the document counts as editable
           const password = passwordRef.current ?? ''
@@ -1930,7 +1924,6 @@ export default function App() {
         })
       }
       setFileSize(sourceSize)
->>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
       setSelected(null)
       setDeleteToast(false)
       setUndoStack([])
@@ -10451,11 +10444,6 @@ export default function App() {
                                     width: `${(lp.clip.width / size.width) * 100}%`,
                                     height: `${(lp.clip.height / size.height) * 100}%`,
                                   }}
-                                  night={nightMode}
-                                  doc={doc}
-                                  pageNo={origIdx + 1}
-                                  rotationDelta={rotDelta(origIdx)}
-                                  {...livePreviewPictureRects(origIdx, lp.clip)}
                                 />
                               )
                             })()}

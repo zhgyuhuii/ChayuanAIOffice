@@ -1494,8 +1494,7 @@ function EditableShapeVisual({
                     if ((event.target as HTMLElement).dataset['corner']) return
                     visualCommandListener?.('visual:view', visual.id)
                   }
-                }
-              : undefined
+                : undefined
       }
       data-tip={
         textEditing

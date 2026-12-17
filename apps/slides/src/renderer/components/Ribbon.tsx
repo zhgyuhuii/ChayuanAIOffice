@@ -808,7 +808,7 @@ const FIT_ORDER: Record<string, readonly FitStep[]> = {
 }
 
 /** what slides to its new place when the band takes or gives back a fit step
- * (@genoffice/ui ribbon-fit-motion); open drop-down panels are left alone */
+ * (@chaoffice/ui ribbon-fit-motion); open drop-down panels are left alone */
 const RIBBON_MOTION: RibbonMotionSpec = {
   parts:
     'button, input, label, select, .rb-font-btn, .rb-trans-row, .rb-label, .ribbon-sep, .rb-mini-sep',
@@ -3406,18 +3406,8 @@ export function Ribbon({
             </Group>
             <div className="ribbon-sep" />
             <Group
-  groupId='animAdvanced'
-              label={t('ribbonGroupAdvancedAnim')}
               groupId="animAdvanced"
-              collapse={{
-                collapsed: collapsedGroups.includes('animAdvanced'),
-                open: collapseOpen === 'animAdvanced',
-                onToggle: () => {
-                  closePanels(['collapse'])
-                  setCollapseOpen((v) => (v === 'animAdvanced' ? null : 'animAdvanced'))
-                },
-                icon: <IconSparkle size={20} />,
-              }}
+              label={t('ribbonGroupAdvancedAnim')}
             >
               {/* LOCAL(2026-12-03, dad10a12b): WPS 动画刷 — 复制/应用选中对象的动画 */}
               <button

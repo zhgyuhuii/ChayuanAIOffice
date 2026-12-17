@@ -1908,7 +1908,7 @@ export function DrawTab({
                   aria-label={kindLabel(preset.kind)}
                   onClick={() => pickSlot(preset)}
                 >
-                  {/* one glyph family for every pen (@genoffice/ui): the outline
+                  {/* one glyph family for every pen (@chaoffice/ui): the outline
                       stays the toolbar ink and the pen's colour fills the tip
                       alone, so a pale ink such as the yellow highlighter still
                       reads on the band */}

@@ -11,13 +11,13 @@
 ///
 /// (Docs and Sheets drop the labels of their small buttons between 1 and 2;
 /// this ribbon has none.) A band that still does not fit scrolls sideways,
-/// with an arrow at the edge that hides commands (@genoffice/ui
+/// with an arrow at the edge that hides commands (@chaoffice/ui
 /// RibbonEdgeScroll). Widen the window and every step undoes.
 ///
 /// The compact density (⌥⌘K) is a band without captions on its own tuned
 /// metrics: it takes no step.
 
-import { withRibbonMotion, type RibbonMotionSpec } from '@genoffice/ui/ribbon-fit-motion'
+import { withRibbonMotion, type RibbonMotionSpec } from '@chaoffice/ui/ribbon-fit-motion'
 
 export const TIGHT_CLASS = 'ribbon-tight'
 export const SNUG_CLASS = 'ribbon-snug'

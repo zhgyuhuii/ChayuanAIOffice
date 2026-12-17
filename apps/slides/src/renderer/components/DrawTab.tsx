@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import { InkPenGlyph } from '@genoffice/ui'
+import { InkPenGlyph } from '@chaoffice/ui'
 import { HIGHLIGHTER_ALPHA, isPenKind, type InkPenKind, type InkTool } from '../ink'
 import { ERASER_KINDS, type EraserKind } from '../ink-erase'
 import type { CommandId } from '../../shared/commands'
@@ -195,7 +195,7 @@ export function RibbonDrawTab({
                   onMouseDown={onTriggerDown}
                   onClick={() => pickSlot(preset)}
                 >
-                  {/* one glyph family for every pen (@genoffice/ui): the outline
+                  {/* one glyph family for every pen ( @chaoffice/ui): the outline
                       stays the toolbar ink and the pen's colour fills the tip
                       alone, so a pale ink such as the yellow highlighter still
                       reads on the band */}

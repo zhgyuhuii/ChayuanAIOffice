@@ -452,7 +452,6 @@ describe('mcp server', () => {
     const clean = await call('slides_apply', { file: pptx, ops: [textbox(0, 'seven')] })
     expect(clean.isError).toBe(false)
     expect(clean.content).toHaveLength(1)
->>>>>>> 0f28704f0 (fix(mcp): preserve option values starting with dashes (#3200))
   })
 
   it('serves the guides as plain text tools and as resources', async () => {

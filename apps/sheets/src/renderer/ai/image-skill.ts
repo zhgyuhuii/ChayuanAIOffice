@@ -15,7 +15,6 @@ import { registerSvgDataUrl } from './svg-bank'
  */
 
 const PLACEMENT_PROMPT = `- To place an image on a sheet, pass the URL to propose_operations {op:"add_image", sheetId, path:"<https url>", anchorCell} — field details in guide charts. The image floats over the sheet from that cell; add placement:"inCell" when it belongs inside the cell (e.g. a picture column of a table). It is written into the file on save (imported xlsx only).
->>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
 - Only insert images the user asked for; data correctness always outranks decoration.`
 
 const IMAGES_SYSTEM_PROMPT = `## Images
