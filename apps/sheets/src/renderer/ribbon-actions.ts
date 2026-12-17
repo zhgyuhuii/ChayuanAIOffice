@@ -5,7 +5,6 @@
  * as callbacks.
  */
 import { stepFontSize } from './font-size-ladder'
-import { stepZoomPercent } from './zoom-range'
 import {
   BaselineOffset,
   BooleanNumber,
@@ -2090,11 +2089,11 @@ export function handleRibbonCommand(ctx: RibbonCommandContext, command: string):
     case 'zoom-out':
     case 'zoom-reset': {
       if (!worksheet) return
-      const next =
+      const percent =
         command === 'zoom-reset'
           ? 100
           : stepZoomPercent(percentFromRatio(worksheet.getZoom()), command === 'zoom-in' ? 1 : -1)
-      ctx.applyZoom(percent)
+      ctx.applyZoom(percent / 100)
       ctx.setMessage(t('appZoom', { percent }))
       return
     }

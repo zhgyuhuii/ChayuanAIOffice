@@ -1,6 +1,5 @@
 import { createZoomWheelClassifier, notchStep } from '@chaoffice/ui'
 import { getNextWheelZoomRatio } from '@univerjs/engine-render'
-import { getNextWheelZoomRatio } from '@univerjs/engine-render'
 
 /// Same range as the status-bar slider and +/- buttons.
 export const SHEET_ZOOM_MIN = 0.5
