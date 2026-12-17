@@ -1,4 +1,7 @@
 const paths = {
+  // LOCAL(R51): 公式工具与工具条横竖切换
+  formula: 'M18 4H7l6 8-6 8h11',
+  flip: 'M20 12a8 8 0 0 1-13.6 5.7M4 12a8 8 0 0 1 13.6-5.7M17 3.5v3h-3M7 20.5v-3h3',
   back: 'M19 12H5m7-7-7 7 7 7',
   board: 'M4 4h16v13H4zM8 21l2-4m6 4-2-4M8 8h4v4H8zm7 5 2-5',
   select: 'm5 3 15 9-8 1-3 7z',

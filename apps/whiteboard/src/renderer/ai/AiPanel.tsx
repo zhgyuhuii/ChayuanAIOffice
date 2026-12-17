@@ -203,7 +203,7 @@ export function AiPanel({
     try {
       const settings = await api.getSettings()
       if (controller.signal.aborted) return
-      if (settings.provider === 'genspark' && (await refreshStatus()) === false) {
+      if (settings.provider === 'chaoffice' && (await refreshStatus()) === false) {
         if (!controller.signal.aborted) fail(signInMessage, true)
         return
       }
@@ -228,7 +228,7 @@ export function AiPanel({
       })
       if (controller.signal.aborted) return
       if (result.status !== 'complete') {
-        const stillSignedIn = settings.provider === 'genspark' ? await refreshStatus() : undefined
+        const stillSignedIn = settings.provider === 'chaoffice' ? await refreshStatus() : undefined
         if (controller.signal.aborted) return
         if (stillSignedIn === false) fail(signInMessage, true)
         else fail(result.error ?? t('aiIncomplete'))

@@ -18,7 +18,7 @@ import { sanitizeFileBase, uniquePathIn } from './document-tools'
  */
 
 /** tab kind -> format family (the registry's vocabulary, for the type label) */
-import { WHITEBOARD_NAME } from '../../../../whiteboard/src/shared/name'
+import { WHITEBOARD_NAME } from '../../../../../whiteboard/src/shared/name'
 
 const FAMILY_BY_KIND: Record<Exclude<TabKind, 'home' | 'help' | 'whiteboard'>, EditorFamily> = {
   // LOCAL(2026-12-03, main@3ac661d35): chaMind 导图（MCP 读回走大纲文本）

@@ -1,5 +1,5 @@
 {
-  "name": "@genoffice/whiteboard",
+  "name": "@chaoffice/whiteboard",
   "productName": "AI Whiteboard",
   "version": "0.1.0",
   "license": "Apache-2.0",
@@ -14,13 +14,13 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@genoffice/agent-core": "*",
-    "@genoffice/ai-provider": "*",
-    "@genoffice/ai-search": "*",
-    "@genoffice/electron-utils": "*",
-    "@genoffice/i18n": "*",
-    "@genoffice/ui": "*",
-    "@genoffice/vsdx-reader": "*",
+    "@chaoffice/agent-core": "*",
+    "@chaoffice/ai-provider": "*",
+    "@chaoffice/ai-search": "*",
+    "@chaoffice/electron-utils": "*",
+    "@chaoffice/i18n": "*",
+    "@chaoffice/ui": "*",
+    "@chaoffice/vsdx-reader": "*",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.0.4",

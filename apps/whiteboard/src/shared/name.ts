@@ -30,6 +30,9 @@ const strings = defineStrings({
   'zh-TW': { name: '白板', untitled: '未命名白板' },
 })
 
+/** English label for agent-facing (MCP) strings; user-visible names go through whiteboardNames() */
+export const WHITEBOARD_NAME = 'Whiteboard'
+
 export interface WhiteboardNames {
   /** the format's display name — dialog filters, the page title, export file names */
   name: string

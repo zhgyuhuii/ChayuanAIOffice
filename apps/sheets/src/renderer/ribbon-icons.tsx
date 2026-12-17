@@ -677,18 +677,6 @@ export const RIBBON_GLYPH_ICONS: Record<string, ReactElement> = {
       <path d="M8.5 18.25c.7-1.4 1.1-3 1.25-4.75M14.75 18.25c-.7-1.4-1.1-3-1.25-4.75" />
     </Icon>
   ),
-  '⇳': (
-    <Icon>
-      <path d="M12 4.25v15.5M8.75 7.5 12 4.25l3.25 3.25M8.75 16.5 12 19.75l3.25-3.25" />
-    </Icon>
-  ),
-  '⋯': (
-    <Icon>
-      <circle cx="6" cy="12" r="1.1" fill="currentColor" stroke="none" />
-      <circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none" />
-      <circle cx="18" cy="12" r="1.1" fill="currentColor" stroke="none" />
-    </Icon>
-  ),
   '▶': (
     <Icon>
       <path d="M 7.8 4.5 v 15 L 20.1 12 7.8 4.5 Z" />
@@ -1079,27 +1067,6 @@ export const RIBBON_GLYPH_ICONS: Record<string, ReactElement> = {
     <Icon>
       <path d="M6.25 4.5h11.5M6.25 19.5h11.5M12 7.5v9M9.75 9.75 12 7.5l2.25 2.25M9.75 14.25 12 16.5l2.25-2.25" />
     </Icon>
-  ),
-  // AI translate: the Docs Review tab's glyph (spark, frame corners, letter).
-  // The key is the Han character U+6587 the Review tab passes as its symbol.
-  '\u6587': (
-    <svg
-      className="ai-glyph"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path
-        transform="translate(-11 -11)"
-        d="M17 14l.26.7c.34.91.5 1.37.84 1.7.33.33.79.5 1.7.84l.7.26-.7.26c-.91.34-1.37.5-1.7.84-.34.33-.5.79-.84 1.7L17 21l-.26-.7c-.34-.91-.5-1.37-.84-1.7-.33-.34-.79-.5-1.7-.84l-.7-.26.7-.26c.91-.34 1.37-.5 1.7-.84.34-.33.5-.79.84-1.7L17 14z"
-      />
-      <path d="M3 15v3a3 3 0 0 0 3 3h3M15 3h3a3 3 0 0 1 3 3v3" />
-      <path d="M10.5 18 14 9.5l3.5 8.5M11.7 15.2h4.6" />
-    </svg>
   ),
 }
 
