@@ -20,7 +20,7 @@ import { suggestFileName, aiPanelInitiallyOpen, shortFileError } from '@chaoffic
 // Windows/Linux 只见「Cannot convert undefined or null to object」无出处，mac 仿真全绿无法复现。
 // 上游若把帧并进 shortFileError 或同类助手，可删本行并回退两处 fileErrorDetail 调用点。
 import { fileErrorDetail } from '@chaoffice/ui'
-import type { ResolvedPos } from '@tiptap/pm/model'
+import type { Node as ProseMirrorNode, ResolvedPos } from '@tiptap/pm/model'
 import { labelTableIndex } from './mail-merge/label-sheet'
 import { NodeSelection, Selection, TextSelection } from '@tiptap/pm/state'
 import { modelTextOf, type RedactableNode } from './ai/redact-view'
@@ -124,12 +124,27 @@ import { refreshGroupBoxes } from './editor/object-group'
 import { hasWaitingPageField, settleFieldResults, type PageSource } from './editor/field-results'
 import { forgetEditPlaces } from './editor/word-keys'
 import {
+  allocateAnchorEpoch,
+  anchorEpochOf,
   blocksToPmDoc,
   keepGroupMembersApart,
   pmDocOptions,
   pmDocToSavePlan,
+  setAnchorEpoch,
+  stampAnchorEpoch,
   type PmNode,
 } from './editor/convert'
+import {
+  ANCHOR_REBASE_META,
+  BatchTopLevelAttrStep,
+  buildRebaseIndexMap,
+  buildRebaseTableSignatures,
+  droppedProtectedAnchor,
+  inferDocEpoch,
+  planAnchorRebase,
+  type AnchorRebaseTransition,
+  type TopLevelAttrPatch,
+} from './editor/anchor-rebase'
 import { TABLE_TRAILING_SKIP, setLazyMediaHashes } from './editor/extensions'
 import { setStaticAsciiResolver } from './editor/protected-render'
 import { FORMAT_MARKS, serializeMarks } from './editor/caret-marks'
@@ -414,8 +429,6 @@ export interface FileActionContext {
   promptDocxPassword: (info: { path: string; name: string; template?: boolean }) => void
 }
 
-/** Drop the undo stack: undo across an open/reparse boundary resurrects stale
- *  docxIndex anchors (corrupting the next save) or the previous document. */
 /**
  * Comments with no anchor anywhere in the body (no marked run, no range
  * markers, no reference in any block's XML) have neither a click target nor a
@@ -447,10 +460,19 @@ export function hasUnanchoredComments(comments: CommentInfo[], blocks: Block[]):
   )
 }
 
+function inferPmEpoch(doc: PmNode): number | null {
+  for (const node of doc.content ?? []) {
+    const ep = node.attrs?.docxEpoch
+    if (typeof ep === 'number') return ep
+  }
+  return null
+}
+
 /** The document as the saved file reads, in place of the one it was saved from: not a user edit. */
 export function showSavedDocument(editor: Editor, saved: PmNode): void {
   editor
     .chain()
+    .setMeta(ANCHOR_REBASE_META, { kind: 'reset', epoch: inferPmEpoch(saved) })
     .setMeta(TRACK_IGNORE, true)
     .setMeta(HEADING_COLLAPSE_KEEP, true)
     .setMeta(PERM_REGIONS_LOAD, true)
@@ -459,14 +481,50 @@ export function showSavedDocument(editor: Editor, saved: PmNode): void {
     .run()
 }
 
-function resetEditorHistory(editor: Editor): void {
+/**
+ * Drop the undo stack: undo across an open/reload boundary or after deleting a
+ * non-regenerable protected block would resurrect the wrong document or a
+ * hollow anchor. Normal saves protect history via `docxEpoch` + in-place rebase.
+ */
+function resetEditorHistory(
+  editor: Editor,
+  epoch: number | null = inferDocEpoch(editor.state.doc),
+): void {
   forgetEditPlaces(editor)
   const plugin = editor.state.plugins.find((p) =>
     String((p as unknown as { key: string }).key).startsWith('history$'),
   )
-  if (!plugin) return
-  editor.unregisterPlugin('history')
-  editor.registerPlugin(history((plugin.spec as { config?: object }).config))
+  if (plugin) {
+    editor.unregisterPlugin('history')
+    editor.registerPlugin(history((plugin.spec as { config?: object }).config))
+  }
+  editor.view.dispatch(
+    editor.state.tr
+      .setMeta('addToHistory', false)
+      .setMeta(ANCHOR_REBASE_META, { kind: 'reset', epoch }),
+  )
+}
+
+function applyAnchorRebase(
+  editor: Editor,
+  patches: readonly TopLevelAttrPatch[],
+  transition: AnchorRebaseTransition,
+): void {
+  const tr = editor.state.tr
+    .setMeta('addToHistory', false)
+    .setMeta(ANCHOR_REBASE_META, { kind: 'transition', ...transition })
+    .setMeta(TRACK_IGNORE, true)
+    .setMeta(HEADING_COLLAPSE_KEEP, true)
+    .setMeta(PERM_REGIONS_LOAD, true)
+    .setMeta(SECTION_GUARD_PASS, true)
+  if (patches.length > 0) {
+    tr.step(new BatchTopLevelAttrStep(patches))
+    // Step sets docChanged, which would otherwise clear storedMarks (genoffice#2004).
+    if (editor.state.storedMarks !== null) {
+      tr.setStoredMarks(editor.state.storedMarks)
+    }
+  }
+  editor.view.dispatch(tr)
 }
 
 /**
@@ -598,6 +656,7 @@ function phasedHostFor(ctx: FileActionContext): PhasedContentHost {
       ctx.editor
         ?.chain()
         .setMeta('addToHistory', false)
+        .setMeta(ANCHOR_REBASE_META, { kind: 'reset', epoch: null })
         .setMeta(TRACK_IGNORE, true)
         .setMeta(TABLE_TRAILING_SKIP, true)
         .setMeta(PHASED_APPEND, true)
@@ -739,7 +798,7 @@ export async function loadFile(
       phasedHostFor(ctx),
       blocksToPmDoc(parsed.blocks, readSections(parsed), pmDocOptions(parsed)),
     )
-    resetEditorHistory(ctx.editor)
+    resetEditorHistory(ctx.editor, anchorEpochOf(parsed.blocks))
     if (tier !== 'readOnly') focusDocumentStart(ctx.editor)
     noteDocumentSwapped()
     ctx.setDoc({
@@ -1032,11 +1091,12 @@ export async function newFile(ctx: FileActionContext): Promise<boolean | undefin
     cancelPhasedContent()
     ctx.editor
       .chain()
+      .setMeta(ANCHOR_REBASE_META, { kind: 'reset', epoch: null })
       .setMeta(PERM_REGIONS_LOAD, true)
       .setMeta(SECTION_GUARD_PASS, true)
       .setContent(blocksToPmDoc(parsed.blocks, readSections(parsed), pmDocOptions(parsed)) as never)
       .run()
-    resetEditorHistory(ctx.editor)
+    resetEditorHistory(ctx.editor, anchorEpochOf(parsed.blocks))
     focusDocumentStart(ctx.editor)
     noteDocumentSwapped()
     ctx.setDoc({ parsed, filePath: null, fileName: t('appUntitledDocx'), hash: '', isBlank: true })
@@ -1256,7 +1316,11 @@ async function buildDoc(
   }
   const live = editor.getJSON() as PmNode
   const pmJson = pmOverride ? pmOverride(live) : live
-  const plan = pmDocToSavePlan(pmJson, ctx.shownBlocks?.() ?? doc.parsed.blocks)
+  const plan = pmDocToSavePlan(
+    pmJson,
+    ctx.shownBlocks?.() ?? doc.parsed.blocks,
+    anchorEpochOf(doc.parsed.blocks),
+  )
   // chart data edits patch the chart's own zip part, not the body XML
   const partXml: Record<string, string> = {}
   const partBinary: Record<string, string> = {}
@@ -2002,17 +2066,59 @@ async function saveOnce(
     editor.storage.listNumbering.docDefaults = reparsed.docDefaults
     editor.storage.listNumbering.defs = reparsed.numbering
     applyDocLayoutSettings(editor, reparsed)
-    const rebasedPm = keepGroupMembersApart(
+    const previousEpoch = anchorEpochOf(doc.parsed.blocks)
+    const droppedProtected = droppedProtectedAnchor(
+      doc.parsed.blocks,
+      editor.state.doc,
+      previousEpoch,
+    )
+    const prevVisibleCount = doc.parsed.blocks.reduce((n, b) => n + (b.hidden ? 0 : 1), 0)
+    const nextVisibleCount = reparsed.blocks.reduce((n, b) => n + (b.hidden ? 0 : 1), 0)
+    const blocksShrank = nextVisibleCount < prevVisibleCount
+    const rebasedRaw = keepGroupMembersApart(
       editor.getJSON() as PmNode,
-      blocksToPmDoc(reparsed.blocks, readSections(reparsed), pmDocOptions(reparsed)),
+      blocksToPmDoc(reparsed.blocks, readSections(reparsed), {
+        ...pmDocOptions(reparsed),
+        anchorEpoch: previousEpoch,
+      }),
     )
     let unchanged = false
+    let rebasedNode: ProseMirrorNode | null = null
     try {
-      unchanged = editor.state.doc.eq(editor.schema.nodeFromJSON(rebasedPm))
+      rebasedNode = editor.schema.nodeFromJSON(rebasedRaw)
+      unchanged = editor.state.doc.eq(rebasedNode)
     } catch {
       /* unrepresentable → rewrite */
     }
-    // Equal doc: skip the rewrite so undo history, caret and scroll survive.
+    let rebasedPm = rebasedRaw
+    if (droppedProtected || !rebasedNode) {
+      unchanged = false
+      const nextEpoch = allocateAnchorEpoch(reparsed.blocks)
+      rebasedPm = stampAnchorEpoch(rebasedRaw, nextEpoch)
+    } else if (unchanged && !blocksShrank) {
+      if (previousEpoch !== null) setAnchorEpoch(reparsed.blocks, previousEpoch)
+    } else if (rebasedNode) {
+      const nextEpoch = allocateAnchorEpoch(reparsed.blocks)
+      const rebasedWithEpoch = stampAnchorEpoch(rebasedRaw, nextEpoch)
+      const rebasedEpochNode = editor.schema.nodeFromJSON(rebasedWithEpoch)
+      const anchorPatches = planAnchorRebase(editor.state.doc, rebasedEpochNode)
+      if (anchorPatches) {
+        const indexMap = buildRebaseIndexMap(editor.state.doc, rebasedEpochNode, previousEpoch)
+        const tableSignatures = buildRebaseTableSignatures(rebasedEpochNode, nextEpoch)
+        applyAnchorRebase(editor, anchorPatches, {
+          fromEpoch: previousEpoch,
+          toEpoch: nextEpoch,
+          indexMap,
+          tableSignatures,
+        })
+        rebasedPm = rebasedWithEpoch
+        unchanged = true
+      } else {
+        rebasedPm = rebasedWithEpoch
+      }
+    }
+    // Equal doc (or in-place anchor rebase): skip the full rewrite so undo history, caret,
+    // table CellSelection, storedMarks and scroll survive.
     if (!unchanged) {
       // The caret's marks — the ribbon's font/size live here as storedMarks and
       // apply to whatever is typed next. setContent replaces the doc, so they
@@ -2031,7 +2137,7 @@ async function saveOnce(
         range.from === range.to || editor.state.storedMarks ? caretMarksSnapshot(editor) : null
       // Rebase saved anchors without recording the reload as a user edit.
       showSavedDocument(editor, rebasedPm)
-      resetEditorHistory(editor)
+      resetEditorHistory(editor, anchorEpochOf(reparsed.blocks))
       // Restore the selection without scrolling away from the reading position.
       editor.chain().setTextSelection(range).run()
       restoreMarksAfterDocRewrite(editor, caretMarks)
@@ -2075,7 +2181,7 @@ async function saveOnce(
     )
     ctx.setFooterDirty(false)
     ctx.setHfVariants(hfVariantsFromParsed(reparsed))
-    // an equal doc kept its undo history: undoing a comment delete still needs the parked card
+    // an equal doc or in-place rebase kept its undo history: undoing a comment delete still needs the parked card
     resetCrossDocEditState(ctx, unchanged)
     ctx.setHfVariantsDirty([])
     ctx.setTitlePg(reparsed.titlePg ?? false)
