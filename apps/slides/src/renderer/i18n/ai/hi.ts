@@ -1,3 +1,5 @@
+import type { zh } from './zh'
+
 
 export const hi = {
   aiInputPlaceholderGen: 'बनाने के लिए प्रस्तुति बताएँ, या कुछ भी पूछें',
@@ -333,6 +335,5 @@ export const hi = {
   aiFailNewElement: 'नया तत्व',
   aiLabelInsertSmartart: 'SmartArt सम्मिलित करें',
   aiSumFromScratchGuard: '{label}: शुरुआत से बनाने के लिए generate_deck का उपयोग करें',
-}
   aiSumCreatedDocument: '{name} बनाया गया',
 } satisfies Record<keyof typeof zh, string>

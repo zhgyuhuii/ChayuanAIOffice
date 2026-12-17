@@ -38,6 +38,15 @@ import {
   type AiTokenUsageView,
   type KbCitation,
   useChatRunQueue,
+  AiRollbackButton,
+  AiRolledBackNote,
+  AiWorkSession,
+  boundRollbackPoints,
+  GensparkRetryIcon,
+  markRolledBack,
+  planWorkSessions,
+  settleRolledBack,
+  unmarkRolledBack,
 } from '@chaoffice/ui'
 import { MessageActions } from '@chaoffice/ui'
 import { defaultSettingsV2, pickImageModel } from '@chaoffice/ai-provider/browser'
@@ -229,6 +238,8 @@ function AiConversationBody({
   const [legacyTab, selectTab] = usePanelTab('aimarkdown.aiTab', aiTabs)
   const tab = convMode ? 'chat' : legacyTab
   const [chat, setChat] = useState<ChatEntry[]>([])
+  // which assistant rounds share one work-session row (one pass over the transcript)
+  const workPlan = planWorkSessions(chat)
   const [prompt, setPrompt] = useState('')
   const [busy, setBusy] = useState(false)
   /** wall-clock start of the current run: the running work-session row counts up from it */
@@ -1248,7 +1259,6 @@ function AiConversationBody({
               {entry.role === 'assistant' && !entry.streaming && entry.text && (
                 <MessageActions text={entry.text} fileNameStem="ai-reply" />
               )}
-              {hasTools && <ToolChipList tools={entry.tools!} />}
               {entry.mindmap && (
                 <MindMapCard
                   tree={entry.mindmap}
@@ -1369,25 +1379,6 @@ function AiConversationBody({
         )}
       </div>
 
-      {tab === 'chat' && snapshots.length > 0 && (
-        <div className="ai-versions">
-          <div className="ai-versions-title">
-            <IconClock />
-            {t('aiSnapshotsTitle')}
-          </div>
-          {snapshots.map((s, i) => (
-            <div key={i} className="ai-version-row">
-              <span className="ai-version-label" data-tip={s.label}>
-                <span className="ai-version-time">{s.time}</span>
-                {s.label}
-              </span>
-              <button className="ai-version-rollback" disabled={busy} onClick={() => rollback(s)}>
-                {t('aiRollback')}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
 
       {!convMode && <AssistantTab items={assistItems} hidden={tab !== 'assistant'} libraryApp="markdown" onRunPrompt={(p) => send(p)} />}
       {tab === 'assistant' && <AssistantLibraryBrowser app="markdown" onRun={(p) => send(p)} />}
@@ -1513,8 +1504,7 @@ function AiConversationBody({
                 onToggle={toggleSkill}
                 onManage={() => void window.markdownApi.openSkillsSettings?.()}
               />
-              <AiModelPicker bridge={MODEL_BRIDGE} lang={lang} />
-            </>
+                          </>
           }
           textareaRef={inputRef}
           onChange={setPrompt}

@@ -236,38 +236,11 @@ const homeApi: HomeApi = {
   async addPastedImage(data, ext) {
     return ipcRenderer.invoke('files:add-pasted-image', data, ext)
   },
-  async openPath(path, options) {
-    if (typeof path !== 'string' || !path) throw new Error('Invalid path.')
-    await ipcRenderer.invoke(HOME_CHANNELS.openPath, path, options)
-  async readAttachment(path, offset, maxChars) {
-    return ipcRenderer.invoke('files:read', path, offset, maxChars)
-  },
-  async readAttachmentImage(path) {
-    return ipcRenderer.invoke('files:read-image', path)
-  },
-  async aiGetSettings() {
-    return ipcRenderer.invoke('ai:get-settings')
-  },
-  async aiStream(request) {
-    await ipcRenderer.invoke('ai:stream', request)
-  },
-  async aiStreamCancel(requestId) {
-    await ipcRenderer.invoke('ai:stream-cancel', requestId)
-  },
-  onAiStream(handler) {
-    const listener = (_event: Electron.IpcRendererEvent, chunk: unknown) => handler(chunk as never)
-    ipcRenderer.on('ai:stream-chunk', listener)
-    return () => ipcRenderer.removeListener('ai:stream-chunk', listener)
-  },
-  async aiGskStatus() {
-    return ipcRenderer.invoke('ai:gsk-status')
-  },
   async openPath(path, opts) {
     if (typeof path !== 'string' || !path) throw new Error('Invalid path.')
+    const page = (opts as { page?: number } | undefined)?.page
     const cleanOpts =
-      opts && typeof opts.page === 'number' && Number.isSafeInteger(opts.page) && opts.page >= 1
-        ? { page: opts.page }
-        : undefined
+      page !== undefined && Number.isSafeInteger(page) && page >= 1 ? { page } : undefined
     await ipcRenderer.invoke(HOME_CHANNELS.openPath, path, cleanOpts)
   },
   async browse() {

@@ -1,3 +1,5 @@
+import type { zh } from './zh'
+
 
 export const zhTW = {
   aiInputPlaceholderGen: '描述要生成的簡報,或直接提問',
@@ -332,6 +334,5 @@ export const zhTW = {
   aiFailNewElement: '新增元素',
   aiLabelInsertSmartart: '插入 SmartArt',
   aiSumFromScratchGuard: '{label}：從零產生請用 generate_deck',
-}
   aiSumCreatedDocument: '已建立 {name}',
 } satisfies Record<keyof typeof zh, string>

@@ -4,23 +4,12 @@
  * with video are crippled. Playback is driven two ways, like PowerPoint:
  * - media animations (Play / Pause / Stop in the click sequence) arrive as `commands`
  *   from the animation player and are applied in order as the cursor reaches them;
-<<<<<<< HEAD
  * - a click on the media itself toggles play/pause ("When Clicked On").
  * Everything stops when the page turns (the layer remounts per slide).
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import type { RenderSlide } from '@chaoffice/pptx-render'
-import type { MediaCommand } from '../animation-play'
-=======
- * - a click on the media itself toggles play/pause ("When Clicked On"); inside a group a
- *   click only ever starts it.
- * The sound an effect starts with arrives the same way, and has nothing on the slide.
- * Everything stops when the page turns (the layer remounts per slide).
- */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { RenderSlide } from '@genoffice/pptx-render'
+import type { RenderSlide } from '@chaoffice/pptx-render'
 import type { MediaCommand, MediaCommandKind } from '../animation-play'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import { mediaOnSlide } from '../group-members'
 
 export function ShowMediaLayer({

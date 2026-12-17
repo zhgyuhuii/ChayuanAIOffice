@@ -5,7 +5,7 @@
  * drop lands in and the offsets (w:x / w:y) are rewritten against it.
  */
 import { Extension } from '@tiptap/core'
-import type { ParaFrame } from '@genoffice/docx-engine'
+import type { ParaFrame } from '@chaoffice/docx-engine'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey, TextSelection, type Transaction } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'

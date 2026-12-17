@@ -44,14 +44,8 @@ import { AiScopeGuardExtension } from './ai-scope-guard'
 import { AnchorRebaseExtension, ANCHOR_REBASE_META } from './anchor-rebase'
 import { wrapGroupCss, type WrapPicture } from './wrap-group'
 import { linkMarkPairing } from './link-mark-pairing'
-<<<<<<< HEAD
 import { Gapcursor, UndoRedo } from '@tiptap/extensions'
 import { DOMSerializer, DOMOutputSpec, Mark as PmMark, Node as PmNode } from '@tiptap/pm/model'
-=======
-import type { ChainedCommands, RawCommands } from '@tiptap/core'
-import { UndoRedo } from '@tiptap/extensions'
-import { DOMSerializer } from '@tiptap/pm/model'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import { underlineDecls } from './run-typography'
 import {
   AllSelection,
@@ -4435,7 +4429,6 @@ const persistableImage = (src: string): boolean =>
 export { pictureFilterCss }
 
 /** display attrs a copied picture needs to round-trip through clipboard HTML */
-<<<<<<< HEAD
 /** Crop-to-shape (a:prstGeom) as inline CSS on the picture frame span */
 const geomCssInline = (prst: unknown): string => {
   if (typeof prst !== 'string' || prst === '' || prst === 'rect') return ''
@@ -4453,40 +4446,7 @@ const geomCssInline = (prst: unknown): string => {
   return polygon ? `;clip-path:${polygon}` : ''
 }
 
-/**
- * CSS filter pair for the affine map y = slope * (x + offset - 0.5) + 0.5.
- * contrast() pivots at 0.5 and brightness() at 0, so the two compose to any
- * such line; the order is chosen so the intermediate value never clips.
- */
-function affineFilterCss(slope: number, offset: number): string[] {
-  if (offset >= 0) {
-    const m = 1 + 2 * slope * offset
-    return [`contrast(${(slope / m).toFixed(4)})`, `brightness(${m.toFixed(4)})`]
-  }
-  const k = slope * (1 - 2 * offset)
-  return [`brightness(${(1 / (1 - 2 * offset)).toFixed(4)})`, `contrast(${k.toFixed(4)})`]
-}
 
-/** a:lum / a:grayscl / a:biLevel → `filter:` declaration ('' when none) */
-export function pictureFilterCss(fx: ImageEffects | null | undefined): string {
-  if (!fx) return ''
-  const fns: string[] = []
-  if (fx.grayscale || fx.biLevelThresh !== undefined) fns.push('grayscale(1)')
-  if (fx.bright || fx.contrast) {
-    // Word: contrast scales about mid-grey by (1 + c), brightness then adds b
-    // (measured against Word's rendering of bright/contrast +40%)
-    const slope = Math.max(0.01, 1 + Math.max(-1, Math.min(1, fx.contrast ?? 0)))
-    const bright = Math.max(-1, Math.min(1, fx.bright ?? 0))
-    fns.push(...affineFilterCss(slope, bright / slope))
-  }
-  if (fx.biLevelThresh !== undefined) {
-    fns.push(...affineFilterCss(1000, 0.5 - Math.max(0, Math.min(1, fx.biLevelThresh))))
-  }
-  return fns.length ? `filter:${fns.join(' ')}` : ''
-}
-
-=======
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 const imageMetaJson = (attrs: Record<string, unknown>): string =>
   JSON.stringify({
     imageWidthPx: attrs.imageWidthPx ?? null,

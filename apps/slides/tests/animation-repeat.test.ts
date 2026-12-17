@@ -1,4 +1,4 @@
-import { buildTimingXml, readSlideTimingXml } from '@genoffice/pptx-engine'
+import { buildTimingXml, readSlideTimingXml } from '@chaoffice/pptx-engine'
 import { describe, expect, it } from 'vitest'
 import {
   buildSteps,

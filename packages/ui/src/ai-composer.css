@@ -2,7 +2,7 @@
  * send / stop button. One definition for every editor — an app's own sheet
  * only adds what is really its own (a panel on a grey well, extra footer
  * controls), so a change here reaches all of them at once. Chrome tokens
- * only; each app imports this next to its other @genoffice/ui sheets, ahead
+ * only; each app imports this next to its other @chaoffice/ui sheets, ahead
  * of its own styles.css.
  *
  * Layout and metrics follow the Genspark composer: 12px inside the card, the

@@ -1,3 +1,5 @@
+import type { zh } from './zh'
+
 
 export const th = {
   aiInputPlaceholderGen: 'อธิบายงานนำเสนอที่จะสร้าง หรือถามได้เลย',
@@ -333,6 +335,5 @@ export const th = {
   aiFailNewElement: 'องค์ประกอบใหม่',
   aiLabelInsertSmartart: 'แทรก SmartArt',
   aiSumFromScratchGuard: '{label}: หากต้องการสร้างตั้งแต่ต้น ให้ใช้ generate_deck',
-}
   aiSumCreatedDocument: 'สร้าง {name} แล้ว',
 } satisfies Record<keyof typeof zh, string>

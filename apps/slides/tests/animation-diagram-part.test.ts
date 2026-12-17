@@ -6,8 +6,8 @@ import {
   openPptx,
   readSlideTimingXml,
   type PassthroughElement,
-} from '@genoffice/pptx-engine'
-import type { GroupRenderNode, RenderNode } from '@genoffice/pptx-render'
+} from '@chaoffice/pptx-engine'
+import type { GroupRenderNode, RenderNode } from '@chaoffice/pptx-render'
 import { describe, expect, it } from 'vitest'
 import { diagramPartOf } from '../src/main/anim-targets'
 import { buildSteps, computeNodeStates } from '../src/renderer/animation-play'

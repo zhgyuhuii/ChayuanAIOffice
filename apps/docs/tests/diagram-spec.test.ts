@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { DiagramDisplay, DiagramShape } from '@genoffice/docx-engine'
+import type { DiagramDisplay, DiagramShape } from '@chaoffice/docx-engine'
 import { diagramSpecOf, type DomSpec } from '../src/renderer/editor/extensions'
 
 function specOf(shapes: DiagramShape[]): DomSpec[] {

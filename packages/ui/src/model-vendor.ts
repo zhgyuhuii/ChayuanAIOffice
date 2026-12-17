@@ -1,4 +1,4 @@
-import type { AiProviderId } from '@genoffice/ai-provider/browser'
+import type { AiProviderId } from '@chaoffice/ai-provider/browser'
 
 /** Model-name families and the vendor whose mark stands for them. Display
  *  only: it picks the logo beside a model name and takes no part in choosing

@@ -6,18 +6,13 @@
  * translated, session cell edits overlaid from the journal — so the search
  * never has to stream the whole workbook into Univer.
  */
+import { withCanonicalNumbers } from '../number-separators'
 import {
   formatAddress,
   parseAddress,
   type RangeBounds,
-<<<<<<< HEAD
 } from '@chaoffice/xlsx-gateway/domain/cell-address'
 import type { CellScalar } from '@chaoffice/xlsx-gateway/domain/workbook.types'
-=======
-} from '@genoffice/xlsx-gateway/domain/cell-address'
-import type { CellScalar } from '@genoffice/xlsx-gateway/domain/workbook.types'
-import { withCanonicalNumbers } from '../number-separators'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import { findSheetCellsInFile, sidecarFindAvailable } from '../sidecar-find'
 import { ensureLazyRangeLoaded, readSheetRangeMapped } from '../univer-sync'
 import type { LazyWorkbookState } from '../univer-state'

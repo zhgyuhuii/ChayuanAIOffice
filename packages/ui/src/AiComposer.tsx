@@ -1,10 +1,6 @@
 import React, { useEffect, useRef } from 'react'
-<<<<<<< HEAD
-import { IconSend, IconStop } from './icons'
-=======
 import { IconComposerEnter, IconComposerStop, IconSend, IconStop } from './icons'
 import { useAiPanelPrefs } from './ai-panel-prefs-store'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import { useImeEnterGuard } from './ime-enter'
 
 // Keep in sync with the CSS `max-height` on `.ai-input-box textarea` (7 lines à 24px)
@@ -65,11 +61,7 @@ export function AiComposer({
   readonly footerStart?: React.ReactNode
   /** compact variant: no hint text, icon-only enter/stop button (ChaOffice composer style) */
   readonly iconOnly?: boolean | undefined
-<<<<<<< HEAD
   /** custom art for the icon-only send button (e.g. brand-supplied PNGs); falls back to IconSend */
-=======
-  /** custom art for the icon-only send button; left out, the button draws the shared ↵ glyph in theme colors */
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
   readonly sendIconEnabled?: React.ReactNode
   readonly sendIconDisabled?: React.ReactNode
   /** custom art for the icon-only stop button while busy; left out, the button draws the shared stop glyph */
@@ -172,15 +164,9 @@ export function AiComposer({
             aria-label={sendLabel}
           >
             {iconOnly ? (
-<<<<<<< HEAD
               (canSendComputed ? sendIconEnabled : (sendIconDisabled ?? sendIconEnabled)) ?? (
                 <IconSend size={16} />
               )
-=======
-              ((canSend ? sendIconEnabled : (sendIconDisabled ?? sendIconEnabled)) ?? (
-                <IconComposerEnter />
-              ))
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
             ) : (
               <IconSend size={16} />
             )}

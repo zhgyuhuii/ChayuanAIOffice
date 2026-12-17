@@ -14,7 +14,7 @@ import {
   parseImagePick,
   parseImagePickSearch,
   type DeckOutline,
-} from '@genoffice/pipelines/slides'
+} from '@chaoffice/pipelines/slides'
 import { assertAllowed, type PathContext } from '../fs'
 import { imageSize } from './image-size'
 import { readImageSource } from './image-source'

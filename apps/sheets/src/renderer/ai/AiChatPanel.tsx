@@ -18,6 +18,7 @@ import {
   type AiConversationMeta,
   type AiScopeQuoteData,
   AiScopeQuote,
+  AiWorkSession,
 } from '@chaoffice/ui'
 import { MessageActions } from '@chaoffice/ui'
 import {
@@ -931,7 +932,6 @@ export function AiChatPanel({
                 onAddFile={onPickAttachments}
                 onManage={() => void window.desktopApi.openSkillsSettings?.().catch(() => {})}
               />
-              <AiModelPicker bridge={MODEL_BRIDGE} lang={lang} />
             </>
           }
           textareaRef={inputRef}

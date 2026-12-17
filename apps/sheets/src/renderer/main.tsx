@@ -27,7 +27,7 @@ import {
   untilCellFontsLoaded,
 } from './cell-font-fallback'
 import { connectMeasurementUnit } from '@chaoffice/ui/use-measurement-unit'
-import { LocaleProvider, setModuleLang } from './i18n/locale'
+import { DATE_LOCALES, LocaleProvider, setModuleLang } from './i18n/locale'
 import { separatorsForLocale, setNumberSeparators } from './number-separators'
 import { setRegionalFormat } from './regional-format'
 import type { DocTheme, UiTheme } from '../shared/desktop-api'

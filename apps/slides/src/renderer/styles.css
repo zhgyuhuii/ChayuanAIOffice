@@ -3134,7 +3134,6 @@ body.vib .slide-list {
   outline-offset: -4px;
 }
 
-<<<<<<< HEAD
 .ai-input-hint {
   font-size: 11px;
   color: var(--text-muted);
@@ -3183,8 +3182,6 @@ body.vib .slide-list {
   opacity: 0.45;
 }
 
-=======
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 /* ================= modal (AI settings) ================= */
 
 .modal-backdrop {
@@ -6511,7 +6508,7 @@ button.anim-row-twisty.open {
   display: inline-flex;
 }
 
-/* The pen glyphs are one shared family (@genoffice/ui InkPenGlyph): the
+/* The pen glyphs are one shared family (@chaoffice/ui InkPenGlyph): the
  * outline is the toolbar ink and the pen's colour — `--ink-pen-color`, set by
  * the slot — fills the tip alone. Stroked in the pen's own colour, a pale ink
  * (the default yellow highlighter, white) vanished into the band. */
@@ -12788,7 +12785,7 @@ body.show-curtain::after {
 
 /* ---- no scrollbar under the band ----
  * An overflowing band is reached through the edge arrows
- * (@genoffice/ui ribbon-edge-scroll), the trackpad or the wheel. The 5px lane
+ * (@chaoffice/ui ribbon-edge-scroll), the trackpad or the wheel. The 5px lane
  * the scrollbar kept reserved goes back into the bottom padding, so the
  * content box, and with it every row line, stays where it was. */
 .ribbon-body::-webkit-scrollbar {

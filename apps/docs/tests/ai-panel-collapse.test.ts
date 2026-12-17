@@ -112,22 +112,11 @@ describe('AiPanel collapse', () => {
     typeInto(textarea!, 'unsent draft')
     expect(textarea!.value).toBe('unsent draft')
 
-<<<<<<< HEAD
     // collapse: the panel slot is hidden (CSS) but stays mounted
     act(() => root.render(createElement(DockShell, shellProps(editor, { open: false }))))
     expect(container.querySelector('.dockshell')?.classList.contains('is-closed')).toBe(true)
     expect(container.querySelector('.dockshell-rail')).toBeNull()
     expect(container.querySelector('.ai-input-box textarea')).not.toBeNull()
-=======
-    // collapse: only the rail is rendered, but the component stays mounted
-    act(() => root.render(createElement(AiPanel, panelProps(editor, { open: false }))))
-    expect(container.querySelector('.ai-input-box textarea')).toBeNull()
-    const rail = container.querySelector('.ai-rail')
-    expect(rail).not.toBeNull()
-    // the rail is the mark alone, as in the other apps; its name is the tip / accessible label
-    expect(rail!.textContent).toBe('')
-    expect(rail!.getAttribute('aria-label')).toBe(t('appExpandAiPanel'))
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 
     // expand: the draft is still there
     act(() => root.render(createElement(DockShell, shellProps(editor))))

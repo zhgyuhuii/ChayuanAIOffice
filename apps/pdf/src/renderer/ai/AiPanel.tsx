@@ -29,6 +29,8 @@ import {
   type AiScopeQuoteData,
   type AiTokenUsageView,
   type KbCitation,
+  AiWorkSession,
+  planWorkSessions,
 } from '@chaoffice/ui'
 import { MessageActions } from '@chaoffice/ui'
 import type { DockChrome } from '@chaoffice/ui'
@@ -153,6 +155,12 @@ function AiConversationBody({
   const [legacyTab, selectTab] = usePanelTab('aipdf.aiTab', aiTabs)
   const tab = convMode ? 'chat' : legacyTab
   const [chat, setChat] = useState<ChatEntry[]>([])
+  // which assistant rounds share one work-session row (one pass over the transcript)
+  const workPlan = planWorkSessions(chat)
+  // while the live tail belongs to a session, its header row is the in-progress state
+  const tailInSession =
+    workPlan.owners.has(chat.length - 1) || workPlan.absorbed.has(chat.length - 1)
+
   const [prompt, setPrompt] = useState('')
   const [attachedSkills, setAttachedSkills] = useState<string[]>([])
   const attachedSkillsRef = useRef(attachedSkills)
@@ -1176,7 +1184,6 @@ function AiConversationBody({
                 onToggle={toggleSkill}
                 onManage={() => void window.pdfApi.openSkillsSettings?.().catch(() => {})}
               />
-              <AiModelPicker bridge={MODEL_BRIDGE} lang={lang} />
             </>
           }
           onChange={setPrompt}

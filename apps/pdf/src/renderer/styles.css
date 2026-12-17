@@ -4806,7 +4806,6 @@ button {
   }
 }
 
-<<<<<<< HEAD
 /* Composer floats over the chat scroll area — no top border (agent-shell §4.6) */
 .ai-composer {
   border-top: none;
@@ -4908,8 +4907,6 @@ button {
   opacity: 0.45;
 }
 
-=======
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 /* ── pdfjs text layer (select/copy); structure requirements per pdfjs TextLayer ── */
 
 /* Matches pdf.js's official text_layer.css: spans laid out in unrotated page space,
@@ -5841,7 +5838,7 @@ button {
 
 /* ---- no scrollbar under the band ----
  * An overflowing band is reached through the edge arrows
- * (@genoffice/ui ribbon-edge-scroll), the trackpad or the wheel. The 5px lane
+ * (@chaoffice/ui ribbon-edge-scroll), the trackpad or the wheel. The 5px lane
  * the scrollbar kept reserved goes back into the bottom padding, so the
  * content box, and with it every row line, stays where it was. */
 .ribbon-body::-webkit-scrollbar {

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Editor } from '@tiptap/core'
-import { parseDocx, saveDocx, type Run } from '@genoffice/docx-engine'
+import { parseDocx, saveDocx, type Run } from '@chaoffice/docx-engine'
 import { describe, expect, it } from 'vitest'
 import {
   buildDocx,

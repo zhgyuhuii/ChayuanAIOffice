@@ -13,7 +13,7 @@ import {
   UniverInstanceType,
 } from '@univerjs/core'
 import { FUniver } from '@univerjs/core/facade'
-import { LANGS } from '@genoffice/i18n'
+import { LANGS } from '@chaoffice/i18n'
 import { UniverSheetsPlugin } from '@univerjs/sheets'
 import '@univerjs/sheets/facade'
 import {

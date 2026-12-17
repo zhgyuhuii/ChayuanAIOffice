@@ -1,13 +1,9 @@
-<<<<<<< HEAD
-import { advanceWidths, familyVerticalMetrics, isFamilyInstalled } from '@chaoffice/font-metrics'
-=======
 import {
   advanceWidths,
   arabicContextualForms,
   familyVerticalMetrics,
   isFamilyInstalled,
-} from '@genoffice/font-metrics'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
+} from '@chaoffice/font-metrics'
 import {
   HeuristicMetrics,
   type FontMetrics,

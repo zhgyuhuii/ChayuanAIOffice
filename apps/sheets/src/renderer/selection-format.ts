@@ -1,11 +1,6 @@
 import { BaselineOffset, BooleanNumber, type IStyleData, WrapStrategy } from '@univerjs/core'
-
-<<<<<<< HEAD
-=======
-import { isAccountingPattern } from './numfmt-dialog'
 import { isCurrencyLiteral } from './regional-format'
 
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 /// One OOXML indent step rendered as left cell padding, in px — roughly the
 /// width of three spaces at the default 11pt font.
 /// The padding is the only on-screen model for indent, so converting back

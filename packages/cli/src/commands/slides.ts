@@ -1,14 +1,13 @@
 import { fontsDetail } from '../formats/font-menu'
 import { existsSync, readFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
-import { imageGenerationAvailable } from '@genoffice/ai-provider'
+import { imageGenerationAvailable } from '@chaoffice/ai-provider'
 import {
   generateImageTool,
-  hasGskAuth,
-  imageSearchTool,
+    imageSearchTool,
   localMediaRoots,
   readAiSettingsFile,
-} from '@genoffice/ai-search'
+} from '@chaoffice/ai-search'
 import { aiSettingsPath, prepareCloud } from '../cloud'
 import { PickError, resolveDeckImages, writeContactSheets } from '../formats/deck-images'
 import { loadGeneratedImage } from './image'
@@ -538,7 +537,7 @@ async function images(
   await prepareCloud(ctx.env)
   const settings = aiSettingsPath(ctx.env)
   // pictures are generated where GenOffice has image generation configured, and not planned for otherwise
-  const canGenerate = imageGenerationAvailable(readAiSettingsFile(settings), hasGskAuth())
+  const canGenerate = imageGenerationAvailable(readAiSettingsFile(settings), false)
   // the style of this deck is the one beside its outline, not one a folder above
   const styleFile = join(dirname(path), 'style.json')
   const look = existsSync(styleFile)
@@ -572,7 +571,6 @@ async function images(
             const r = await generateImageTool(
               settings,
               { prompt: look ? `${prompt}\n\n${look}` : prompt, aspectRatio: aspect },
-              { mediaRoots: localMediaRoots() },
             )
             if (!r.url) throw new Error(r.error ?? 'image generation failed')
             return loadGeneratedImage(r.url)

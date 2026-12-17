@@ -182,16 +182,7 @@ import type {
   TemplateEntry,
   TemplatePreviewRect,
 } from '../shared/ipc'
-<<<<<<< HEAD
 import { ATTACHMENT_IMAGE_EXTS, MARKDOWN_MEDIA_DIR_TOKEN, type ContextMenuRequest, type MarkdownImage } from '../shared/ipc'
-=======
-import {
-  ATTACHMENT_IMAGE_EXTS,
-  MARKDOWN_MEDIA_DIR_TOKEN,
-  MAX_COPY_IMAGE_META_CHARS,
-  type MarkdownImage,
-} from '../shared/ipc'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import {
   COMMANDS,
   toCommandMenuState,
@@ -271,6 +262,7 @@ import {
   validPrintPaper,
   validPrintScale,
 } from './print-args'
+import { MAX_COPY_IMAGE_META_CHARS } from '../shared/ipc'
 import { copyImageDisplaySize, validCopyImageDataUrl } from './copy-image-guard'
 import { printPdfViaCups } from '@chaoffice/electron-utils/print-cups'
 import { printOutcome } from '@chaoffice/electron-utils/print-job'

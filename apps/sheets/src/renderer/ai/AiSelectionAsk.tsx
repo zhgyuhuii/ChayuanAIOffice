@@ -1,9 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-<<<<<<< HEAD
-import { useAiPanelPrefs, useImeEnterGuard } from '@chaoffice/ui'
-=======
-import { IconAiSpark, useAiPanelPrefs, useImeEnterGuard } from '@genoffice/ui'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
+import { IconAiSpark, useAiPanelPrefs, useImeEnterGuard } from '@chaoffice/ui'
 import { useI18n } from '../i18n/locale'
 import {
   selectionAskPosition,

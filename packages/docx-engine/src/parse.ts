@@ -9671,7 +9671,6 @@ function imageMeta(xml: string, ctx?: BuildContext): ImageMeta {
     }
   }
   const effects = blipEffectsOf(xml)
-<<<<<<< HEAD
   // a:lum 走本地 imageLum 可编辑通道；imageEffects 只保留灰度/双色调，避免渲染时双重滤镜
   if (effects) {
     const fx: NonNullable<typeof meta.imageEffects> = {
@@ -9690,11 +9689,6 @@ function imageMeta(xml: string, ctx?: BuildContext): ImageMeta {
     }
     if (fr.l || fr.t || fr.r || fr.b) meta.imageFillRect = fr
   }
-=======
-  if (effects) meta.imageEffects = effects
-  const fillRect = blipFillRectOf(xml)
-  if (fillRect) meta.imageFillRect = fillRect
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
   const anchor = /<wp:anchor[^>]*>/.exec(xml)?.[0]
   if (anchor) {
     const wrapDistance = (attr: string): number | undefined => {

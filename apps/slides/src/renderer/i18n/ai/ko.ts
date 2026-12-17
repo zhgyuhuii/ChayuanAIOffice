@@ -1,3 +1,5 @@
+import type { zh } from './zh'
+
 
 export const ko = {
   aiInputPlaceholderGen: '만들 프레젠테이션을 설명하거나 질문하세요',
@@ -333,6 +335,5 @@ export const ko = {
   aiFailNewElement: '새 요소',
   aiLabelInsertSmartart: 'SmartArt 삽입',
   aiSumFromScratchGuard: '{label}: 처음부터 생성하려면 generate_deck을 사용하세요',
-}
   aiSumCreatedDocument: '{name} 생성됨',
 } satisfies Record<keyof typeof zh, string>

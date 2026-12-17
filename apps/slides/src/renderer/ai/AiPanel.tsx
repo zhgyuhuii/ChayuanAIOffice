@@ -2,6 +2,15 @@ import {
   AiSkillChips,
   AiSkillsMenu,
   useImeEnterGuard,
+  AiRollbackButton,
+  AiRolledBackNote,
+  AiWorkSession,
+  GensparkRetryIcon,
+  markRolledBack,
+  planWorkSessions,
+  settleRolledBack,
+  unmarkRolledBack,
+  boundRollbackPoints,
 } from '@chaoffice/ui'
 import React, { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react'
 import { createSlidesMediaSkill } from './media-skill'
@@ -529,6 +538,8 @@ function AiConversationBody({ conversation,
     },
   })
   const [chat, setChat] = useState<ChatEntry[]>([])
+  // which assistant rounds share one work-session row (one pass over the transcript)
+  const workPlan = planWorkSessions(chat)
   /** Past conversation restored from JSONL (read-only transcript, not fed to the model) */
   const [historicChat, setHistoricChat] = useState<ChatEntry[]>([])
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null)
@@ -3219,8 +3230,7 @@ function AiConversationBody({ conversation,
                 onAddFile={() => void pickAttachments()}
                 onManage={() => void window.slidesApi.openSkillsSettings?.().catch(() => {})}
               />
-              <AiModelPicker bridge={MODEL_BRIDGE} lang={lang} />
-              {busy ? (
+                            {busy ? (
                 <button
                   className="ai-send-btn ai-stop-btn"
                   onClick={cancel}

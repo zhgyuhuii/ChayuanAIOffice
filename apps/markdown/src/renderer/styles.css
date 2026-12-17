@@ -249,7 +249,6 @@ html[data-doc-theme='light'] .doc-page {
   background: var(--md-paper-light);
 }
 
->>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
 .status-bar {
   flex: 0 0 auto;
   display: flex;
@@ -1686,7 +1685,6 @@ html.markdown-graph-open .ribbon-tabs {
   transform: scale(0.98);
 }
 
-<<<<<<< HEAD
 /* Version snapshots footer (same as docs) */
 .ai-versions {
   border-top: 1px solid var(--border);
@@ -1861,8 +1859,6 @@ html.markdown-graph-open .ribbon-tabs {
   opacity: 0.45;
 }
 
-=======
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 /* ── pdfjs text layer (select/copy); structure requirements per pdfjs TextLayer ── */
 
 /* Matches pdf.js's official text_layer.css: spans laid out in unrotated page space,
@@ -3745,7 +3741,7 @@ div.tiptap-mathematics-render {
 }
 
 /* ---- no scrollbar under the band: edge arrows instead ----
- * (@genoffice/ui ribbon-edge-scroll). The collapse chevron owns the band's
+ * (@chaoffice/ui ribbon-edge-scroll). The collapse chevron owns the band's
  * bottom corner on the side the band ends, so the arrow's plate stands just
  * inside it instead of under it. */
 .ribbon > .ribbon-edge-end:dir(ltr),
@@ -3831,7 +3827,6 @@ div.tiptap-mathematics-render {
   flex: 0 0 1px;
   min-width: 1px;
   margin-inline: -0.5px;
->>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
 }
 
 /* ---- AI pane edges, as on the Docs and Sheets chrome ----

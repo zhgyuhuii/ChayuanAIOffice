@@ -4,16 +4,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { defaultRegistry } from '../src/cli'
-<<<<<<< HEAD
+import { withSheetsThatFit } from '../src/mcp/deck'
 import { DECK_TOOLS } from '../src/mcp/deck'
 import { createContext, disposeContext, type McpContext } from '../src/mcp/run'
-=======
-import { DECK_TOOLS, withSheetsThatFit } from '../src/mcp/deck'
-import { loadCatalog } from '../src/commands/guide'
-import type { GuideDomain } from '../src/op-catalog'
-import { forbiddenConstructs } from '../src/mcp/op-schemas'
-import { createContext, disposeContext, runJson, type McpContext } from '../src/mcp/run'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import { createMcpServer } from '../src/mcp/server'
 import {
   buildArgv,
@@ -267,54 +260,9 @@ describe('mcp server', () => {
       expect(unknownConstructs(schema), tool.name).toEqual([])
     }
     const bytes = JSON.stringify(list).length
-<<<<<<< HEAD
     // local schemas are flat zod shapes (no per-op catalog); measured ~31 KB
     expect(bytes).toBeLessThanOrEqual(48 * 1024)
     expect(bytes).toBeGreaterThan(20 * 1024)
-=======
-    // 106 KB: the slides catalog grew with the chart, show, table, format and diagram ops,
-    // then the three whiteboard tools came in, then their look and arrangement ops, then deck_images,
-    // then a page correction as changes
-    expect(bytes).toBeLessThanOrEqual(108 * 1024)
-    expect(bytes).toBeGreaterThan(60 * 1024)
-  })
-
-  it('creates, reads and edits a whiteboard through the tools', async () => {
-    const file = join(dir, 'board.whiteboard')
-    const created = await call('create_whiteboard', {
-      title: 'Plan',
-      ops: [
-        { op: 'add', shape: 'note', x: 0, y: 0, text: 'A', id: 'a' },
-        { op: 'add', shape: 'note', x: 300, y: 0, text: 'B', id: 'b' },
-        { op: 'connect', from: 'a', to: 'b' },
-      ],
-      out: file,
-    })
-    expect(created.isError).toBe(false)
-    const read = await call('whiteboard_read', { file })
-    const objects = read.json().detail.objects as { id: string; type: string; from?: string }[]
-    expect(read.json().detail.title).toBe('Plan')
-    expect(objects.map((o) => o.type)).toEqual(['note', 'note', 'arrow'])
-    expect(objects[2]!.from).toBe(objects[0]!.id)
-
-    const edited = await call('whiteboard_apply', {
-      file,
-      ops: [
-        { op: 'update', id: objects[0]!.id, color: '#bfdbfe' },
-        { op: 'delete', id: objects[1]!.id },
-      ],
-    })
-    expect(edited.isError).toBe(false)
-    const after = (await call('whiteboard_read', { file })).json().detail
-    // the connector that ended at the deleted note stays, as it does in the editor
-    expect(after.objects.map((o: { id: string }) => o.id)).not.toContain(objects[1]!.id)
-    expect(after.objects[0]).toMatchObject({ id: objects[0]!.id, color: '#bfdbfe' })
-
-    const typo = await call('whiteboard_apply', { file, ops: [{ op: 'remove', id: 'x' }] })
-    expect(typo.isError).toBe(true)
-    expect(typo.json().detail.failures[0]).toMatchObject({ index: 0, reason: 'unknown_op' })
-    expect((await call('guide', { domain: 'whiteboard' })).text).toContain('connect {from, to')
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
   })
 
   it('leaves op validation to the CLI: a typo or a wrong field type gets the structured op error', async () => {

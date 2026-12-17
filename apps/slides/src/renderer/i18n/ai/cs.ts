@@ -1,3 +1,5 @@
+import type { zh } from './zh'
+
 
 export const cs = {
   aiInputPlaceholderGen: 'Popište prezentaci, kterou chcete vygenerovat, nebo se na cokoli zeptejte',
@@ -333,6 +335,5 @@ export const cs = {
   aiFailNewElement: 'Nový prvek',
   aiLabelInsertSmartart: 'Vložit SmartArt',
   aiSumFromScratchGuard: '{label}: k vytvoření od začátku použijte generate_deck',
-}
   aiSumCreatedDocument: 'Vytvořeno: {name}',
 } satisfies Record<keyof typeof zh, string>

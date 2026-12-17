@@ -122,7 +122,6 @@ export {
 export { RibbonEdgeScroll, ribbonEdges, type RibbonEdges } from './ribbon-edge-scroll'
 export { ribbonMotionRunning, withRibbonMotion, type RibbonMotionSpec } from './ribbon-fit-motion'
 export { AiTypingIndicator } from './AiTypingIndicator'
-<<<<<<< HEAD
 export {
   DockShell,
   isMacStandaloneWindow,
@@ -149,8 +148,6 @@ export { AiTabConfirm } from './AiTabConfirm'
 export { AiConversationsEmpty, type AiConversationsEmptyLabels } from './AiConversationsEmpty'
 export { AI_CONTINUE_INSTRUCTION } from './aiContinuation'
 export { ChayuanAiMark } from './ChayuanAiMark'
-export { IconSend, IconStop, type IconProps } from './icons'
-=======
 export { AiRollbackButton, AiRolledBackNote } from './AiRollbackButton'
 export {
   boundRollbackPoints,
@@ -174,7 +171,6 @@ export {
   IconStop,
   type IconProps,
 } from './icons'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 export { InkPenGlyph, type InkPenGlyphKind } from './ink-pen-glyph'
 export { Markdown, type MarkdownNav } from './Markdown'
 export { MessageActions } from './MessageActions'

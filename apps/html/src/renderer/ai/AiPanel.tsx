@@ -36,6 +36,15 @@ import {
   AiSkillsMenu,
   type DockChrome,
   type KbCitation,
+  AiRollbackButton,
+  AiRolledBackNote,
+  AiWorkSession,
+  boundRollbackPoints,
+  GensparkRetryIcon,
+  markRolledBack,
+  planWorkSessions,
+  settleRolledBack,
+  unmarkRolledBack,
 } from '@chaoffice/ui'
 import { MessageActions } from '@chaoffice/ui'
 import { aiLangDirective, t as tGlobal, useI18n, type StringKey } from '../i18n/locale'
@@ -334,6 +343,8 @@ function AiConversationBody({
   const [legacyTab, selectTab] = usePanelTab('aihtml.aiTab', aiTabs)
   const tab = convMode ? 'chat' : legacyTab
   const [chat, setChat] = useState<ChatEntry[]>([])
+  // which assistant rounds share one work-session row (one pass over the transcript)
+  const workPlan = planWorkSessions(chat)
   const [prompt, setPrompt] = useState('')
   const [busy, setBusy] = useState(false)
   /** wall-clock start of the current run: the running work-session row counts up from it */
@@ -786,10 +797,10 @@ function AiConversationBody({
               clarifyResolverRef.current = resolve
               setActiveClarify(questions)
             }),
-          confirmBrief: (brief) =>
+          confirmBrief: (brief, mode) =>
             new Promise((resolve) => {
               briefResolverRef.current = resolve
-              setActiveBrief(brief)
+              setActiveBrief({ brief, mode })
             }),
           writePage: (spec, signal) => runPageWriterRef.current(spec, signal),
           planBrief: (spec, signal) => runBriefWriterRef.current(spec, signal),
@@ -1606,7 +1617,6 @@ function AiConversationBody({
               {entry.role === 'assistant' && !entry.streaming && entry.text && (
                 <MessageActions text={entry.text} fileNameStem="ai-reply" />
               )}
-              {hasTools && <ToolChipList tools={entry.tools!} />}
               {entry.interrupted && (
                 <span className="ai-msg-interrupted-badge">{t('aiTurnInterrupted')}</span>
               )}
@@ -1703,25 +1713,6 @@ function AiConversationBody({
         })}
       </div>
 
-      {tab === 'chat' && snapshots.length > 0 && (
-        <div className="ai-versions">
-          <div className="ai-versions-title">
-            <IconClock />
-            {t('aiSnapshotsTitle')}
-          </div>
-          {snapshots.map((s, i) => (
-            <div key={i} className="ai-version-row">
-              <span className="ai-version-label" data-tip={s.label}>
-                <span className="ai-version-time">{s.time}</span>
-                {s.label}
-              </span>
-              <button className="ai-version-rollback" disabled={busy} onClick={() => rollback(s)}>
-                {t('aiRollback')}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
 
       {!convMode && <AssistantTab items={assistantItems} hidden={tab !== 'assistant'} libraryApp="html" onRunPrompt={(p) => send(p)} />}
       {tab === 'assistant' && <AssistantLibraryBrowser app="html" onRun={(p) => { send(p); selectTab('chat') }} />}
@@ -1924,8 +1915,7 @@ function AiConversationBody({
                 onAddFile={() => void pickAttachments()}
                 onManage={() => void window.htmlApi.openSkillsSettings?.()}
               />
-              <AiModelPicker bridge={MODEL_BRIDGE} lang={lang} />
-            </>
+                          </>
           }
         />
       </div>

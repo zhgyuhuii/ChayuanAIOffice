@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-import { pictureCropOf } from '@chaoffice/docx-engine'
-=======
-import { pictureCropOf, type ImageEffects } from '@genoffice/docx-engine'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
+import { pictureCropOf, type ImageEffects } from '@chaoffice/docx-engine'
 
 /**
  * DrawingML picture transform (pic a:xfrm rot / flipH / flipV) as CSS.

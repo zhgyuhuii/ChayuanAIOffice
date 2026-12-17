@@ -3,16 +3,12 @@ import type { Editor } from '@tiptap/core'
 import { Fragment as PmFragment } from '@tiptap/pm/model'
 import type { Mark as ProseMirrorMark, Node as PmDocNode, Schema } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
-<<<<<<< HEAD
-import { generateTocFieldXml, type TabStop, type TocEntry } from '@chaoffice/docx-engine'
-=======
 import {
   generateTocFieldXml,
   runPictureAltOf,
   type TabStop,
   type TocEntry,
-} from '@genoffice/docx-engine'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
+} from '@chaoffice/docx-engine'
 import { isEastAsianFontName } from '../font-list'
 import { t } from '../i18n/locale'
 import {

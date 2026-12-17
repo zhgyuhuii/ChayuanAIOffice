@@ -16,7 +16,7 @@ import {
   familyKey as key,
   resolveFamily,
   scriptOfText,
-} from '@genoffice/pipelines/slides/font-resolve'
+} from '@chaoffice/pipelines/slides/font-resolve'
 import {
   deckStyleFamilies,
   formatDeckStyle,
@@ -29,7 +29,7 @@ export {
   resolveFamily,
   rewriteSpecFonts,
   scriptOfText,
-} from '@genoffice/pipelines/slides/font-resolve'
+} from '@chaoffice/pipelines/slides/font-resolve'
 
 export interface FontOption {
   family: string

@@ -10890,7 +10890,6 @@ body.docs-crop-active
   color: var(--color-text-primary);
 }
 
-<<<<<<< HEAD
 /* ---- Assistant tab: one-click action list (icon + name + description) ---- */
 
 .ai-assistant {
@@ -11054,8 +11053,6 @@ body.docs-crop-active
   gap: 6px;
 }
 
-=======
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 /* Boundary between the restored transcript and the live turn */
 /* clickable starter prompts in the empty state — suggestion chips:
  * 30px-radius outline pills, 13px/400 */
@@ -16015,7 +16012,7 @@ ruby.doc-ruby[data-ruby-align='right'] > rt {
   display: inline-flex;
 }
 
-/* The pen glyphs are one shared family (@genoffice/ui InkPenGlyph): the
+/* The pen glyphs are one shared family (@chaoffice/ui InkPenGlyph): the
  * outline is the toolbar ink and the pen's colour — `--ink-pen-color`, set by
  * the slot — fills the tip alone. Stroked in the pen's own colour, a pale ink
  * (the default yellow highlighter, white) vanished into the band. */
@@ -22904,7 +22901,7 @@ span[data-ea-brackets='curly']::after {
 
 /* ---- no scrollbar under the band ----
  * An overflowing band is reached through the edge arrows
- * (@genoffice/ui ribbon-edge-scroll), the trackpad or the wheel. The 5px lane
+ * (@chaoffice/ui ribbon-edge-scroll), the trackpad or the wheel. The 5px lane
  * the scrollbar kept reserved goes back into the bottom padding, so the
  * content box, and with it every row line, stays where it was. */
 .ribbon-body::-webkit-scrollbar {

@@ -554,12 +554,8 @@ const api: SlidesApi = {
   getLinkedDeckSlides: () => ipcRenderer.invoke('slides:linked-deck-slides'),
   getTransitionSoundUrl: (slideIndex: number) =>
     ipcRenderer.invoke('slides:get-transition-sound-url', slideIndex),
-<<<<<<< HEAD
-=======
   getEffectSoundUrl: (slideIndex: number, rId: string) =>
     ipcRenderer.invoke('slides:get-effect-sound-url', slideIndex, rId),
-  getShowTiming: (slideIndex: number) => ipcRenderer.invoke('slides:get-show-timing', slideIndex),
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
   setAdvanceTimes: (op: SetAdvanceTimesOp) => ipcRenderer.invoke('slides:set-advance-times', op),
   getAdvanceTime: (slideIndex: number) => ipcRenderer.invoke('slides:get-advance-time', slideIndex),
   getShowTiming: (slideIndex: number) => ipcRenderer.invoke('slides:get-show-timing', slideIndex),

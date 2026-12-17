@@ -1,3 +1,5 @@
+import type { zh } from './zh'
+
 
 export const vi = {
   aiInputPlaceholderGen: 'Mô tả bài thuyết trình cần tạo, hoặc hỏi bất kỳ điều gì',
@@ -333,6 +335,5 @@ export const vi = {
   aiFailNewElement: 'Phần tử mới',
   aiLabelInsertSmartart: 'Chèn SmartArt',
   aiSumFromScratchGuard: '{label}: sử dụng generate_deck để tạo mới từ đầu',
-}
   aiSumCreatedDocument: 'Đã tạo {name}',
 } satisfies Record<keyof typeof zh, string>

@@ -4,7 +4,7 @@
  * probe 2026-12-16, genoffice#2994).
  */
 import { Editor } from '@tiptap/core'
-import { parseDocx, saveDocx, type Run } from '@genoffice/docx-engine'
+import { parseDocx, saveDocx, type Run } from '@chaoffice/docx-engine'
 import { describe, expect, it } from 'vitest'
 import { buildDocx } from '../../../packages/docx-engine/tests/helpers/build-docx'
 import { blocksToPmDoc, pmDocToSavePlan, type PmNode } from '../src/renderer/editor/convert'

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
-<<<<<<< HEAD
+import { isFamilyInstalled } from '@chaoffice/font-metrics'
 import { HeuristicMetrics } from '@chaoffice/pptx-render'
-=======
-import { isFamilyInstalled } from '@genoffice/font-metrics'
-import { HeuristicMetrics } from '@genoffice/pptx-render'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import { InstalledFontMetrics } from '../src/formats/installed-font-metrics'
 
 const style = (fontFamily: string) => ({ fontFamily, fontSizePx: 24, bold: false, italic: false })

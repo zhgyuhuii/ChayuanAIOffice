@@ -5,24 +5,18 @@ import {
   KOREAN_FAMILIES,
   SIMPLIFIED_CJK_FAMILIES,
   TRADITIONAL_CJK_FAMILIES,
-<<<<<<< HEAD
 } from '@chaoffice/i18n'
-import { fontMenuGroups, type FontChoice, type FontScript } from '@chaoffice/pipelines/slides'
-import { BUILTIN_FONT_FAMILIES } from '@chaoffice/ui/font-list'
-=======
-} from '@genoffice/i18n'
 import {
+  DeckStyle,
   familySpellings,
   fontMenuGroups,
-  mapDeckStyleFamilies,
   resolveFamily,
-  type DeckStyle,
+  mapDeckStyleFamilies,
   type FontChoice,
   type FontScript,
   type FontSettling,
-} from '@genoffice/pipelines/slides'
-import { BUILTIN_FONT_FAMILIES } from '@genoffice/ui/font-list'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
+} from '@chaoffice/pipelines/slides'
+import { BUILTIN_FONT_FAMILIES } from '@chaoffice/ui/font-list'
 
 function scriptOf(family: string): FontScript {
   if (SIMPLIFIED_CJK_FAMILIES.includes(family)) return 'sc'

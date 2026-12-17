@@ -6,7 +6,7 @@ import JSZip from 'jszip'
 import { Editor } from '@tiptap/core'
 import { closeHistory } from '@tiptap/pm/history'
 import { CellSelection } from '@tiptap/pm/tables'
-import { parseDocx, readSections } from '@genoffice/docx-engine'
+import { parseDocx, readSections } from '@chaoffice/docx-engine'
 import { buildDocx } from '../../../packages/docx-engine/tests/helpers/build-docx'
 import { editorExtensions } from '../src/renderer/editor/extensions'
 import {

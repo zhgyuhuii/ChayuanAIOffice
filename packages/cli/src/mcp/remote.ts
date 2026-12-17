@@ -65,30 +65,16 @@ export function urlErrorOutcome(tool: ResolvedTool, err: unknown): Outcome {
 }
 
 /**
-<<<<<<< HEAD
  * Adds `output_url` (and a `url` per detail.files entry) to the envelope and
  * returns the content blocks that carry the output file: the bytes as an
  * embedded resource when small, a resource_link otherwise.
-=======
- * Adds `output_url` (and a `url` per `detail.files` / `detail.previews` /
- * `detail.not_attached` entry) to the envelope and returns the content blocks that carry the output file:
- * the bytes as an embedded resource when small, a resource_link otherwise.
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
  */
 export function attachOutputs(ok: JsonOk, ctx: McpContext): CallToolResult['content'] {
   const files = ctx.files
   const base = ctx.baseUrl
   if (!files || !base) return []
   const content: CallToolResult['content'] = []
-<<<<<<< HEAD
   const listed = (ok.detail?.files as { path?: string; url?: string }[] | undefined) ?? []
-=======
-  const listed = [
-    ...((ok.detail?.files as unknown[] | undefined) ?? []),
-    ...((ok.detail?.previews as unknown[] | undefined) ?? []),
-    ...((ok.detail?.not_attached as unknown[] | undefined) ?? []),
-  ].filter((f): f is { path?: string; url?: string } => !!f && typeof f === 'object')
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
   for (const f of listed) {
     if (f.path && isFile(f.path)) f.url = files.urlFor(files.expose(f.path), base)
   }

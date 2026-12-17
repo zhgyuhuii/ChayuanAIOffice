@@ -7033,10 +7033,9 @@ function registerHomeIpc(): void {
   // LOCAL(2026-09-22, f5247d3..476e5023): 上游 #560 openPath 长度/空串守卫并入本地
   // remote 物化+dock 结构(本地 routeDocumentPath 语义保留)；R49 并入上游开启状态回执
   // （'refused'/'missing'，供渲染端区分打不开的原因），dock 形参经 openDocumentPath 透传
-  ipcMain.handle(HOME_CHANNELS.openPath, (event, path: unknown, options?: { dock?: boolean }) => {
   ipcMain.handle(HOME_CHANNELS.openPath, (event, path: unknown, opts?: unknown) => {
     if (typeof path !== 'string' || !path || path.length > 4096) return 'refused'
-    const dock = options?.dock === true
+    const dock = (opts as { dock?: boolean } | undefined)?.dock === true
     if (isRemoteUri(path)) {
       // materialize the object into the local cache, then open that copy; its
       // file-backed identity routes saves back to the bucket (consensus Q4)

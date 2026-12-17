@@ -1,9 +1,13 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { createI18n, htmlDir, htmlLang, type Lang, type Params } from '@chaoffice/i18n'
+import { createI18n, htmlDir, htmlLang, type Lang, type LangDicts, type Params } from '@chaoffice/i18n'
 import { strings } from './strings'
 
-const translate = createI18n(strings)
+// LOCAL(R52 快照 12-17 适配): upstreamStrings 的 fillForm 等分片展开在 TS 里是 11 成员
+// union，叠加 upstreamDelta 后 createI18n 的 D extends Record<string,string> 约束推理失败；
+// 值面无缺损（运行时键全部在位），故以 zh 的 keyof 显式单化 D——StringKey 的字面量键检查
+// （第 8 行）不受影响。docs/sheets 等编辑器的表无分片 union，不涉此断言。
+const translate = createI18n(strings as unknown as LangDicts<typeof strings.zh>)
 
 export type StringKey = keyof typeof strings.zh
 export type TFunc = (key: StringKey, params?: Params) => string

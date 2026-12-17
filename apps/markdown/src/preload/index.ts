@@ -24,7 +24,6 @@ const api: MarkdownApi = {
   skillText: (name: string) => ipcRenderer.invoke('ai:skill-text', name),
   consumePending: () => ipcRenderer.invoke(MARKDOWN_CHANNELS.consumePending),
   consumeAiContent: () => ipcRenderer.invoke(MARKDOWN_CHANNELS.consumeAiContent),
-  openSourcePath: (path: string) => ipcRenderer.invoke('home:open-path', path),
   openSourcePath: (path: string, opts?: { page?: number }) =>
     ipcRenderer.invoke('home:open-path', path, opts),
   resolveWikiLinks: (request) => ipcRenderer.invoke(MARKDOWN_CHANNELS.resolveWikiLinks, request),

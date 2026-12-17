@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactElement } from 'react'
-import { Dropdown } from '@genoffice/ui'
+import { Dropdown } from '@chaoffice/ui'
 import { useI18n } from '../i18n/locale'
 import type { StringKey } from '../i18n/locale'
 import type { Brief, BriefSection, BriefStyle } from '../document/brief'

@@ -1,11 +1,6 @@
-<<<<<<< HEAD
 import { getSystemShortDate } from '@chaoffice/xlsx-gateway/shared/short-date'
-import { DEFAULT_NUMFMT_OPTIONS, numfmtPattern, type NumfmtOptions } from './numfmt-dialog'
-=======
-import { getSystemShortDate } from '@genoffice/xlsx-gateway/shared/short-date'
 import { defaultNumfmtOptions, numfmtPattern, type NumfmtOptions } from './numfmt-dialog'
 import { regionalCurrency, SYSTEM_LONG_DATE } from './regional-format'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import { numberFormatLabel } from './selection-format'
 import type { StringKey } from './i18n/locale'
 

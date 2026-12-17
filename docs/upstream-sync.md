@@ -817,6 +817,42 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 
 用户报告：对话建文档与「最近」打开文档在 Windows/Linux 均报 `Cannot convert undefined or null to object`（文档编辑器状态栏，`appNewFailed`/`appOpenFailed`，即 `newFile`/`loadFile` 的 catch）。本机（mac）排查结论：**无法复现，且所有环境维度仿真全绿**——①用户确切代码（1.0.25 tag `6d2f1730e`）以 worktree 重建于隔离 profile 真机运行，空白新建/停靠链创建+自动保存/平台伪装（Win32、Linux x86_64 的 navigator.platform+UA+locale）/空存储/窄视口/HiDPI/深色/经典滚动条/CPU 20×/离线/字体延迟 8s 与全拦截，全部正常；②错误无 `ECode:` 前缀=渲染进程本地 TypeError（非 IPC 转发）；③运行时探针（`Object.*` 全包裹）记录一次健康启动的全部 127 个调用点，逐点核对均为库内部代码，静态收网（裸实参 `Object.*`/`Reflect.ownKeys` 全列表人工过目）无可随平台变空的实参；④上游仓无同款报错修复史（至 f444c55a）。**处置**：不做无根猜测性修复，改发「可诊断性」件——`packages/ui/src/file-error-origin.ts`（新本地件）导出 `errorOrigin`（Error 首帧 → `fnName (bundle.js:行号)`）与 `fileErrorDetail`（errno（code 或消息前缀）保持 `shortFileError` 原样，其余拼帧），docs `newFile`/`loadFile` 两处 catch 换用（LOCAL 标记在案）；守卫 `packages/ui/tests/file-error-origin.test.ts`（7 例：帧提取/无名帧/无栈/errno 不拼帧/IPC 前缀 errno/纯文本）。用户在下版或 `--enable-logging` 下重跑一次即可从失败文案或 stderr 读到确切抛出点。**遗留**：等用户回传帧定位后回本文件补根因；snap-1025 worktree 用后已移除。
 
+## 第五十二轮（2026-12-13..12-18 施工，上游 f444c55a..b3344ade（=v0.14.1121）38 提交全吸收，施工于 sync/r52——**typecheck 十工作区全绿收口，其余门禁未跑，合 main 未做**）
+
+> 上游 38 提交=三件巨快照（7cee0f72=12-13 #3198 423 文件 tag v0.14.835、7df0a4b1=12-15 #3225 221 文件 tag v0.14.953、b3344ade=12-17 #3256 422 文件 tag v0.14.1121）+35 件逐 pick。特性面：**vsdx-reader 新 workspace**（Visio .vsdx 导入白板）、**pdf file-backed 文档**（FileRangeTransport/StaleSourceError/openPdfFile，本地 loadPdfRanged 退役、incremental-update 留守 pdf-sign 链）、**slides ribbon fit+motion 模型**（@chaoffice/ui/ribbon-fit-motion+ribbon-fit.ts FIT_ORDER，本地动画面板组保号）、**sheets zoom-range**（stepZoomPercent/applyZoom）、**rollback points**（@chaoffice/ui/ai-rollback-points：boundRollbackPoints/markRolledBack/settleRolledBack/AiRollbackButton/AiRolledBackNote）、**work sessions**（planWorkSessions/AiWorkSession）、**ai-undo-anchor rebase**（docs #3206 epoch-tagged）、白板 #3210/#3212/#3238（connectors/line jumps/loop ports）、cli sheet recalc #3240、undici 6.29.2（CVE-2026-141997）、KB Ask AI PDF 页码深链 #3228（home:open-path 增 {page} → shell openPath gotoTabTarget）。
+
+### 施工形态
+
+- 分支 sync/r52 自 main=157395ed0 切出。35 件逐 pick+3 快照（保留原提交信息），终点=b3344ade 达成（HEAD=0e78fef5b）。适配提交：6159e627d(批A 金具)/cda2242d6(批B 品牌)/ef593c62b(白板 12-13 适配)/5c284c767(12-15 适配收口)，其后 12-17 快照适配全部在 sync/r52 工作树未提交层完成。
+- **白板收敛条件兑现**：上游已带原生 keyed i18n（i18n/app ×23 语+locale.tsx useI18n/t(StringKey)），本地 `t(en,cn)` 查找表按 whiteboard/src/renderer/i18n/index.ts 的 LOCAL 注释退役；本地特性面（WHITEBOARD_NAME 出口/公式·翻转 icons/mathjaxPlugin 织回 vite 配置/AiPanel provider 'genspark'→'chaoffice'）已并入上游 3081 行 App.tsx 版本。**未做**：DockShell/画笔色/web 构建链的真机验证（留 R53 冒烟）。
+- **pdf strings.ts 架构回正**：快照曾整文件替换洗掉本地多会话键族——最终态=main 原文件（upstreamStrings raw+localStrings spread 合并尾 `as const`）+ 新件 `strings-upstream-delta.ts`（上游 12-17 新键每语言差集 146 键，flat shard）以 `{...upstreamStrings.X, ...{ ...upstreamDelta.X, ...localStrings.X }}` 并入；`ribbonAiAssistant` 23 语品牌值按 main 回放（察元AIOffice/ChaAI Office）。locale.tsx 加 `as unknown as LangDicts<typeof strings.zh>` 断言（fillForm 等四分片在 TS 里是 11 成员 union，双扁平 spread 触发 createI18n 约束推理失败；值面无缺损，StringKey 字面量检查保留）。
+- **AiPanel 族裁决**（docs/pdf/html/markdown/slides 五端同判例）：本地多会话外壳保位；上游 rollback/work-session/model-picker 三件重放——rollback+work-session 全量接线（imports+workPlan 定义随 chat state+AiWorkSession 行）；**AiModelPicker+MODEL_BRIDGE 撤**（R50 #3162 判例：本地 ModelPickerButton+本地 bridge 承担，同排重复渲染）；**未定義即用两名（hasTools/ToolChipList/snapshots 画廊）按半成品撤**（html/markdown，上游无此物，系合并造物）；docs `fileNav`（#3228 filenav 引用开档）落 AiConversationBody（docNav 旁，两处 Markdown navs={[docNav,fileNav]}），外壳死定义撤；**docs workPlan/work-session 行未重放**（AiConversationBody 判定区，留 R53 首项）——pdf 已全量接线可作参照。
+
+### 《冲突与裁决清单》（三栏审计）
+
+| 上游意图 | 本地状态 | 裁决 |
+|---|---|---|
+| vsdx-reader workspace @genoffice/vsdx-reader | 品牌 @chaoffice/* | 更名收录（root test/typecheck 链已插） |
+| packages/ai-search gsk.ts+gsk.test 回归 | 本地 de-gensparked | `git rm` 维持删除（§5.3 拒收） |
+| hasGskAuth() 第三参 imageGenerationAvailable | 本地 2 参（_gskLoggedIn 虚参） | 调用点改 `false`，import 撤 |
+| AiModelPicker+MODEL_BRIDGE 五端 | ModelPickerButton+本地 bridge | 撤（同排重复） |
+| home:open-path {page}+gotoTabTarget | 本地 dock 形参 | 双参并存（dock+page），shell preload dedup 保 opts 版 |
+| confirmBrief(brief) | tools.ts 契约 (brief,mode) | 实现改两参 setActiveBrief({brief,mode}) |
+| 白板 vite 配置重写 | 本地 mathjaxPlugin | 上游底座+织回 mathjaxSources/mathjaxPlugin（LOCAL(R51) 注释在案） |
+| docs ribbon-tabs img 图标 | 上游改 SVG | 本地 img+PNG 复位（W42 判例；`git checkout HEAD -- assets/` 抢救） |
+| para-layout 金具 | 本地品牌族名字宽 | PARA_LAYOUT_GOLDEN_UPDATE=1 重算（R38/R40 同款） |
+| deck-spec CreateDocumentRequest/Result | 本地 docs/shared/ipc 为源 | slides shared/ipc 转 re-export；slides-skill/shell 同源 |
+| genoffice#NNNN 测试注释/tmpdir 前缀 | 入库先例 | 豁免维持 |
+
+### 门禁状态（诚实账）
+
+- **typecheck：十工作区全绿（0 错误）**——shell/docs/sheets/slides/pdf/markdown/html/whiteboard/cli/ui 全部 `tsc --noEmit` 0。修复轨迹：shell 486→0（根因=合并产物双 `ipcMain.handle(openPath` 开行+preload openPath 丢 `},`+成员重复+docs shared/ipc 常量被静默丢）、docs 53→0、sheets 28→0、slides 55→0、pdf 40→0、markdown 24→0、html 26→0、cli 66→0。
+- **未跑**：各工作区 vitest 全量、根测试链、lint、check:*（skill-version/theme-colors/word-truths/help-langs/english-comments）、build:web、cargo（xlsx-engine 4 个 .rs 变更需重编）、真机冒烟。
+- **未做**：undici lock 重生成（package.json 已 bump ^6.29.2，lockfile 未重生成——Q5 规则手工 bump，锁待 `npm install`）、版本六段（1.0.26.0.14.1121 待发版轮）、合 main、三仓推送。
+- **已知挂账**：docs work-session 行未重放（见上）；slides/styles.css 等 6 处 styles.css+update.ts+odf2ooxml vitest.config @genoffice→@chaoffice 已随轮清扫；上游 zh-TW strings 自带印地语残留条目（upstream 原样，门禁如报警按豁免处理）。
+
+**R52 起点=f444c55a，终点=b3344ade**（=upstream/main 当前）。分支链：38 pick（6159e627d 前后）+适配 4 提交+12-17 适配层（本次提交收口）。下轮 R53 起点=b3344ade。
+
 ## 第五十轮（2026-12-11，上游 53229eda..f444c55a（=v0.14.625-17-gf444c55a）13 提交全吸收逐 pick，施工于 sync/r50；区间无新 tag（HEAD describe=v0.14.625-17）——六段维持 1.0.25.0.14.625，chaofficeUpstreamVersion 维持 0.14.625（R48 先例：区间无新 tag 六段不动））
 
 > 上游 13 提交=**docs 四件**（#3157 右击选中表格单元格保持选区/#3158 制表符格式标记箭头/#3180 NBSP 度数符标记/#3141 文档字重计表格单元格→巨表进阅读模式+#3154 内容控件内 TOC 修订保留（docx-engine compare/parse/patch/revision-xml））+ **sheets 三件**（#3159 R/C 定义名拒绝/#3183 阿拉伯文退格逐字删（delete-grapheme）/#3175 公式插入目标单元格实时预览（function-formula-preview））+ **ai 三件**（#3162 OpenAI 选择器列 key 可达 chat 模型（live-models）/=#3164 大件「仅选中请求+框选区域」：docs Selection only pill+ai-scope-guard 事务过滤器+selection-only context、pdf AiRegionLayer 拖矩形框选（View 按钮+页右键）+区域文字/图片随视觉模型发送、agent-core AgentRunOptions.isolated+requestMessages）+ **shell 三件**（#3178 Home 驻留+Stay on Home 设置+addBackgroundTab/homeIsActive/#3179 整夹加星 starFolderFiles/#3167 语义）+ **pptx-engine 一件**（#3163 图表日期类别月/星期 locale 全称）。

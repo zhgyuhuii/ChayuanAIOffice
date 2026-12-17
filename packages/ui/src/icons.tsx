@@ -38,8 +38,6 @@ export function IconStop(props: IconProps) {
   )
 }
 
-<<<<<<< HEAD
-=======
 /** The AI sparkle: one soft four-point star, filled, edge to edge on a 36 canvas. Marks an AI action
  *  wherever it starts from the document (the Ask AI entry beside a selection), in every editor.
  *  Sized from the label it stands beside, not in pixels: the star fills its box, so at 0.8em it is
@@ -59,7 +57,7 @@ export function IconAiSpark({ size = '0.8em' }: { size?: number | string }) {
   )
 }
 
-/** Filled return arrow (↵) on the composer's send button: the Genspark glyph, drawn on a 24 canvas. */
+/** Filled return arrow (↵) on the composer's send button: the upstream composer glyph, drawn on a 24 canvas. */
 export function IconComposerEnter({ size = 24 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -81,7 +79,6 @@ export function IconComposerStop({ size = 14 }: IconProps) {
   )
 }
 
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 /** pencil for the queued-message edit action */
 export function IconPencil(props: IconProps) {
   return (

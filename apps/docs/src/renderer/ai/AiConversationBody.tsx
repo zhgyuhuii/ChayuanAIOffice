@@ -53,6 +53,7 @@ import {
   AiQueueStrip,
   AI_QUEUE_LABELS,
   AiUsageChip,
+  createFileNav,
   addTokenUsage,
   useChatRunQueue,
   useKbAugment,
@@ -813,6 +814,12 @@ export function AiConversationBody({
     },
   }
 
+  // [name](filenav:///abs/path) citations open the cited file in its own app
+  // (R52 #3228 KB PDF citation deep-links; page opt rides home:open-path)
+  const fileNav = createFileNav((path, page) => {
+    void window.desktop.openSourcePath(path, page !== undefined ? { page } : undefined)
+  })
+
   // follow the stream, but stop yanking once the user scrolls up to read
   useEffect(() => {
     if (stickToBottomRef.current) {
@@ -1243,7 +1250,7 @@ export function AiConversationBody({
                   <div dir="auto">
                     <Markdown
                       text={entry.text}
-                      nav={docNav}
+                      navs={[docNav, fileNav]}
                       onInsertImage={(src) =>
                         void insertImageFromDataUrl(
                           editorRef.current,
@@ -1341,7 +1348,7 @@ export function AiConversationBody({
                 <div dir="auto">
                   <Markdown
                     text={entry.text}
-                    nav={docNav}
+                    navs={[docNav, fileNav]}
                     citations={entry.kbCitations}
                     onCitationClick={setKbCiteView}
                     onInsertImage={(src) =>

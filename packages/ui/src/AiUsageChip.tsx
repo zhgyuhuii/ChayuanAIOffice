@@ -1,13 +1,7 @@
 import React from 'react'
-<<<<<<< HEAD
 import type { Lang } from '@chaoffice/i18n'
 import { addTokenUsage, type AgentTokenUsage } from '@chaoffice/agent-core'
-import { AI_USAGE_LABELS } from './strings-ai-usage'
-=======
-import type { Lang } from '@genoffice/i18n'
-import { addTokenUsage, type AgentTokenUsage } from '@genoffice/agent-core'
 import { AI_USAGE_LABELS, type AiUsageLabels } from './strings-ai-usage'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import './ai-usage.css'
 
 /** usage figures a chip can render (structural: agent-core's AgentTokenUsage satisfies it) */

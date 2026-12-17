@@ -18,6 +18,7 @@
     "./screentip.css": "./src/screentip.css",
     "./color-picker.css": "./src/color-picker.css",
     "./dock.css": "./src/dock.css",
+    "./ai-rollback-points": "./src/ai-rollback-points.ts",
     "./files-pane.css": "./src/files-pane.css",
     "./dropdown.css": "./src/dropdown.css",
     "./model-settings.css": "./src/model-settings.css",

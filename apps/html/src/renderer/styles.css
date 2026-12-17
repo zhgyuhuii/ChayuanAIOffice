@@ -4214,7 +4214,7 @@ textarea.brief-section-desc {
 }
 
 /* ---- no scrollbar under the band: edge arrows instead ----
- * (@genoffice/ui ribbon-edge-scroll). The collapse chevron owns the band's
+ * (@chaoffice/ui ribbon-edge-scroll). The collapse chevron owns the band's
  * bottom corner on the side the band ends, so the arrow's plate stands just
  * inside it instead of under it. */
 .ribbon > .ribbon-edge-end:dir(ltr),

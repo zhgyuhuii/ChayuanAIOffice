@@ -5,7 +5,7 @@
  */
 import { Editor } from '@tiptap/core'
 import { NodeSelection } from '@tiptap/pm/state'
-import { parseDocx, saveDocx, type Run } from '@genoffice/docx-engine'
+import { parseDocx, saveDocx, type Run } from '@chaoffice/docx-engine'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildDocx } from '../../../packages/docx-engine/tests/helpers/build-docx'
 import { executeOps } from '../src/renderer/ai/ops'

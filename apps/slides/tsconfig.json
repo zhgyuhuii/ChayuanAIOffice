@@ -32,20 +32,10 @@
       "@chaoffice/pipelines/slides/deck-style": [
         "../../packages/pipelines/src/slides/deck-style.ts"
       ],
-<<<<<<< HEAD
       "@chaoffice/pipelines/slides/outline": ["../../packages/pipelines/src/slides/outline.ts"],
       "@chaoffice/docx-engine/metafile": ["../../packages/docx-engine/src/metafile.ts"],
       "@chaoffice/docx-engine/math": ["../../packages/docx-engine/src/math.ts"],
       "@chaoffice/electron-utils": ["../../packages/electron-utils/src/index.ts"]
-=======
-      "@genoffice/pipelines/slides/outline": ["../../packages/pipelines/src/slides/outline.ts"],
-      "@genoffice/pipelines/slides/font-resolve": [
-        "../../packages/pipelines/src/slides/font-resolve.ts"
-      ],
-      "@genoffice/docx-engine/metafile": ["../../packages/docx-engine/src/metafile.ts"],
-      "@genoffice/docx-engine/math": ["../../packages/docx-engine/src/math.ts"],
-      "@genoffice/electron-utils": ["../../packages/electron-utils/src/index.ts"]
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
     }
   },
   "include": ["src", "tests", "electron.vite.config.ts", "vitest.config.ts"]

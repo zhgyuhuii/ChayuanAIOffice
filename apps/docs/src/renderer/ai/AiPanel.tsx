@@ -443,12 +443,6 @@ export function AiPanel({
       },
     },
   ]
-  // [name](filenav:///abs/path) citations open the cited file in its own app
-  // (R52 #3228 KB PDF citation deep-links; consumed in AiConversationBody's Markdown)
-  const fileNav = createFileNav((path, page) => {
-    void window.desktop.openSourcePath(path, page !== undefined ? { page } : undefined)
-  })
-
   const runAssistant = ({ instruction, display }: AssistantRun) => {
     routeRun(instruction, display)
     conv.setActiveTab(targetChatId() ?? 'assistant')
@@ -474,9 +468,6 @@ export function AiPanel({
           cancel: t('aiConvCancel'),
         }
       : null
-
-  // which assistant rounds share one work-session row (cheap: one pass over the bounded transcript)
-  const workPlan = planWorkSessions(chat)
 
   return (
     <aside

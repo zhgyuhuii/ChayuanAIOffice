@@ -1,12 +1,9 @@
-<<<<<<< HEAD
 import type { AiPanelPrefs } from '@chaoffice/ui/ai-panel-prefs'
+import type { CreateDocumentRequest, CreateDocumentResult } from '../../../docs/src/shared/ipc'
+export type { CreateDocumentRequest, CreateDocumentResult }
 // the font catalog's shape is the store's to declare, not a copy kept in step by hand
 import type { CatalogEntry as FontCatalogEntry } from '@chaoffice/electron-utils/font-store'
 import type { ThemeColorPick, ThemePaletteCell } from '@chaoffice/ui'
-=======
-import type { CreateDocumentRequest, CreateDocumentResult } from './create-document'
-import type { AiPanelPrefs, ThemeColorPick, ThemePaletteCell } from '@genoffice/ui'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 /**
  * slides main-process <-> renderer IPC contract (Phase 3: open/save/edit, AI not included yet).
  *

@@ -1,7 +1,7 @@
 import { DOMSerializer, type Node as PmNode, type Schema } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
-import { parseLazyMediaUrl, runPictureAltOf, type ImageEffects } from '@genoffice/docx-engine'
+import { parseLazyMediaUrl, runPictureAltOf, type ImageEffects } from '@chaoffice/docx-engine'
 import { MAX_COPY_IMAGE_META_CHARS } from '../../shared/ipc'
 import { heldPictureToken } from './convert'
 import { PERSISTABLE_IMAGE_URL } from './persistable-image'

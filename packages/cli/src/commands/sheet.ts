@@ -91,7 +91,6 @@ export const sheetCommand: CommandDef = {
     {
       name: 'force',
       description:
-        'apply/links: overwrite an existing --out file, or write while ChaAI Office has the file open',
         'apply/links/recalc: overwrite an existing --out file, or write while ChaAI Office has the file open',
     },
     {

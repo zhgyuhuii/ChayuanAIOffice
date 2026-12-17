@@ -12,7 +12,6 @@ import { KB_CHANNELS } from '@chaoffice/ai-host/kb-channels'
 const api: HtmlApi = {
   consumePending: () => ipcRenderer.invoke(HTML_CHANNELS.consumePending),
   consumeAiContent: () => ipcRenderer.invoke(HTML_CHANNELS.consumeAiContent),
-  openSourcePath: (path: string) => ipcRenderer.invoke('home:open-path', path),
   openSourcePath: (path: string, opts?: { page?: number }) =>
     ipcRenderer.invoke('home:open-path', path, opts),
   consumeHeadlessExport: () => ipcRenderer.invoke(HTML_CHANNELS.consumeHeadlessExport),

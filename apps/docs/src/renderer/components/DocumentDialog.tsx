@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-<<<<<<< HEAD
-import { DEFAULT_LINE_PITCH_TWIPS } from '@chaoffice/docx-engine'
+import { DEFAULT_LINE_PITCH_TWIPS, gutterSide } from '@chaoffice/docx-engine'
 import type { DocGrid, DrawingGrid, SectionSettings } from '@chaoffice/docx-engine'
-=======
-import { DEFAULT_LINE_PITCH_TWIPS, gutterSide } from '@genoffice/docx-engine'
-import type { DocGrid, DrawingGrid, SectionSettings } from '@genoffice/docx-engine'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import type { SectionScope } from '../commands/menu-commands'
 import type { PageDefault } from '../design-default'
 import { useI18n, type StringKey } from '../i18n/locale'

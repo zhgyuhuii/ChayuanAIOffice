@@ -20,8 +20,8 @@ const pictures = vi.hoisted(() => ({
   mislabeled: false,
 }))
 
-vi.mock('@genoffice/ai-provider', async (original) => ({
-  ...(await original<typeof import('@genoffice/ai-provider')>()),
+vi.mock('@chaoffice/ai-provider', async (original) => ({
+  ...(await original<typeof import('@chaoffice/ai-provider')>()),
   imageGenerationAvailable: () => pictures.configured,
 }))
 vi.mock('../src/commands/image', () => ({
@@ -36,7 +36,7 @@ vi.mock('../src/commands/image', () => ({
     return { bytes: new Uint8Array(PNG.sync.write(png)), ext: 'png' }
   },
 }))
-vi.mock('@genoffice/ai-search', () => ({
+vi.mock('@chaoffice/ai-search', () => ({
   hasGskAuth: () => false,
   readAiSettingsFile: () => ({}),
   localMediaRoots: () => [],

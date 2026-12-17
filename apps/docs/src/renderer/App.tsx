@@ -1,4 +1,5 @@
 import { FloatWatch } from './editor/float-watch'
+import { stripResizeChrome } from './editor/table-resize-cursor'
 import { attachCommentUndoSync, resetCommentUndoStore } from './editor/comment-undo-sync'
 import { scriptFontHtml } from './editor/script-fonts'
 import { storyEscLeavesView } from './editor/story-view'
@@ -863,7 +864,6 @@ import { focusedEditor } from './editor/caret-keys'
 import { PasswordDialog } from './components/PasswordDialog'
 import { ProtectDialog, type ProtectDialogResult } from './components/ProtectDialog'
 import { t, useI18n, type StringKey } from './i18n/locale'
-<<<<<<< HEAD
 import { DocOpsDialogHost, type DocOpsDialogKind } from './docops/dialogs'
 import { makeCompleter } from './docops/model-complete'
 import {
@@ -890,9 +890,6 @@ import type { ChartDesignerInsert } from '@chaoffice/chart-kit/designer'
 const ChartDesignerModal = lazy(() =>
   import('@chaoffice/chart-kit/designer').then((m) => ({ default: m.ChartDesignerModal })),
 )
-=======
-import { stripResizeChrome } from './editor/table-resize-cursor'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import {
   getActiveSubEditor,
   setActiveSubEditor,

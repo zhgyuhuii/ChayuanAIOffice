@@ -1,16 +1,12 @@
 import type { Editor } from '@tiptap/core'
 import { NodeSelection } from '@tiptap/pm/state'
-<<<<<<< HEAD
-import { pictureCropOf, runPictureAltOf } from '@chaoffice/docx-engine'
-=======
 import {
   NEW_PICTURE_TOKEN_PREFIX,
   pictureCropOf,
   runPictureAltOf,
   setPictureCrop,
-} from '@genoffice/docx-engine'
+} from '@chaoffice/docx-engine'
 import { runPictureTakesPreset, runPictureToPresetTr } from './arrange-target'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import { autoCropDataUrl, type CropWindow } from './auto-crop'
 import { heldPictureToken } from './convert'
 import { replaceSelectedPictureBytes } from './picture-bytes'

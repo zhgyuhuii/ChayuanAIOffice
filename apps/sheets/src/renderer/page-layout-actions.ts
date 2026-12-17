@@ -5,17 +5,12 @@
  * per-sheet print settings; nothing renders in the grid (Univer has no
  * page-layout view), everything lands in the saved file.
  */
-<<<<<<< HEAD
 import { isMetafileMime, metafileToDataUrl } from '@chaoffice/docx-engine/metafile'
-import type { PrinterInfo } from '../shared/desktop-api'
-=======
-import { isMetafileMime, metafileToDataUrl } from '@genoffice/docx-engine/metafile'
 import type {
-  PrinterInfo,
   WorkbookExportPdfRequest,
   WorkbookExportPdfResult,
 } from '../shared/desktop-api'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
+import type { PrinterInfo } from '../shared/desktop-api'
 import type { FWorksheet } from '@univerjs/sheets/facade'
 import type { WorkbookOperation } from '@chaoffice/xlsx-gateway/domain/workbook-dsl'
 import type { ApplyOutcome } from '@chaoffice/xlsx-gateway/domain/workbook.types'

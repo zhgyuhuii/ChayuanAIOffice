@@ -8,14 +8,10 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
+import { applyPagePatch } from '@chaoffice/pipelines/slides/page-patch'
 import { isAbsolute, join, resolve } from 'node:path'
 import { z } from 'zod'
-<<<<<<< HEAD
 import { parseDeckStyle } from '@chaoffice/pipelines/slides'
-=======
-import { parseDeckStyle } from '@genoffice/pipelines/slides'
-import { applyPagePatch } from '@genoffice/pipelines/slides/page-patch'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import { assertAllowed } from '../fs'
 import { normQuery } from '../formats/deck-images'
 import { CliError, EXIT, toJsonError, type JsonError, type JsonOk } from '../result'

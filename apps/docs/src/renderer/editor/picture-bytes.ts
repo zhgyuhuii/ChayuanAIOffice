@@ -1,11 +1,11 @@
 import type { Editor } from '@tiptap/core'
 import type { Node as PmNode } from '@tiptap/pm/model'
 import { NodeSelection } from '@tiptap/pm/state'
-<<<<<<< HEAD
-import { NEW_PICTURE_SVG_SUFFIX, retargetImageBlip } from '@chaoffice/docx-engine'
-=======
-import { NEW_PICTURE_SVG_SUFFIX, pictureCropOf, retargetImageBlip } from '@genoffice/docx-engine'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
+import {
+  NEW_PICTURE_SVG_SUFFIX,
+  pictureCropOf,
+  retargetImageBlip,
+} from '@chaoffice/docx-engine'
 import { getActiveSubEditor } from './active-editor'
 import type { CropWindow } from './auto-crop'
 import { heldPictureToken } from './convert'

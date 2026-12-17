@@ -1,11 +1,6 @@
 import type { Editor } from '@tiptap/core'
-<<<<<<< HEAD
-import { NodeSelection } from '@tiptap/pm/state'
-import { parseLazyMediaUrl, type TextboxDisplay } from '@chaoffice/docx-engine'
-=======
 import { NodeSelection, type Transaction } from '@tiptap/pm/state'
-import { parseLazyMediaUrl, runPictureAltOf, type TextboxDisplay } from '@genoffice/docx-engine'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
+import { parseLazyMediaUrl, runPictureAltOf, type TextboxDisplay } from '@chaoffice/docx-engine'
 import { SHAPE_INLINE_WRAP, shapeWrapOf } from './floating-z-order'
 import { selectedBoxIndex } from './selected-box'
 

@@ -97,13 +97,8 @@ import { insertOutlineSlides } from './outline-slides'
 import { elementDurableId, matchesElementRef } from '@chaoffice/pptx-engine/identity'
 import { animSchemeColors, parProgram, presetProgram } from '@chaoffice/pptx-engine/anim-behaviors'
 import { animBuildOf, animTextStyles, animTextVariants } from './anim-text'
-<<<<<<< HEAD
 import type { SlideAnimation } from '@chaoffice/pptx-engine'
-import { animRefs } from './anim-targets'
-=======
-import type { SlideAnimation } from '@genoffice/pptx-engine'
 import { animRefs, diagramPartOf } from './anim-targets'
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import {
   buildPagePptx,
   draftPageSpecJson,
@@ -6035,6 +6030,21 @@ export function registerSlidesIpc(): void {
       if (below) return below
     }
     return undefined
+  }
+  // Double-click playback: read the media bytes of an audio/video element (embedded converts to dataUrl, external links return as-is)
+  const AV_MIME: Record<string, string> = {
+    mp4: 'video/mp4',
+    m4v: 'video/mp4',
+    // Chromium refuses to even load video/quicktime, but demuxes QuickTime bytes
+    // fine through the ISO-BMFF path when served as video/mp4
+    mov: 'video/mp4',
+    webm: 'video/webm',
+    avi: 'video/x-msvideo',
+    mp3: 'audio/mpeg',
+    wav: 'audio/wav',
+    m4a: 'audio/mp4',
+    aac: 'audio/aac',
+    ogg: 'audio/ogg',
   }
   ipcMain.handle('slides:get-effect-sound-url', (e, slideIndex: number, rId: string) => {
     const session = showDeck(e.sender.id)

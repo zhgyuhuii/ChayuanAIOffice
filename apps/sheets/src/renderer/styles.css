@@ -5385,7 +5385,6 @@ textarea:focus {
   align-self: stretch;
 }
 
-<<<<<<< HEAD
 /* Composer floats over the chat scroll area — no top border (agent-shell §4.6) */
 .ai-composer {
   border-top: none;
@@ -5491,8 +5490,6 @@ textarea:focus {
   opacity: 0.45;
 }
 
-=======
->>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 /* ─── Chat attachments (📎 button + chips, same structure as docs/slides AI panels) ── */
 
 /* attach — brand-supplied paperclip art, 20×20 (5/9 of the 36px enter button) */
@@ -9670,7 +9667,7 @@ body > div:has([data-u-comp='find-replace-dialog']) {
 
 /* ---- no scrollbar under the band ----
  * An overflowing band is reached through the edge arrows
- * (@genoffice/ui ribbon-edge-scroll), the trackpad or the wheel. The 5px lane
+ * (@chaoffice/ui ribbon-edge-scroll), the trackpad or the wheel. The 5px lane
  * the scrollbar kept reserved goes back into the bottom padding, so the
  * content box, and with it every row line, stays where it was. */
 .excel-header .ribbon::-webkit-scrollbar {
