@@ -4,7 +4,16 @@
  * to avoid renderer CORS), search tools, and the slides-only ai:* channels
  * (image generation, media analysis, style templates).
  */
+<<<<<<< HEAD
 import { app, dialog, ipcMain, nativeImage, net, shell, BrowserWindow } from 'electron'
+=======
+import {
+  CREATE_DOCUMENT_CHANNEL,
+  parseCreateDocumentRequest,
+  type CreateDocumentResult,
+} from '../shared/create-document'
+import { app, ipcMain, nativeImage, net, shell, webContents } from 'electron'
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import {
   appendFileSync,
   mkdirSync,
@@ -50,7 +59,13 @@ import { coverCropFractions } from '@chaoffice/pipelines/slides/cover-crop'
 import type { AiRunFailure } from '../shared/ipc'
 import { EMU_PER_PX_96 } from '@chaoffice/pptx-render'
 import { tm } from './i18n-main'
-import { pushHistory, rebuildSlide, scheduleHistoryNotify, sessions } from './session-state'
+import {
+  pushHistory,
+  rebuildSlide,
+  runtime,
+  scheduleHistoryNotify,
+  sessions,
+} from './session-state'
 
 // ---- AI settings + streaming proxy (the main process does the networking to avoid renderer CORS; implementation shared via @chaoffice/ai-provider) ----
 
@@ -240,6 +255,7 @@ export function registerAiIpc(): void {
 // never called; docs does not have these channels, so putting them in the wrong place raises
 // "No handler registered".
 export function registerSlidesOnlyAiIpc(): void {
+<<<<<<< HEAD
   // ── read_url: fetch a public page, extract body text for the model ──
   ipcMain.handle('ai:read-url', async (_event, url: string) => {
     try {
@@ -255,6 +271,27 @@ export function registerSlidesOnlyAiIpc(): void {
   // The vendor/model pair resolves from the videoGeneration default role, or
   // the first enabled profile carrying a video-generation model + key.
   const videoConfirmSkip = new Set<number>()
+=======
+  ipcMain.handle(
+    CREATE_DOCUMENT_CHANNEL,
+    async (e, request: unknown): Promise<CreateDocumentResult> => {
+      if (!sessions.has(e.sender.id)) {
+        return { ok: false, error: 'slides: sender is not an open presentation' }
+      }
+      const parsed = parseCreateDocumentRequest(request)
+      if (!parsed) return { ok: false, error: 'slides: invalid create-document request' }
+      const create = runtime.createDocument
+      if (!create) return { ok: false, error: 'Document creation is unavailable in this host.' }
+      try {
+        return await create(parsed)
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : String(err) }
+      }
+    },
+  )
+
+  // gsk (Genspark CLI) capabilities: AI image generation / media analysis. Returns an error prompt when not logged in.
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
   ipcMain.handle(
     'ai:generate-video',
     async (

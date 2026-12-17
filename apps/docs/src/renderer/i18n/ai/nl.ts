@@ -73,7 +73,7 @@ export const nl = {
   aiSwitchModelTitle: 'AI-model wisselen',
   aiNewChatTitle: 'Nieuw gesprek',
   aiCollapseTitle: 'Paneel samenvouwen',
-  aiHistorySep: '—— Eerder gesprek ——',
+  aiHistorySep: 'Eerder gesprek',
   aiEmptyTitle: 'Laat AI je helpen met schrijven en bewerken',
   aiEmptyBody1: 'Geef een instructie of stel gewoon een vraag;',
   aiEmptyBody2: 'met geselecteerde tekst worden herschrijfopdrachten toegepast op de selectie.',
@@ -89,7 +89,9 @@ export const nl = {
   aiCopied: 'Gekopieerd',
   aiRegenerateTitle: 'Opnieuw genereren',
   aiSnapshotsTitle: 'Versiesnapshots',
-  aiRollback: 'Terugdraaien',
+  aiRollback: 'Terugzetten',
+  aiRolledBack: 'Wijzigingen teruggezet',
+  aiRollbackUndo: 'Opnieuw toepassen',
   aiScopeSelected: "{count} alinea('s) geselecteerd",
   aiScopeEmptyDoc: 'Leeg document',
   aiScopeCursor: 'Bij de cursor',
@@ -106,7 +108,7 @@ export const nl = {
   aiTrackOnTitle:
     'Wijzigingen bijhouden aan: AI-inhoudsbewerkingen worden gemarkeerd als revisies (invoegingen onderstreept, verwijderingen doorgehaald); accepteer of weiger ze in Controleren',
   aiTrackOffTitle:
-    'Wijzigingen bijhouden uit: AI-bewerkingen worden direct toegepast (terugdraaien kan nog steeds via versiesnapshots)',
+    'Wijzigingen bijhouden uit: AI-bewerkingen worden direct toegepast (terugzetten kan nog steeds onder het antwoord)',
   aiRevisionBarTitle: 'Revisies',
   aiRevisionCount: '{count} openstaande wijzigingen',
   aiRevisionRejectAll: 'Alles weigeren',

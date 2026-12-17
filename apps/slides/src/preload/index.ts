@@ -4,6 +4,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { IpcRendererEvent } from 'electron'
 import { KB_CHANNELS } from '@chaoffice/ai-host/kb-channels'
 import { toCommandMenuState, type CommandMenuState } from '../shared/commands'
+import { CREATE_DOCUMENT_CHANNEL } from '../shared/create-document'
 import type { PictureAlternates } from '../shared/picture-alternates'
 import type { ProjectApi } from '@chaoffice/project-store'
 import { installDropOpenBridge } from '@chaoffice/electron-utils/drop-open'
@@ -553,6 +554,12 @@ const api: SlidesApi = {
   getLinkedDeckSlides: () => ipcRenderer.invoke('slides:linked-deck-slides'),
   getTransitionSoundUrl: (slideIndex: number) =>
     ipcRenderer.invoke('slides:get-transition-sound-url', slideIndex),
+<<<<<<< HEAD
+=======
+  getEffectSoundUrl: (slideIndex: number, rId: string) =>
+    ipcRenderer.invoke('slides:get-effect-sound-url', slideIndex, rId),
+  getShowTiming: (slideIndex: number) => ipcRenderer.invoke('slides:get-show-timing', slideIndex),
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
   setAdvanceTimes: (op: SetAdvanceTimesOp) => ipcRenderer.invoke('slides:set-advance-times', op),
   getAdvanceTime: (slideIndex: number) => ipcRenderer.invoke('slides:get-advance-time', slideIndex),
   getShowTiming: (slideIndex: number) => ipcRenderer.invoke('slides:get-show-timing', slideIndex),
@@ -825,6 +832,7 @@ const api: SlidesApi = {
     data: { topic: string; styleSkill: string; createdAt: string; layout?: unknown },
   ) => ipcRenderer.invoke('ai:save-style-template', name, data),
   listStyleTemplates: () => ipcRenderer.invoke('ai:list-style-templates'),
+  createDocument: (request) => ipcRenderer.invoke(CREATE_DOCUMENT_CHANNEL, request),
   loadStyleTemplate: (name: string) => ipcRenderer.invoke('ai:load-style-template', name),
   presenterStart: (displayId?: number | null) =>
     ipcRenderer.invoke('slides:presenter-start', displayId),

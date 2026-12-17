@@ -29,7 +29,7 @@ export const he = {
   aiSwitchModel: 'החלף מודל AI',
   aiNewChat: 'שיחה חדשה',
   aiCollapsePanel: 'כווץ את הלוח',
-  aiHistorySep: '—— שיחה קודמת ——',
+  aiHistorySep: 'שיחה קודמת',
   aiEmptyTitle: 'תן ל-AI ללטש את השקופיות שלך',
   aiEmptyBody1: 'אפשר לתת הוראות או פשוט לשאול שאלות;',
   aiEmptyBody2: 'כאשר רכיבים נבחרים, פקודות שכתוב חלות על הבחירה.',
@@ -91,6 +91,8 @@ export const he = {
   aiSend: 'שלח',
   aiSnapshotsTitle: 'תמונות מצב של גרסאות',
   aiRollback: 'שחזור',
+  aiRolledBack: 'השינויים בוטלו',
+  aiRollbackUndo: 'החלה מחדש',
   aiStarterPolishTitle: 'שפר את הכותרת והטקסט של שקופית זו',
   aiStarterTighten: 'הפוך את הנקודות בשקופית זו לתמציתיות יותר',
   aiStarterProofread: 'בדוק שגיאות הקלדה בכל המצגת ותקן אותן',
@@ -195,6 +197,7 @@ export const he = {
   aiFailChartEdit: 'עריכת תרשים',
   aiFailSaveTemplate: 'שמירת תבנית סגנון',
   aiFailListTemplates: 'הצגת תבניות סגנון',
+  aiFailCreateDocument: 'יצירת מסמך חדש',
   aiSumReadSlide: 'קריאת שקופית {n}',
   aiSumScriptNoop: 'עריכת סקריפט (שקופית {n}, ללא שינויים)',
   aiSumScript: 'סקריפט נערך בשקופית {n} ({count} פעולות)',
@@ -331,3 +334,5 @@ export const he = {
   aiLabelInsertSmartart: 'הוסף SmartArt',
   aiSumFromScratchGuard: '{label}: ליצירה מאפס השתמש ב-generate_deck',
 }
+  aiSumCreatedDocument: '{name} נוצר',
+} satisfies Record<keyof typeof zh, string>

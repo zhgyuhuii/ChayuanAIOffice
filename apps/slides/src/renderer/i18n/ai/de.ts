@@ -29,7 +29,7 @@ export const de = {
   aiSwitchModel: 'KI-Modell wechseln',
   aiNewChat: 'Neuer Chat',
   aiCollapsePanel: 'Bereich einklappen',
-  aiHistorySep: '—— bisheriger Verlauf ——',
+  aiHistorySep: 'bisheriger Verlauf',
   aiEmptyTitle: 'Lassen Sie die KI Ihre Folien verfeinern',
   aiEmptyBody1: 'Geben Sie Anweisungen oder stellen Sie einfach Fragen;',
   aiEmptyBody2: 'bei ausgewählten Elementen wirken Umschreibbefehle auf die Auswahl.',
@@ -91,6 +91,8 @@ export const de = {
   aiSend: 'Senden',
   aiSnapshotsTitle: 'Versionsschnappschüsse',
   aiRollback: 'Zurücksetzen',
+  aiRolledBack: 'Änderungen zurückgesetzt',
+  aiRollbackUndo: 'Erneut anwenden',
   aiStarterPolishTitle: 'Titel und Text dieser Folie verbessern',
   aiStarterTighten: 'Aufzählungspunkte dieser Folie prägnanter formulieren',
   aiStarterProofread: 'Die gesamte Präsentation auf Tippfehler prüfen und korrigieren',
@@ -195,6 +197,7 @@ export const de = {
   aiFailChartEdit: 'Diagramm bearbeiten',
   aiFailSaveTemplate: 'Stilvorlage speichern',
   aiFailListTemplates: 'Stilvorlagen auflisten',
+  aiFailCreateDocument: 'Neues Dokument erstellen',
   aiSumReadSlide: 'Folie {n} gelesen',
   aiSumScriptNoop: 'Skript bearbeitet (Folie {n}, keine Änderungen)',
   aiSumScript: 'Skript auf Folie {n} bearbeitet ({count} Vorgänge)',
@@ -331,3 +334,5 @@ export const de = {
   aiLabelInsertSmartart: 'SmartArt einfügen',
   aiSumFromScratchGuard: '{label}: Zum Erstellen von Grund auf generate_deck verwenden',
 }
+  aiSumCreatedDocument: '{name} erstellt',
+} satisfies Record<keyof typeof zh, string>

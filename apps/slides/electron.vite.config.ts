@@ -85,7 +85,15 @@ const workspaceAlias = {
     here,
     '../../packages/pipelines/src/slides/deck-style.ts',
   ),
+<<<<<<< HEAD
   '@chaoffice/pipelines/slides/outline': resolve(
+=======
+  '@genoffice/pipelines/slides/font-resolve': resolve(
+    here,
+    '../../packages/pipelines/src/slides/font-resolve.ts',
+  ),
+  '@genoffice/pipelines/slides/outline': resolve(
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
     here,
     '../../packages/pipelines/src/slides/outline.ts',
   ),

@@ -29,7 +29,7 @@ export const ar = {
   aiSwitchModel: 'تبديل نموذج الذكاء الاصطناعي',
   aiNewChat: 'محادثة جديدة',
   aiCollapsePanel: 'طي اللوحة',
-  aiHistorySep: '—— ما سبق محادثة سابقة ——',
+  aiHistorySep: 'ما سبق محادثة سابقة',
   aiEmptyTitle: 'دع الذكاء الاصطناعي يصقل شرائحك',
   aiEmptyBody1: 'يمكنك إعطاء تعليمات أو طرح الأسئلة مباشرة؛',
   aiEmptyBody2: 'عند تحديد عناصر، تُطبَّق أوامر إعادة الصياغة على التحديد افتراضيًا.',
@@ -91,6 +91,8 @@ export const ar = {
   aiSend: 'إرسال',
   aiSnapshotsTitle: 'لقطات الإصدارات',
   aiRollback: 'استرجاع',
+  aiRolledBack: 'تم التراجع عن التغييرات',
+  aiRollbackUndo: 'إعادة التطبيق',
   aiStarterPolishTitle: 'حسِّن عنوان هذه الشريحة ونصها',
   aiStarterTighten: 'اجعل نقاط هذه الشريحة أكثر إيجازًا',
   aiStarterProofread: 'تحقق من الأخطاء الإملائية في العرض بأكمله وصحّحها',
@@ -195,6 +197,7 @@ export const ar = {
   aiFailChartEdit: 'تحرير المخطط',
   aiFailSaveTemplate: 'حفظ قالب النمط',
   aiFailListTemplates: 'سرد قوالب الأنماط',
+  aiFailCreateDocument: 'إنشاء مستند جديد',
   aiSumReadSlide: 'قراءة الشريحة {n}',
   aiSumScriptNoop: 'تحرير بالبرنامج النصي (الشريحة {n}، بلا تغييرات)',
   aiSumScript: 'تحرير بالبرنامج النصي في الشريحة {n} ({count} عملية)',
@@ -331,3 +334,5 @@ export const ar = {
   aiLabelInsertSmartart: 'إدراج SmartArt',
   aiSumFromScratchGuard: '{label}: للإنشاء من الصفر استخدم generate_deck',
 }
+  aiSumCreatedDocument: 'تم إنشاء {name}',
+} satisfies Record<keyof typeof zh, string>

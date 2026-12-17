@@ -29,7 +29,7 @@ export const pt = {
   aiSwitchModel: 'Trocar modelo de IA',
   aiNewChat: 'Nova conversa',
   aiCollapsePanel: 'Recolher painel',
-  aiHistorySep: '—— conversa anterior ——',
+  aiHistorySep: 'conversa anterior',
   aiEmptyTitle: 'Deixe a IA aprimorar seus slides',
   aiEmptyBody1: 'Dê instruções ou simplesmente faça perguntas;',
   aiEmptyBody2: 'com elementos selecionados, os comandos de reescrita se aplicam à seleção.',
@@ -91,6 +91,8 @@ export const pt = {
   aiSend: 'Enviar',
   aiSnapshotsTitle: 'Instantâneos de versão',
   aiRollback: 'Reverter',
+  aiRolledBack: 'Alterações revertidas',
+  aiRollbackUndo: 'Reaplicar',
   aiStarterPolishTitle: 'Melhorar o título e o texto deste slide',
   aiStarterTighten: 'Tornar os tópicos deste slide mais concisos',
   aiStarterProofread: 'Verificar erros de digitação em toda a apresentação e corrigi-los',
@@ -195,6 +197,7 @@ export const pt = {
   aiFailChartEdit: 'Editar gráfico',
   aiFailSaveTemplate: 'Salvar modelo de estilo',
   aiFailListTemplates: 'Listar modelos de estilo',
+  aiFailCreateDocument: 'Criar novo documento',
   aiSumReadSlide: 'Ler slide {n}',
   aiSumScriptNoop: 'Editar script (slide {n}, sem alterações)',
   aiSumScript: 'Script editado no slide {n} ({count} operações)',
@@ -331,3 +334,5 @@ export const pt = {
   aiLabelInsertSmartart: 'Inserir SmartArt',
   aiSumFromScratchGuard: '{label}: use generate_deck para criar do zero',
 }
+  aiSumCreatedDocument: '{name} criado',
+} satisfies Record<keyof typeof zh, string>

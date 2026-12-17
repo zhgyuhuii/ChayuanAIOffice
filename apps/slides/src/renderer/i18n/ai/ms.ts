@@ -29,7 +29,7 @@ export const ms = {
   aiSwitchModel: 'Tukar model AI',
   aiNewChat: 'Sembang baharu',
   aiCollapsePanel: 'Runtuhkan panel',
-  aiHistorySep: '—— perbualan terdahulu ——',
+  aiHistorySep: 'perbualan terdahulu',
   aiEmptyTitle: 'Biarkan AI memperhalus slaid anda',
   aiEmptyBody1: 'Beri arahan atau terus bertanya;',
   aiEmptyBody2: 'apabila elemen dipilih, arahan tulis semula digunakan pada pilihan tersebut.',
@@ -91,6 +91,8 @@ export const ms = {
   aiSend: 'Hantar',
   aiSnapshotsTitle: 'Snapshot versi',
   aiRollback: 'Kembalikan',
+  aiRolledBack: 'Perubahan dikembalikan',
+  aiRollbackUndo: 'Guna semula',
   aiStarterPolishTitle: 'Perbaik tajuk dan teks slaid ini',
   aiStarterTighten: 'Jadikan isi penting slaid ini lebih ringkas',
   aiStarterProofread: 'Semak kesilapan taip dalam keseluruhan persembahan dan betulkan',
@@ -195,6 +197,7 @@ export const ms = {
   aiFailChartEdit: 'Edit carta',
   aiFailSaveTemplate: 'Simpan templat gaya',
   aiFailListTemplates: 'Senaraikan templat gaya',
+  aiFailCreateDocument: 'Cipta dokumen baharu',
   aiSumReadSlide: 'Baca slaid {n}',
   aiSumScriptNoop: 'Edit skrip (slaid {n}, tiada perubahan)',
   aiSumScript: 'Edit skrip pada slaid {n} ({count} operasi)',
@@ -331,3 +334,5 @@ export const ms = {
   aiLabelInsertSmartart: 'Selitkan SmartArt',
   aiSumFromScratchGuard: '{label}: gunakan generate_deck untuk membina dari kosong',
 }
+  aiSumCreatedDocument: '{name} dicipta',
+} satisfies Record<keyof typeof zh, string>

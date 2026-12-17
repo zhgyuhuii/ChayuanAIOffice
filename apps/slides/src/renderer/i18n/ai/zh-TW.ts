@@ -29,7 +29,7 @@ export const zhTW = {
   aiSwitchModel: '切換 AI 模型',
   aiNewChat: '新對話',
   aiCollapsePanel: '收合面板',
-  aiHistorySep: '—— 以上是歷史對話 ——',
+  aiHistorySep: '以上是歷史對話',
   aiEmptyTitle: '讓 AI 幫你打磨投影片',
   aiEmptyBody1: '可以下達指令,也可以直接提問;',
   aiEmptyBody2: '選取元素後,改寫類指令預設作用於選取的元素。',
@@ -91,6 +91,8 @@ export const zhTW = {
   aiSend: '傳送',
   aiSnapshotsTitle: '版本快照',
   aiRollback: '還原',
+  aiRolledBack: '已還原',
+  aiRollbackUndo: '重新套用',
   aiStarterPolishTitle: '最佳化這一頁的標題和文案',
   aiStarterTighten: '把本頁要點改得更精煉',
   aiStarterProofread: '檢查全篇錯別字並改正',
@@ -194,6 +196,7 @@ export const zhTW = {
   aiFailChartEdit: '圖表編輯',
   aiFailSaveTemplate: '儲存風格範本',
   aiFailListTemplates: '列出風格範本',
+  aiFailCreateDocument: '建立新文件',
   aiSumReadSlide: '讀取第 {n} 頁',
   aiSumScriptNoop: '編輯指令碼(第 {n} 頁,無修改)',
   aiSumScript: '編輯指令碼第 {n} 頁({count} 項)',
@@ -330,3 +333,5 @@ export const zhTW = {
   aiLabelInsertSmartart: '插入 SmartArt',
   aiSumFromScratchGuard: '{label}：從零產生請用 generate_deck',
 }
+  aiSumCreatedDocument: '已建立 {name}',
+} satisfies Record<keyof typeof zh, string>

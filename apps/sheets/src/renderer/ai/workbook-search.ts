@@ -10,8 +10,14 @@ import {
   formatAddress,
   parseAddress,
   type RangeBounds,
+<<<<<<< HEAD
 } from '@chaoffice/xlsx-gateway/domain/cell-address'
 import type { CellScalar } from '@chaoffice/xlsx-gateway/domain/workbook.types'
+=======
+} from '@genoffice/xlsx-gateway/domain/cell-address'
+import type { CellScalar } from '@genoffice/xlsx-gateway/domain/workbook.types'
+import { withCanonicalNumbers } from '../number-separators'
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import { findSheetCellsInFile, sidecarFindAvailable } from '../sidecar-find'
 import { ensureLazyRangeLoaded, readSheetRangeMapped } from '../univer-sync'
 import type { LazyWorkbookState } from '../univer-state'
@@ -138,7 +144,8 @@ function findInDemoWorkbook(
       // needs the computed value, backfilled from Univer's formula engine
       if (cell.formula && value === null && worksheet) {
         try {
-          value = (worksheet.getRange(address).getValue() as CellScalar) ?? null
+          value =
+            withCanonicalNumbers(() => worksheet.getRange(address).getValue() as CellScalar) ?? null
         } catch {
           /* fail-open: match on the formula text alone */
         }
@@ -212,7 +219,8 @@ async function findInLazyWorkbook(
       // matches and errors_only see session-written formulas, like the demo path
       if (entry.formula && value === null) {
         try {
-          value = (worksheet.getRange(address).getValue() as CellScalar) ?? null
+          value =
+            withCanonicalNumbers(() => worksheet.getRange(address).getValue() as CellScalar) ?? null
         } catch {
           /* fail-open: match on the formula text alone */
         }

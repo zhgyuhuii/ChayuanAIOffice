@@ -29,7 +29,7 @@ export const ja = {
   aiSwitchModel: 'AI モデルを切り替え',
   aiNewChat: '新しいチャット',
   aiCollapsePanel: 'パネルを折りたたむ',
-  aiHistorySep: '—— ここまでは過去の会話 ——',
+  aiHistorySep: 'ここまでは過去の会話',
   aiEmptyTitle: 'AI でスライドをブラッシュアップ',
   aiEmptyBody1: '指示を出すことも、そのまま質問することもできます。',
   aiEmptyBody2: '要素を選択すると、書き換え系の指示は選択した要素に適用されます。',
@@ -90,7 +90,9 @@ export const ja = {
   aiStop: '停止',
   aiSend: '送信',
   aiSnapshotsTitle: 'バージョンスナップショット',
-  aiRollback: 'ロールバック',
+  aiRollback: '変更前に戻す',
+  aiRolledBack: '変更前に戻しました',
+  aiRollbackUndo: '再適用',
   aiStarterPolishTitle: 'このスライドのタイトルと文章を改善して',
   aiStarterTighten: 'このスライドの箇条書きをより簡潔にして',
   aiStarterProofread: '全スライドの誤字をチェックして修正して',
@@ -195,6 +197,7 @@ export const ja = {
   aiFailChartEdit: 'グラフの編集',
   aiFailSaveTemplate: 'スタイル テンプレートの保存',
   aiFailListTemplates: 'スタイル テンプレートの一覧',
+  aiFailCreateDocument: '新規ドキュメントを作成',
   aiSumReadSlide: 'スライド {n} を読み取り',
   aiSumScriptNoop: 'スクリプト編集（スライド {n}、変更なし）',
   aiSumScript: 'スライド {n} のスクリプトを編集（{count} 件）',
@@ -331,3 +334,5 @@ export const ja = {
   aiLabelInsertSmartart: 'SmartArt の挿入',
   aiSumFromScratchGuard: '{label}: 新規作成には generate_deck を使用してください',
 }
+  aiSumCreatedDocument: '{name} を作成しました',
+} satisfies Record<keyof typeof zh, string>

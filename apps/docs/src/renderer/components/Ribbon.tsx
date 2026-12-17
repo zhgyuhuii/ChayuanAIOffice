@@ -937,7 +937,14 @@ function RibbonInner({
 
   // ---- Picture Format (contextual tab when an image block is selected, same mechanism as tables) ----
   const inImage = fs.imageSelected && (!sub || fs.inlinePicture)
+<<<<<<< HEAD
   const imageDataUrl = inImage ? fs.imageDataUrl : null
+=======
+  // a picture in a line of text stands where its paragraph's alignment puts it
+  const pictureAlign = fs.inlinePicture
+    ? (fs.align ?? (fs.bidi ? 'right' : 'left'))
+    : (fs.imageAlign ?? 'left')
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 
   useEffect(() => {
     if (inImage && !wasInImage.current) {
@@ -2614,16 +2621,25 @@ function RibbonInner({
                 <div className="ribbon-sep" />
               </>
             )}
+<<<<<<< HEAD
             {!fs.inlinePicture && (
               <>
+=======
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
             {/* ---- Adjust: remove background / crop / replace picture ---- */}
             <div className="ribbon-group">
               <div className="ribbon-group-items">
                 <button
                   className="rb-big"
+<<<<<<< HEAD
                   disabled={!canEdit}
                   data-tip={t('ribbonRemoveBgTip')}
                   onClick={() => setPictureDialog('cutout')}
+=======
+                  disabled={!canEdit || !fs.pictureEditable}
+                  data-tip={t('ribbonRemoveBgTip')}
+                  onClick={() => runCommand('picture-edit', 'cutout')}
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
                 >
                   <span className="rb-big-icon">
                     <IconRemoveBg size={28} />
@@ -2632,6 +2648,7 @@ function RibbonInner({
                 </button>
                 <button
                   className="rb-big"
+<<<<<<< HEAD
                   disabled={!canEdit}
                   data-tip={t('ribbonCropTip')}
                   onClick={() => setPictureDialog('crop')}
@@ -2646,12 +2663,18 @@ function RibbonInner({
                   disabled={!canEdit}
                   data-tip={t('ribbonReplacePictureTip')}
                   onClick={() => void replacePicture()}
+=======
+                  disabled={!canEdit || !fs.pictureChangeable}
+                  data-tip={t('ribbonReplacePictureTip')}
+                  onClick={() => runCommand('picture-replace')}
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
                 >
                   <span className="rb-big-icon">
                     <IconReplacePicture size={28} />
                   </span>
                   <span>{t('ribbonReplacePicture')}</span>
                 </button>
+<<<<<<< HEAD
                 <div className="rb-geom-dd" data-tip={t('ribbonAiReplace')}>
                   <button
                     className={`rb-big${aiReplaceOpen ? ' active' : ''}`}
@@ -2737,53 +2760,43 @@ function RibbonInner({
                     </div>
                 </div>
                 <div className="ribbon-group-label">{t('ribbonGroupAdjust')}</div>
-                </div>
-                <div className="ribbon-sep" />
-                {/* ---- the block picture's own left / centre / right, which Word does not have ---- */}
-                <div className="ribbon-group">
-                  <div className="ribbon-group-items">
-                    <div className="table-tool-inset">
-                      <div className="table-tool-row">
-                        {(
-                          [
-                            ['left', <IconAlignLeft key="l" />, t('ribbonAlignLeftTip')],
-                            ['center', <IconAlignCenter key="c" />, t('ribbonAlignCenterTip')],
-                            ['right', <IconAlignRight key="r" />, t('ribbonAlignRightTip')],
-                          ] as const
-                        ).map(([value, icon, label]) => (
-                          <button
-                            key={value}
-                            className={
-                              (fs.imageAlign ?? 'left') === value
-                                ? 'table-tool-button active'
-                                : 'table-tool-button'
-                            }
-                            disabled={!canEdit}
-                            data-tip={label}
-                            aria-label={label}
-                            // command-exempt: moved with its group, not new; still sets the picture's own attribute
-                            onClick={() => {
-                              if (!canEdit) return
-                              editor
-                                .chain()
-                                .focus()
-                                .updateAttributes('docProtected', {
-                                  imageAlign: value === 'left' ? null : value,
-                                })
-                                .run()
-                            }}
-                          >
-                            {icon}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+=======
+              </div>
+              <div className="ribbon-group-label">{t('ribbonGroupAdjust')}</div>
+            </div>
+            <div className="ribbon-sep" />
+            {/* ---- left / centre / right: a picture block's own, its paragraph's for a picture in a line ---- */}
+            <div className="ribbon-group">
+              <div className="ribbon-group-items">
+                <div className="table-tool-inset">
+                  <div className="table-tool-row">
+                    {(
+                      [
+                        ['left', <IconAlignLeft key="l" />, t('ribbonAlignLeftTip')],
+                        ['center', <IconAlignCenter key="c" />, t('ribbonAlignCenterTip')],
+                        ['right', <IconAlignRight key="r" />, t('ribbonAlignRightTip')],
+                      ] as const
+                    ).map(([value, icon, label]) => (
+                      <button
+                        key={value}
+                        className={
+                          pictureAlign === value ? 'table-tool-button active' : 'table-tool-button'
+                        }
+                        disabled={!canEdit}
+                        data-tip={label}
+                        aria-label={label}
+                        onClick={() => runCommand(`align-${value}`)}
+                      >
+                        {icon}
+                      </button>
+                    ))}
                   </div>
-                  <div className="ribbon-group-label">{t('ribbonGroupAlignment')}</div>
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
                 </div>
-                <div className="ribbon-sep" />
-              </>
-            )}
+              </div>
+              <div className="ribbon-group-label">{t('ribbonGroupAlignment')}</div>
+            </div>
+            <div className="ribbon-sep" />
             <ArrangeGroup
               editor={editor}
               hasDoc={canEdit}
@@ -2794,19 +2807,17 @@ function RibbonInner({
             {/* ---- Size: height/width in the measurement unit, aspect lock, reset ---- */}
             <div className="ribbon-group">
               <div className="ribbon-group-items">
-                {!fs.inlinePicture && (
-                  <button
-                    className="rb-big"
-                    disabled={!canEdit}
-                    data-tip={t('ribbonCropTip')}
-                    onClick={() => runCommand('picture-edit', 'crop')}
-                  >
-                    <span className="rb-big-icon">
-                      <IconCrop size={28} />
-                    </span>
-                    <span>{t('ribbonCrop')}</span>
-                  </button>
-                )}
+                <button
+                  className="rb-big"
+                  disabled={!canEdit || !fs.pictureEditable}
+                  data-tip={t('ribbonCropTip')}
+                  onClick={() => runCommand('picture-edit', 'crop')}
+                >
+                  <span className="rb-big-icon">
+                    <IconCrop size={28} />
+                  </span>
+                  <span>{t('ribbonCrop')}</span>
+                </button>
                 <div className="table-tool-inset">
                   <div className="table-tool-row table-size-inputs" key={fs.imageKey ?? 'nosel'}>
                     <label>

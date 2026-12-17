@@ -29,7 +29,7 @@ export const ru = {
   aiSwitchModel: 'Сменить модель ИИ',
   aiNewChat: 'Новый чат',
   aiCollapsePanel: 'Свернуть панель',
-  aiHistorySep: '—— выше — предыдущий диалог ——',
+  aiHistorySep: 'выше — предыдущий диалог',
   aiEmptyTitle: 'Доверьте ИИ доработку ваших слайдов',
   aiEmptyBody1: 'Давайте указания или просто задавайте вопросы;',
   aiEmptyBody2: 'если выбраны элементы, команды на переработку применяются к выделению.',
@@ -90,7 +90,9 @@ export const ru = {
   aiStop: 'Стоп',
   aiSend: 'Отправить',
   aiSnapshotsTitle: 'Снимки версий',
-  aiRollback: 'Откатить',
+  aiRollback: 'Отменить изменения',
+  aiRolledBack: 'Изменения отменены',
+  aiRollbackUndo: 'Применить снова',
   aiStarterPolishTitle: 'Улучшить заголовок и текст этого слайда',
   aiStarterTighten: 'Сделать пункты этого слайда лаконичнее',
   aiStarterProofread: 'Проверить всю презентацию на опечатки и исправить их',
@@ -195,6 +197,7 @@ export const ru = {
   aiFailChartEdit: 'Правка диаграммы',
   aiFailSaveTemplate: 'Сохранение шаблона стиля',
   aiFailListTemplates: 'Список шаблонов стиля',
+  aiFailCreateDocument: 'Создание нового документа',
   aiSumReadSlide: 'Чтение слайда {n}',
   aiSumScriptNoop: 'Правка скриптом (слайд {n}, без изменений)',
   aiSumScript: 'Правка скриптом на слайде {n} ({count} операций)',
@@ -331,3 +334,5 @@ export const ru = {
   aiLabelInsertSmartart: 'Вставка SmartArt',
   aiSumFromScratchGuard: '{label}: для создания с нуля используйте generate_deck',
 }
+  aiSumCreatedDocument: 'Создан {name}',
+} satisfies Record<keyof typeof zh, string>

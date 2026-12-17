@@ -29,7 +29,7 @@ export const hi = {
   aiSwitchModel: 'AI मॉडल बदलें',
   aiNewChat: 'नई चैट',
   aiCollapsePanel: 'पैनल संक्षिप्त करें',
-  aiHistorySep: '—— पिछली बातचीत ——',
+  aiHistorySep: 'पिछली बातचीत',
   aiEmptyTitle: 'AI से अपनी स्लाइडों को निखारें',
   aiEmptyBody1: 'निर्देश दें या कुछ भी पूछें;',
   aiEmptyBody2: 'तत्व चयनित होने पर, फिर से लिखने के निर्देश चयन पर लागू होते हैं।',
@@ -90,7 +90,9 @@ export const hi = {
   aiStop: 'रोकें',
   aiSend: 'भेजें',
   aiSnapshotsTitle: 'संस्करण स्नैपशॉट',
-  aiRollback: 'रोलबैक',
+  aiRollback: 'वापस लाएँ',
+  aiRolledBack: 'बदलाव वापस लिए गए',
+  aiRollbackUndo: 'फिर से लागू करें',
   aiStarterPolishTitle: 'इस स्लाइड के शीर्षक और टेक्स्ट को बेहतर बनाएँ',
   aiStarterTighten: 'इस स्लाइड के बुलेट पॉइंट अधिक संक्षिप्त करें',
   aiStarterProofread: 'पूरे प्रेज़ेंटेशन में वर्तनी की गलतियाँ जाँचें और सुधारें',
@@ -195,6 +197,7 @@ export const hi = {
   aiFailChartEdit: 'चार्ट संपादित करें',
   aiFailSaveTemplate: 'स्टाइल टेम्पलेट सहेजें',
   aiFailListTemplates: 'स्टाइल टेम्पलेट सूचीबद्ध करें',
+  aiFailCreateDocument: 'नया दस्तावेज़ बनाएँ',
   aiSumReadSlide: 'स्लाइड {n} पढ़ी गई',
   aiSumScriptNoop: 'स्क्रिप्ट संपादित (स्लाइड {n}, कोई परिवर्तन नहीं)',
   aiSumScript: 'स्लाइड {n} पर स्क्रिप्ट संपादित ({count} कार्रवाइयाँ)',
@@ -331,3 +334,5 @@ export const hi = {
   aiLabelInsertSmartart: 'SmartArt सम्मिलित करें',
   aiSumFromScratchGuard: '{label}: शुरुआत से बनाने के लिए generate_deck का उपयोग करें',
 }
+  aiSumCreatedDocument: '{name} बनाया गया',
+} satisfies Record<keyof typeof zh, string>

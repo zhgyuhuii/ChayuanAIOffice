@@ -29,7 +29,7 @@ export const en = {
   aiSwitchModel: 'Switch AI model',
   aiNewChat: 'New chat',
   aiCollapsePanel: 'Collapse panel',
-  aiHistorySep: '—— earlier conversation ——',
+  aiHistorySep: 'Earlier conversation',
   aiEmptyTitle: 'Let AI polish your slides',
   aiEmptyBody1: 'Give instructions or just ask questions;',
   aiEmptyBody2: 'with elements selected, rewrite commands target the selection.',
@@ -90,7 +90,9 @@ export const en = {
   aiStop: 'Stop',
   aiSend: 'Send',
   aiSnapshotsTitle: 'Snapshots',
-  aiRollback: 'Roll back',
+  aiRollback: 'Revert changes',
+  aiRolledBack: 'Changes reverted',
+  aiRollbackUndo: 'Reapply',
   aiStarterPolishTitle: "Improve this slide's title and copy",
   aiStarterTighten: "Make this slide's bullets more concise",
   aiStarterProofread: 'Check the whole deck for typos and fix them',
@@ -195,6 +197,7 @@ export const en = {
   aiFailChartEdit: 'Edit chart',
   aiFailSaveTemplate: 'Save style template',
   aiFailListTemplates: 'List style templates',
+  aiFailCreateDocument: 'Create new document',
   aiSumReadSlide: 'Read slide {n}',
   aiSumScriptNoop: 'Edit script (slide {n}, no changes)',
   aiSumScript: 'Edit script on slide {n} ({count} ops)',
@@ -331,3 +334,5 @@ export const en = {
   aiLabelInsertSmartart: 'Insert SmartArt',
   aiSumFromScratchGuard: '{label}: use generate_deck to build from scratch',
 }
+  aiSumCreatedDocument: 'Created {name}',
+} satisfies Record<keyof typeof zh, string>

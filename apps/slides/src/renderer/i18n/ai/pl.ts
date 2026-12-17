@@ -29,7 +29,7 @@ export const pl = {
   aiSwitchModel: 'Zmień model AI',
   aiNewChat: 'Nowy czat',
   aiCollapsePanel: 'Zwiń panel',
-  aiHistorySep: '—— wcześniejsza rozmowa ——',
+  aiHistorySep: 'wcześniejsza rozmowa',
   aiEmptyTitle: 'Pozwól AI dopracować twoje slajdy',
   aiEmptyBody1: 'Wydawaj polecenia lub po prostu zadawaj pytania;',
   aiEmptyBody2: 'gdy elementy są zaznaczone, polecenia przeredagowania działają na zaznaczenie.',
@@ -91,6 +91,8 @@ export const pl = {
   aiSend: 'Wyślij',
   aiSnapshotsTitle: 'Migawki wersji',
   aiRollback: 'Przywróć',
+  aiRolledBack: 'Zmiany cofnięte',
+  aiRollbackUndo: 'Zastosuj ponownie',
   aiStarterPolishTitle: 'Popraw tytuł i tekst tego slajdu',
   aiStarterTighten: 'Skróć punkty tego slajdu, aby były zwięźlejsze',
   aiStarterProofread: 'Sprawdź literówki w całej prezentacji i popraw je',
@@ -195,6 +197,7 @@ export const pl = {
   aiFailChartEdit: 'Edycja wykresu',
   aiFailSaveTemplate: 'Zapisywanie szablonu stylu',
   aiFailListTemplates: 'Lista szablonów stylu',
+  aiFailCreateDocument: 'Utwórz nowy dokument',
   aiSumReadSlide: 'Odczyt slajdu {n}',
   aiSumScriptNoop: 'Edycja skryptem (slajd {n}, bez zmian)',
   aiSumScript: 'Edycja skryptem na slajdzie {n} ({count} operacji)',
@@ -331,3 +334,5 @@ export const pl = {
   aiLabelInsertSmartart: 'Wstaw grafikę SmartArt',
   aiSumFromScratchGuard: '{label}: aby tworzyć od zera, użyj generate_deck',
 }
+  aiSumCreatedDocument: 'Utworzono {name}',
+} satisfies Record<keyof typeof zh, string>

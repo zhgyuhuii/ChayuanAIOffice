@@ -7,6 +7,7 @@ import type {
   RenderNode,
   RenderSlide,
   ShapeRenderNode,
+<<<<<<< HEAD
 } from '@chaoffice/pptx-render'
 import { EMU_PER_PX_96, repairSvgEntities, sanitizeSvg } from '@chaoffice/pptx-render'
 import type {
@@ -25,6 +26,22 @@ import {
 import type { NeighborPage, PageImage } from '@chaoffice/pipelines/slides/prompts'
 import { generatedPicturePrompts } from '@chaoffice/pipelines/slides/outline'
 import { pictureAlternates, type PictureAlternates } from '../../shared/picture-alternates'
+=======
+} from '@genoffice/pptx-render'
+import type { AgentToolCall, AgentToolDef } from '../../shared/ipc'
+import {
+  CREATE_DOCUMENT_TYPES,
+  isCreateDocumentType,
+  type CreateDocumentRequest,
+  type CreateDocumentResult,
+} from '../../shared/create-document'
+import { pictureAlternates, type PictureAlternates } from '../../shared/picture-alternates'
+import { OP_GROUPS, opGuide, opGuideCatalog, opSignatureIndex } from '@genoffice/pptx-ops/op-docs'
+import { auditSlideLayout, formatAudit } from '@genoffice/pipelines/slides/layout-audit'
+import { generatedPicturePrompts } from '@genoffice/pipelines/slides/outline'
+import { pictureLook } from '@genoffice/pipelines/slides/deck-style'
+import type { NeighborPage, PageImage } from '@genoffice/pipelines/slides/prompts'
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import { runLayoutScript, type LayoutScriptElement } from './layout-script'
 import { allocateImagery, resolveDeckImageSource, sourceKeyword } from './image-source'
 import { rasterizeSvg } from './svg-raster'
@@ -420,6 +437,8 @@ export interface DeckAccess {
     name: string,
     data: { topic: string; styleSkill: string; createdAt: string },
   ): Promise<{ ok: boolean; error?: string }>
+  /** Write a new standalone file into the default save folder and open it in a new tab. */
+  createDocument?(request: CreateDocumentRequest): Promise<CreateDocumentResult>
   /**
    * List saved Style templates (name + topic + createdAt).
    */
@@ -1030,6 +1049,7 @@ const TOOLS: AgentToolDef[] = [
     inputSchema: { type: 'object', properties: {}, required: [] },
   },
   {
+<<<<<<< HEAD
     name: 'add_slide',
     description:
       "Create a new page by cloning the layout (including background) of page sourceIndex, inserted right after it (new page number = sourceIndex+1; pages after it shift back); clearText=true (default) clears text to get a layout-preserving blank page. When building page by page, use the CURRENT LAST page as sourceIndex so new pages append at the end. The return value gives the new page's slideIndex; subsequent content fills MUST use that returned page number.",
@@ -1265,6 +1285,28 @@ const TOOLS: AgentToolDef[] = [
         },
       },
       required: ['sourceId'],
+=======
+    name: 'create_document',
+    description:
+      'Create a NEW standalone file in the default save folder and open it in a new tab; the presentation is not modified. Use when the user asks to put content (speaker script, a summary, a handout, a report) into a new/separate document. ' +
+      "type 'docx' (default) and 'pdf' take simple HTML in content (<h1>-<h6>, <p>, <ul>/<ol>/<li>, <table>, <pre>, <blockquote>; inline <strong>/<em>/<u>/<s>); type 'md' takes Markdown source; type 'html' takes a complete standalone HTML page (opens in the HTML editor). Images are not supported in the new file's content. It cannot create a presentation — slides are made with generate_deck.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        type: {
+          type: 'string',
+          enum: [...CREATE_DOCUMENT_TYPES],
+          description: 'File type of the new document (default docx)',
+        },
+        title: { type: 'string', description: 'File name of the new document, without extension' },
+        content: {
+          type: 'string',
+          description:
+            'Full content: simple HTML for docx/pdf, Markdown for md, a complete page for html',
+        },
+      },
+      required: ['title', 'content'],
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
     },
   },
   {
@@ -1622,29 +1664,6 @@ function slideAsNeighbor(slide: RenderSlide | undefined): NeighborPage | undefin
 }
 
 /** What a generated picture is told of the deck it is for: its palette and the look in words. */
-function pictureLook(styleSkill: string | undefined): string {
-  let style: { colors?: Record<string, unknown>; language?: unknown }
-  try {
-    style = JSON.parse(styleSkill ?? '')
-  } catch {
-    return ''
-  }
-  const hex = (name: string) => {
-    const v = style.colors?.[name]
-    return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? `${name} ${v}` : []
-  }
-  const palette = ['background', 'text', 'accent1', 'accent2'].flatMap(hex).join(', ')
-  // the paragraph ends with the page frame in numbers, which a picture has no use for
-  const words = typeof style.language === 'string' ? style.language.trim().slice(0, 400) : ''
-  return [
-    'The picture is for a presentation slide.',
-    palette ? `The deck's palette: ${palette}.` : '',
-    words ? `The deck's look: ${words}` : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
-}
-
 /** Pages passed in instead of a topic, as the material their deck's style is designed from. */
 function pagesAsStyleContext(pages: Array<Record<string, unknown>>): string | undefined {
   const lines = pages.flatMap((p, i) => {
@@ -4400,6 +4419,7 @@ ${r.text}`,
       }
     }
 
+<<<<<<< HEAD
     case 'read_comments': {
       const idx = slideIndexOf(call.input)
       if (idx < 0 || idx >= slides.length)
@@ -4437,12 +4457,49 @@ ${r.text}`,
         output: `Added comment to slide ${idx + 1}.`,
         mutated: true,
         summary: t('aiSumAddComment', { n: idx + 1 }),
+=======
+    case 'create_document': {
+      const failKey = t('aiFailCreateDocument')
+      const type = call.input.type === undefined ? 'docx' : call.input.type
+      if (!isCreateDocumentType(type))
+        return fail(failKey, `type must be one of ${CREATE_DOCUMENT_TYPES.join('/')}`)
+      const title = String(call.input.title ?? '').trim()
+      if (!title) return fail(failKey, 'title must not be empty')
+      const content = String(call.input.content ?? '')
+      if (!content.trim()) return fail(failKey, 'content must not be empty')
+      if (type !== 'md') {
+        const echo = contentEchoError(content)
+        if (echo) return fail(failKey, echo)
+      }
+      if (!access.createDocument)
+        return fail(failKey, 'The current environment does not support creating documents')
+      const r = await access.createDocument({ type, title, content })
+      if (!r.ok) return fail(failKey, r.error ?? 'creating the document failed')
+      const name = `${title}.${type}`
+      return {
+        output: r.path
+          ? `Created the new document at ${r.path} and opened it in a new tab.`
+          : `Created the new document "${name}" in a new tab; it saves itself into the default folder.`,
+        mutated: false,
+        summary: t('aiSumCreatedDocument', { name }),
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
       }
     }
 
     default:
       return fail(call.name, `Unknown tool: ${call.name}`)
   }
+}
+
+/** Tool-protocol output pasted as document content is a model slip, not a document. */
+function contentEchoError(content: string): string | null {
+  if (/<\/?tool_response>/i.test(content)) {
+    return 'content contains a literal <tool_response> tag — that is tool-protocol output, not document content; retry with the actual document content'
+  }
+  if (/"index"\s*:\s*\d+\s*,\s*"type"\s*:\s*"/.test(content)) {
+    return 'content contains a raw JSON dump, not document content; retry with simple HTML (e.g. <p>…</p>)'
+  }
+  return null
 }
 
 /**

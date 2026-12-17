@@ -29,7 +29,7 @@ export const nl = {
   aiSwitchModel: 'AI-model wisselen',
   aiNewChat: 'Nieuwe chat',
   aiCollapsePanel: 'Paneel samenvouwen',
-  aiHistorySep: '—— eerder gesprek ——',
+  aiHistorySep: 'eerder gesprek',
   aiEmptyTitle: "Laat AI uw dia's verfijnen",
   aiEmptyBody1: 'Geef instructies of stel gewoon vragen;',
   aiEmptyBody2: 'met geselecteerde elementen zijn herschrijfopdrachten van toepassing op de selectie.',
@@ -90,7 +90,9 @@ export const nl = {
   aiStop: 'Stoppen',
   aiSend: 'Verzenden',
   aiSnapshotsTitle: 'Versiesnapshots',
-  aiRollback: 'Terugdraaien',
+  aiRollback: 'Terugzetten',
+  aiRolledBack: 'Wijzigingen teruggezet',
+  aiRollbackUndo: 'Opnieuw toepassen',
   aiStarterPolishTitle: 'De titel en tekst van deze dia verbeteren',
   aiStarterTighten: 'De opsommingen van deze dia beknopter maken',
   aiStarterProofread: 'De hele presentatie op typefouten controleren en deze corrigeren',
@@ -195,6 +197,7 @@ export const nl = {
   aiFailChartEdit: 'Grafiek bewerken',
   aiFailSaveTemplate: 'Stijlsjabloon opslaan',
   aiFailListTemplates: 'Stijlsjablonen weergeven',
+  aiFailCreateDocument: 'Nieuw document maken',
   aiSumReadSlide: 'Dia {n} gelezen',
   aiSumScriptNoop: 'Script bewerkt (dia {n}, geen wijzigingen)',
   aiSumScript: 'Script bewerkt op dia {n} ({count} bewerkingen)',
@@ -331,3 +334,5 @@ export const nl = {
   aiLabelInsertSmartart: 'SmartArt invoegen',
   aiSumFromScratchGuard: '{label}: gebruik generate_deck om vanaf nul te bouwen',
 }
+  aiSumCreatedDocument: '{name} aangemaakt',
+} satisfies Record<keyof typeof zh, string>

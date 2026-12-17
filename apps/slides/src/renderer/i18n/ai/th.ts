@@ -29,7 +29,7 @@ export const th = {
   aiSwitchModel: 'สลับโมเดล AI',
   aiNewChat: 'แชทใหม่',
   aiCollapsePanel: 'ยุบแผง',
-  aiHistorySep: '—— ด้านบนคือการสนทนาก่อนหน้า ——',
+  aiHistorySep: 'ด้านบนคือการสนทนาก่อนหน้า',
   aiEmptyTitle: 'ให้ AI ช่วยขัดเกลาสไลด์ของคุณ',
   aiEmptyBody1: 'สั่งงานหรือถามคำถามได้โดยตรง',
   aiEmptyBody2: 'เมื่อเลือกองค์ประกอบไว้ คำสั่งแก้ไขจะมีผลกับสิ่งที่เลือกเป็นค่าเริ่มต้น',
@@ -91,6 +91,8 @@ export const th = {
   aiSend: 'ส่ง',
   aiSnapshotsTitle: 'สแนปช็อตของเวอร์ชัน',
   aiRollback: 'ย้อนกลับ',
+  aiRolledBack: 'ย้อนกลับการเปลี่ยนแปลงแล้ว',
+  aiRollbackUndo: 'ใช้อีกครั้ง',
   aiStarterPolishTitle: 'ปรับปรุงชื่อเรื่องและข้อความของสไลด์นี้',
   aiStarterTighten: 'ทำให้ประเด็นในสไลด์นี้กระชับขึ้น',
   aiStarterProofread: 'ตรวจคำผิดทั้งงานนำเสนอและแก้ไขให้',
@@ -195,6 +197,7 @@ export const th = {
   aiFailChartEdit: 'แก้ไขแผนภูมิ',
   aiFailSaveTemplate: 'บันทึกเทมเพลตสไตล์',
   aiFailListTemplates: 'แสดงรายการเทมเพลตสไตล์',
+  aiFailCreateDocument: 'สร้างเอกสารใหม่',
   aiSumReadSlide: 'อ่านสไลด์ {n}',
   aiSumScriptNoop: 'แก้ไขสคริปต์ (สไลด์ {n} ไม่มีการเปลี่ยนแปลง)',
   aiSumScript: 'แก้ไขสคริปต์ในสไลด์ {n} ({count} รายการ)',
@@ -331,3 +334,5 @@ export const th = {
   aiLabelInsertSmartart: 'แทรก SmartArt',
   aiSumFromScratchGuard: '{label}: หากต้องการสร้างตั้งแต่ต้น ให้ใช้ generate_deck',
 }
+  aiSumCreatedDocument: 'สร้าง {name} แล้ว',
+} satisfies Record<keyof typeof zh, string>

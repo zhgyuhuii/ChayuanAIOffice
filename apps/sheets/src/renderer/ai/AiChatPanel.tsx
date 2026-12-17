@@ -390,8 +390,12 @@ export function AiChatPanel({
   }
   /** Wall-clock start of the current run (aiBusy false→true), drives the elapsed badge */
   const busyStartRef = useRef(0)
+  /** the same start as render state: the running work-session row counts up from it */
+  const [workSince, setWorkSince] = useState<number | null>(null)
   useEffect(() => {
-    if (aiBusy) busyStartRef.current = Date.now()
+    if (!aiBusy) return
+    busyStartRef.current = Date.now()
+    setWorkSince(busyStartRef.current)
   }, [aiBusy])
 
   // follow the stream, but stop yanking once the user scrolls up to read
@@ -562,7 +566,15 @@ export function AiChatPanel({
                 {entry.role === 'user' && entry.skills && (
                   <AiSkillChips lang={lang} names={entry.skills} />
                 )}
-                {entry.tools.length > 0 && <ToolChipList tools={entry.tools} />}
+                {entry.tools.length > 0 && (
+                  <AiWorkSession
+                    steps={entry.tools}
+                    running={false}
+                    since={null}
+                    workingLabel={t('aiGroupWorking')}
+                    doneLabel={t('aiWorkedSteps', { n: entry.tools.length })}
+                  />
+                )}
                 {entry.text && (
                   <div dir="auto">
                     <Markdown
@@ -629,11 +641,17 @@ export function AiChatPanel({
               </>
             ) : (
               <>
-                {entry.tools.length > 0 && <ToolChipList tools={entry.tools} />}
-                {entry.usage && (
-                  <div className="ai-message-usage">
-                    <AiUsageChip usage={entry.usage} lang={lang} />
-                  </div>
+                {/* the working phase as one row: running until the answer starts, then folded */}
+                {entry.tools.length > 0 && (
+                  <AiWorkSession
+                    steps={entry.tools}
+                    running={aiBusy && index === chat.length - 1 && !entry.text}
+                    since={aiBusy && index === chat.length - 1 && !entry.text ? workSince : null}
+                    workingLabel={t('aiGroupWorking')}
+                    doneLabel={t('aiWorkedSteps', {
+                      n: entry.tools.filter((step) => !step.running).length,
+                    })}
+                  />
                 )}
                 {entry.text ? (
                   <div dir="auto">
@@ -647,11 +665,11 @@ export function AiChatPanel({
                     />
                   </div>
                 ) : (
-                  entry.streaming && (
+                  // once steps exist, the session row above carries the in-progress state
+                  entry.streaming &&
+                  entry.tools.length === 0 && (
                     <span className="ai-typing-row">
-                      <AiTypingIndicator
-                        label={entry.tools.length > 0 ? t('aiWorking') : t('aiThinking')}
-                      />
+                      <AiTypingIndicator label={t('aiThinking')} />
                     </span>
                   )
                 )}
@@ -686,6 +704,12 @@ export function AiChatPanel({
                   >
                     {t('aiChaOfficeLoginBtn')}
                   </button>
+                )}
+                {/* the request's token total: once, after the run ends, at the far end of the reply footer */}
+                {entry.usage && (chat[index + 1] ? chat[index + 1]?.role === 'user' : !aiBusy) && (
+                  <div className="ai-msg-toolbar">
+                    <AiUsageChip usage={entry.usage} conversation={sessionUsage} lang={lang} />
+                  </div>
                 )}
               </>
             )}
@@ -907,6 +931,7 @@ export function AiChatPanel({
                 onAddFile={onPickAttachments}
                 onManage={() => void window.desktopApi.openSkillsSettings?.().catch(() => {})}
               />
+              <AiModelPicker bridge={MODEL_BRIDGE} lang={lang} />
             </>
           }
           textareaRef={inputRef}

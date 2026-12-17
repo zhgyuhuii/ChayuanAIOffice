@@ -29,7 +29,7 @@ export const cs = {
   aiSwitchModel: 'Přepnout model AI',
   aiNewChat: 'Nový chat',
   aiCollapsePanel: 'Sbalit panel',
-  aiHistorySep: '—— předchozí konverzace ——',
+  aiHistorySep: 'předchozí konverzace',
   aiEmptyTitle: 'Nechte AI vyladit vaše snímky',
   aiEmptyBody1: 'Zadávejte pokyny nebo se jen ptejte;',
   aiEmptyBody2: 's vybranými prvky se příkazy k přepsání týkají výběru.',
@@ -91,6 +91,8 @@ export const cs = {
   aiSend: 'Odeslat',
   aiSnapshotsTitle: 'Snímky stavu',
   aiRollback: 'Vrátit zpět',
+  aiRolledBack: 'Změny vráceny zpět',
+  aiRollbackUndo: 'Použít znovu',
   aiStarterPolishTitle: 'Vylepši nadpis a text tohoto snímku',
   aiStarterTighten: 'Zestručni odrážky na tomto snímku',
   aiStarterProofread: 'Zkontroluj celou prezentaci na překlepy a oprav je',
@@ -195,6 +197,7 @@ export const cs = {
   aiFailChartEdit: 'Úprava grafu',
   aiFailSaveTemplate: 'Uložení šablony stylu',
   aiFailListTemplates: 'Seznam šablon stylu',
+  aiFailCreateDocument: 'Vytvořit nový dokument',
   aiSumReadSlide: 'Přečten snímek {n}',
   aiSumScriptNoop: 'Skript úprav (snímek {n}, žádné změny)',
   aiSumScript: 'Skript úprav na snímku {n} ({count} operací)',
@@ -331,3 +334,5 @@ export const cs = {
   aiLabelInsertSmartart: 'Vložit SmartArt',
   aiSumFromScratchGuard: '{label}: k vytvoření od začátku použijte generate_deck',
 }
+  aiSumCreatedDocument: 'Vytvořeno: {name}',
+} satisfies Record<keyof typeof zh, string>

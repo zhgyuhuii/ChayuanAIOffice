@@ -245,7 +245,9 @@ export function AiPanel({
       const blocks = countFragmentBlocks(latest)
       patch?.((last) => ({
         tools: last.tools?.map((tl) =>
-          tl.running ? { ...tl, summary: tModule('aiWritingDocument', { blocks }) } : tl,
+          tl.running
+            ? { ...tl, summary: tModule('aiWritingDocument', { blocks }), live: true }
+            : tl,
         ),
       }))
     }
@@ -472,6 +474,9 @@ export function AiPanel({
           cancel: t('aiConvCancel'),
         }
       : null
+
+  // which assistant rounds share one work-session row (cheap: one pass over the bounded transcript)
+  const workPlan = planWorkSessions(chat)
 
   return (
     <aside

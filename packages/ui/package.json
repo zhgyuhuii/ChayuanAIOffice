@@ -44,6 +44,7 @@
     "./CapabilitySettingsPage": "./src/CapabilitySettingsPage.tsx",
     "./assistant-library": "./src/assistant-library/index.tsx",
     "./genspark-panel.css": "./src/genspark-panel.css",
+    "./ai-composer.css": "./src/ai-composer.css",
     "./ai-model-picker.css": "./src/ai-model-picker.css",
     "./ai-skills.css": "./src/ai-skills.css",
     "./zcode-theme.css": "./src/zcode-theme.css",

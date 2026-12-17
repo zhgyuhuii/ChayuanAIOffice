@@ -29,7 +29,7 @@ export const fr = {
   aiSwitchModel: "Changer de modèle d'IA",
   aiNewChat: 'Nouvelle conversation',
   aiCollapsePanel: 'Réduire le panneau',
-  aiHistorySep: '—— conversation précédente ——',
+  aiHistorySep: 'conversation précédente',
   aiEmptyTitle: "Laissez l'IA peaufiner vos diapositives",
   aiEmptyBody1: 'Donnez des instructions ou posez simplement vos questions ;',
   aiEmptyBody2: "avec des éléments sélectionnés, les commandes de réécriture s'appliquent à la sélection.",
@@ -91,6 +91,8 @@ export const fr = {
   aiSend: 'Envoyer',
   aiSnapshotsTitle: 'Instantanés de version',
   aiRollback: 'Restaurer',
+  aiRolledBack: 'Modifications annulées',
+  aiRollbackUndo: 'Réappliquer',
   aiStarterPolishTitle: 'Améliorer le titre et le texte de cette diapositive',
   aiStarterTighten: 'Rendre les puces de cette diapositive plus concises',
   aiStarterProofread: 'Vérifier et corriger les fautes de frappe dans toute la présentation',
@@ -195,6 +197,7 @@ export const fr = {
   aiFailChartEdit: 'Modifier le graphique',
   aiFailSaveTemplate: 'Enregistrer le modèle de style',
   aiFailListTemplates: 'Lister les modèles de style',
+  aiFailCreateDocument: 'Créer un nouveau document',
   aiSumReadSlide: 'Lecture de la diapositive {n}',
   aiSumScriptNoop: 'Script modifié (diapositive {n}, aucune modification)',
   aiSumScript: 'Script modifié sur la diapositive {n} ({count} opérations)',
@@ -331,3 +334,5 @@ export const fr = {
   aiLabelInsertSmartart: 'Insérer un SmartArt',
   aiSumFromScratchGuard: '{label} : utilisez generate_deck pour créer à partir de zéro',
 }
+  aiSumCreatedDocument: '{name} créé',
+} satisfies Record<keyof typeof zh, string>

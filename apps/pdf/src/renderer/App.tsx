@@ -231,6 +231,7 @@ import {
   ChayuanAiMark,
   DockShell,
   Dropdown,
+  IconAiSpark,
   RibbonEdgeScroll,
   aiPanelInitiallyOpen,
   rememberAiPanelOpen,
@@ -4139,13 +4140,8 @@ export default function App() {
     const merged = mergeTextDraft(textEdits, d, () => {
       overlaps = true
     })
-    if (merged === 'overflow') {
-      // Keep the editor open so the user can shorten the text (or Escape out)
-      showNotice(t('textBlockOverflow'))
-      return textEdits
-    }
     setTextDraft(null)
-    if (!merged) return textEdits
+    if (!merged || merged === 'overflow') return textEdits
     applyEditOps(textEditListOps(textEdits, merged))
     if (overlaps) showNotice(t('textBlockOverlaps'))
     // New edits append; re-opened ones keep their id
@@ -4345,11 +4341,7 @@ export default function App() {
         overlaps = true
       },
     })
-    if (res === 'overflow') {
-      showNotice(t('textBlockOverflow'))
-      return
-    }
-    if (!res) return
+    if (!res || res === 'overflow') return
     applyEditOps(textEditListOps(textEdits, res.list))
     if (res.te) validateTextEdit(res.te)
     if (overlaps) showNotice(t('textBlockOverlaps'))
@@ -12010,6 +12002,7 @@ export default function App() {
                             current: searchCurClamped + 1,
                             total: activeMatches.length,
                           })
+<<<<<<< HEAD
                         : t('searchNoResults')
                       : ''}
                   </span>
@@ -12021,6 +12014,300 @@ export default function App() {
                     onClick={() => searchStep(-1)}
                   >
                     ‹
+=======
+                        : t('searchNoResults')}
+                </span>
+                <button
+                  className="rb-icon"
+                  data-tip={t('searchPrev')}
+                  aria-label={t('searchPrev')}
+                  disabled={activeMatches.length === 0}
+                  onClick={() => searchStep(-1)}
+                >
+                  ‹
+                </button>
+                <button
+                  className="rb-icon"
+                  data-tip={t('searchNext')}
+                  aria-label={t('searchNext')}
+                  disabled={activeMatches.length === 0}
+                  onClick={() => searchStep(1)}
+                >
+                  ›
+                </button>
+                <button className="rb-icon" onClick={closeSearch}>
+                  ×
+                </button>
+              </div>
+            )}
+            {selPopup && (
+              <div
+                className="pdf-sel-popup"
+                style={{ left: selPopup.x, top: selPopup.y }}
+                onMouseDown={(e) => e.preventDefault()}
+              >
+                {!readOnly && (
+                  <>
+                    <button
+                      type="button"
+                      className={activeMarkupTypes.has('highlight') ? 'is-active' : undefined}
+                      data-tip={
+                        activeMarkupTypes.has('highlight') ? t('removeMarkup') : t('highlight')
+                      }
+                      aria-label={
+                        activeMarkupTypes.has('highlight') ? t('removeMarkup') : t('highlight')
+                      }
+                      onClick={() => applyMarkup('highlight')}
+                    >
+                      <span
+                        className="sel-swatch sel-swatch-hl"
+                        style={{ background: cssRgb(highlightColor) }}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      className={activeMarkupTypes.has('underline') ? 'is-active' : undefined}
+                      data-tip={
+                        activeMarkupTypes.has('underline') ? t('removeMarkup') : t('underline')
+                      }
+                      aria-label={
+                        activeMarkupTypes.has('underline') ? t('removeMarkup') : t('underline')
+                      }
+                      onClick={() => applyMarkup('underline')}
+                    >
+                      <span className="sel-swatch sel-swatch-ul">U</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={activeMarkupTypes.has('squiggly') ? 'is-active' : undefined}
+                      data-tip={
+                        activeMarkupTypes.has('squiggly') ? t('removeMarkup') : t('squiggly')
+                      }
+                      aria-label={
+                        activeMarkupTypes.has('squiggly') ? t('removeMarkup') : t('squiggly')
+                      }
+                      onClick={() => applyMarkup('squiggly')}
+                    >
+                      {/* Swatch painted inline from the palette so it always matches the applied color */}
+                      <span className="sel-swatch">
+                        <svg width="14" height="10" viewBox="0 0 28 10" fill="none" aria-hidden>
+                          <polyline
+                            points="1,5 4.5,1.5 8,8.5 11.5,1.5 15,8.5 18.5,1.5 22,8.5 25.5,5"
+                            stroke={cssRgb(MARKUP_COLORS.squiggly)}
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className={activeMarkupTypes.has('strikeout') ? 'is-active' : undefined}
+                      data-tip={
+                        activeMarkupTypes.has('strikeout') ? t('removeMarkup') : t('strikeout')
+                      }
+                      aria-label={
+                        activeMarkupTypes.has('strikeout') ? t('removeMarkup') : t('strikeout')
+                      }
+                      onClick={() => applyMarkup('strikeout')}
+                    >
+                      <span className="sel-swatch sel-swatch-st">S</span>
+                    </button>
+                    <span className="pdf-sel-popup-sep" aria-hidden />
+                  </>
+                )}
+                <button
+                  type="button"
+                  className="pdf-sel-ask"
+                  data-tip={t('aiAskTitle')}
+                  aria-label={t('aiAskBtn')}
+                  onClick={openAskPopover}
+                >
+                  <IconAiSpark />
+                  {t('aiAskBtn')}
+                </button>
+              </div>
+            )}
+            {askPop && (
+              <AiAskPopover
+                rect={askPop.rect}
+                excerpt={askPop.excerpt}
+                readOnly={readOnly}
+                onSend={(text) => {
+                  setAskPop(null)
+                  runAiPreset(text)
+                }}
+                onClose={() => setAskPop(null)}
+              />
+            )}
+            {selected && (
+              <div
+                ref={delPopupRef}
+                className="pdf-del-popup"
+                style={{ left: selected.x, top: selected.y }}
+                onMouseDown={(e) => e.preventDefault()}
+              >
+                {selectedStaticTextTarget() && (
+                  <>
+                    <button
+                      type="button"
+                      data-tip={t('formEditText')}
+                      aria-label={t('formEditText')}
+                      onClick={startEditStaticText}
+                    >
+                      <IconFormText />
+                    </button>
+                    <span className="pdf-del-popup-sep" />
+                  </>
+                )}
+                {selectedImageLayer() !== null && (
+                  <>
+                    <button
+                      type="button"
+                      data-tip={t('imageRotateCw')}
+                      aria-label={t('imageRotateCw')}
+                      onClick={() => rotateSelected(1)}
+                    >
+                      <IconRotateCw />
+                    </button>
+                    <button
+                      type="button"
+                      data-tip={t('imageRotateCcw')}
+                      aria-label={t('imageRotateCcw')}
+                      onClick={() => rotateSelected(-1)}
+                    >
+                      <IconRotateCcw />
+                    </button>
+                    <button
+                      type="button"
+                      data-tip={t('imageFlipH')}
+                      aria-label={t('imageFlipH')}
+                      onClick={() => flipSelected('h')}
+                    >
+                      <IconFlipH />
+                    </button>
+                    <button
+                      type="button"
+                      data-tip={t('imageFlipV')}
+                      aria-label={t('imageFlipV')}
+                      onClick={() => flipSelected('v')}
+                    >
+                      <IconFlipV />
+                    </button>
+                    <span className="pdf-del-popup-sep" />
+                    <button
+                      type="button"
+                      data-tip={t('imageCrop')}
+                      aria-label={t('imageCrop')}
+                      onClick={() => openImageDialog('crop')}
+                    >
+                      <IconCrop />
+                    </button>
+                    <button
+                      type="button"
+                      data-tip={t('imageCutout')}
+                      aria-label={t('imageCutout')}
+                      onClick={() => openImageDialog('cutout')}
+                    >
+                      <IconCutout />
+                    </button>
+                    <button
+                      ref={opacityBtnRef}
+                      type="button"
+                      data-tip={t('imageOpacity')}
+                      aria-label={t('imageOpacity')}
+                      onClick={() => setOpacityMenu((v) => !v)}
+                    >
+                      <IconOpacity />
+                    </button>
+                    <button
+                      type="button"
+                      data-tip={t('imageReplace')}
+                      aria-label={t('imageReplace')}
+                      onClick={startReplaceImage}
+                    >
+                      <IconSwapImage />
+                    </button>
+                    {opacityMenu && (
+                      <div ref={opacityMenuRef} className="pdf-opacity-menu">
+                        {[0, 15, 30, 50, 65, 80, 95].map((p) => (
+                          <button
+                            key={p}
+                            type="button"
+                            onClick={() => {
+                              setOpacityMenu(false)
+                              applyImageOpacity(p)
+                            }}
+                          >
+                            {p}%
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <span className="pdf-del-popup-sep" />
+                    <button type="button" onClick={toggleImageLayer}>
+                      {selectedImageLayer() === 'aboveText' ? <IconLayerDown /> : <IconLayerUp />}
+                      {t(
+                        selectedImageLayer() === 'aboveText'
+                          ? 'imageLayerBelow'
+                          : 'imageLayerAbove',
+                      )}
+                    </button>
+                    <span className="pdf-del-popup-sep" />
+                  </>
+                )}
+                <button type="button" className="pdf-del-popup-danger" onClick={deleteSelected}>
+                  <IconTrash />
+                  {t(
+                    selected.kind === 'pageImage' || selected.kind === 'imageEdit'
+                      ? 'deleteImage'
+                      : selected.kind === 'textInsert'
+                        ? 'deleteInsertedText'
+                        : 'deleteAnnotation',
+                  )}
+                </button>
+              </div>
+            )}
+            {deleteToast && (
+              <div className="pdf-toast" role="status">
+                <span>{t(deletedInsertedText ? 'insertedTextDeleted' : 'annotationDeleted')}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteToast(false)
+                    undo()
+                  }}
+                >
+                  {t('undo')}
+                </button>
+              </div>
+            )}
+            {notice && (
+              <div className="pdf-toast pdf-toast-notice" role="status">
+                <span>{notice}</span>
+                <button type="button" onClick={() => setNotice(null)}>
+                  {t('ok')}
+                </button>
+              </div>
+            )}
+            {ocrRun && (
+              <div className="pdf-toast pdf-toast-notice" role="status">
+                <span>
+                  {ocrRun.stop === null
+                    ? t('ocrRunning', { done: ocrRun.done, total: ocrRun.total })
+                    : ocrRun.stop === 'cap'
+                      ? t('ocrPageCap', {
+                          done: ocrRun.done,
+                          total: ocrRun.total,
+                          limit: AUTO_OCR_PAGE_CAP,
+                        })
+                      : t('ocrStopped', { done: ocrRun.done, total: ocrRun.total })}
+                </span>
+                {ocrRun.stop === null ? (
+                  <button type="button" onClick={() => ocrAbortRef.current?.abort()}>
+                    {t('cancel')}
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
                   </button>
                   <button
                     className="rb-icon"

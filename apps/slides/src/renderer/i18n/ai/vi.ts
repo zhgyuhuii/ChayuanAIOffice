@@ -29,7 +29,7 @@ export const vi = {
   aiSwitchModel: 'Chuyển đổi mô hình AI',
   aiNewChat: 'Cuộc trò chuyện mới',
   aiCollapsePanel: 'Thu gọn bảng điều khiển',
-  aiHistorySep: '—— đoạn trò chuyện trước đó ——',
+  aiHistorySep: 'đoạn trò chuyện trước đó',
   aiEmptyTitle: 'Để AI giúp bạn hoàn thiện trang chiếu',
   aiEmptyBody1: 'Đưa ra chỉ dẫn hoặc chỉ cần đặt câu hỏi;',
   aiEmptyBody2: 'khi đã chọn các phần tử, lệnh viết lại sẽ áp dụng cho phần tử được chọn.',
@@ -91,6 +91,8 @@ export const vi = {
   aiSend: 'Gửi',
   aiSnapshotsTitle: 'Bản chụp nhanh',
   aiRollback: 'Hoàn nguyên',
+  aiRolledBack: 'Đã hoàn tác thay đổi',
+  aiRollbackUndo: 'Áp dụng lại',
   aiStarterPolishTitle: 'Cải thiện tiêu đề và nội dung trang chiếu này',
   aiStarterTighten: 'Làm cho các gạch đầu dòng của trang chiếu này ngắn gọn hơn',
   aiStarterProofread: 'Kiểm tra lỗi chính tả trên toàn bộ bản trình bày và sửa lại',
@@ -195,6 +197,7 @@ export const vi = {
   aiFailChartEdit: 'Chỉnh sửa biểu đồ',
   aiFailSaveTemplate: 'Lưu mẫu phong cách',
   aiFailListTemplates: 'Liệt kê mẫu phong cách',
+  aiFailCreateDocument: 'Tạo tài liệu mới',
   aiSumReadSlide: 'Đọc trang chiếu {n}',
   aiSumScriptNoop: 'Kịch bản chỉnh sửa (trang chiếu {n}, không có thay đổi)',
   aiSumScript: 'Kịch bản chỉnh sửa trên trang chiếu {n} ({count} thao tác)',
@@ -331,3 +334,5 @@ export const vi = {
   aiLabelInsertSmartart: 'Chèn SmartArt',
   aiSumFromScratchGuard: '{label}: sử dụng generate_deck để tạo mới từ đầu',
 }
+  aiSumCreatedDocument: 'Đã tạo {name}',
+} satisfies Record<keyof typeof zh, string>

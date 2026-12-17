@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
+<<<<<<< HEAD
 import { HeuristicMetrics } from '@chaoffice/pptx-render'
+=======
+import { isFamilyInstalled } from '@genoffice/font-metrics'
+import { HeuristicMetrics } from '@genoffice/pptx-render'
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import { InstalledFontMetrics } from '../src/formats/installed-font-metrics'
 
 const style = (fontFamily: string) => ({ fontFamily, fontSizePx: 24, bold: false, italic: false })
@@ -26,5 +31,21 @@ describe('InstalledFontMetrics', () => {
         5,
       )
     }
+  })
+
+  it('measures Arabic letters in the forms they join into, not one isolated letter after another', () => {
+    const metrics = new InstalledFontMetrics()
+    const family = ['Tahoma', 'Arial', 'Geeza Pro', 'DejaVu Sans'].find((name) =>
+      isFamilyInstalled(name),
+    )
+    if (!family) return
+    const beh = metrics.measure('\u0628', style(family))
+    const word = metrics.measure('\u0628\u0628\u0628\u0628', style(family))
+    expect(word).toBeLessThan(beh * 3)
+    // a font without the joined forms measures the letters themselves
+    const missing = style('No Such Family 7f3a')
+    expect(metrics.measure('\u0628\u0628', missing)).toBe(
+      new HeuristicMetrics().measure('\u0628\u0628', missing),
+    )
   })
 })

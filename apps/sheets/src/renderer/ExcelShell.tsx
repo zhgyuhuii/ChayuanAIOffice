@@ -98,11 +98,18 @@ import {
   shouldInterceptClearSelection,
   shouldInterceptRedoRepeat,
 } from './clear-selection-keyboard'
+<<<<<<< HEAD
 import {
 } from './excel-format-shortcuts'
 import { isModalOpen } from './global-shortcuts'
 // adapted: #2761 ribbon-fit 只收 installRibbonFit；resolveGlobalShortcut/font-size-ladder
 // 导入属上游分叉版 ExcelShell 的既有上下文，本地用内联 stepFontSize+global-shortcuts 单导入
+=======
+import { COMMA_STYLE, PERCENT_STYLE, ribbonAccountingStyle } from './excel-format-shortcuts'
+import { isModalOpen, resolveGlobalShortcut } from './global-shortcuts'
+import { regionalCurrency } from './regional-format'
+import { stepFontSize } from './font-size-ladder'
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
 import { installRibbonFit } from './ribbon-fit'
 import { scrollRibbonOnWheel } from './ribbon-wheel'
 
@@ -5769,6 +5776,7 @@ function Ribbon({
                 onClick: () => onCommand('format-cells:Number'),
               }}
             >
+<<<<<<< HEAD
               {/* WPS 数字组布局（CT_Home.kuip RB_Number）：行1=格式框+转换⌄，
             行2=货币/会计⌄ % 千分位 增小数 减小数 快捷图标，紧凑无缝 */}
               <div className="ribbon-rows num-compact">
@@ -5931,6 +5939,393 @@ function Ribbon({
           </BandCollectorContext.Provider>
         </GroupSlotContext.Provider>
       </RibbonGroupLevelsContext.Provider>
+=======
+              <ToolSymbol symbol="⤒" />
+            </button>
+            <button
+              data-tip={t('appMiddleAlign')}
+              aria-label={t('appMiddleAlign')}
+              className={alignEcho.vertical === 'center' ? 'is-active' : ''}
+              aria-pressed={alignEcho.vertical === 'center'}
+              onClick={() => onCommand('valign:middle')}
+            >
+              <ToolSymbol symbol="↕" />
+            </button>
+            <button
+              data-tip={t('appBottomAlign')}
+              aria-label={t('appBottomAlign')}
+              className={alignEcho.vertical === 'bottom' ? 'is-active' : ''}
+              aria-pressed={alignEcho.vertical === 'bottom'}
+              onClick={() => onCommand('valign:bottom')}
+            >
+              <ToolSymbol symbol="⤓" />
+            </button>
+            <button
+              data-tip={t('dlgFcWrapText')}
+              aria-label={t('dlgFcWrapText')}
+              className={selectionFormat?.wrap ? 'labeled is-active' : 'labeled'}
+              onClick={() => onCommand('wrap')}
+            >
+              <ToolSymbol symbol="↩" /> {t('dlgFcWrapText')}
+            </button>
+            <button
+              data-tip={t('appDecreaseIndent')}
+              aria-label={t('appDecreaseIndent')}
+              disabled={!selectionFormat?.indent}
+              onClick={() => onCommand('indent-step:-1')}
+            >
+              <ToolSymbol symbol="⇤" />
+            </button>
+            <button
+              data-tip={t('appIncreaseIndent')}
+              aria-label={t('appIncreaseIndent')}
+              disabled={(selectionFormat?.indent ?? 0) >= 250}
+              onClick={() => onCommand('indent-step:1')}
+            >
+              <ToolSymbol symbol="⇥" />
+            </button>
+          </div>
+          <div className="inline-tools alignment-tools">
+            <button
+              data-tip={t('appAlignLeft')}
+              aria-label={t('appAlignLeft')}
+              className={alignEcho.horizontal === 'left' ? 'is-active' : ''}
+              aria-pressed={alignEcho.horizontal === 'left'}
+              onClick={() => onCommand('align:left')}
+            >
+              <ToolSymbol symbol="≡" />
+            </button>
+            <button
+              data-tip={t('appAlignCenter')}
+              aria-label={t('appAlignCenter')}
+              className={alignEcho.horizontal === 'center' ? 'is-active' : ''}
+              aria-pressed={alignEcho.horizontal === 'center'}
+              onClick={() => onCommand('align:center')}
+            >
+              <ToolSymbol symbol="≣" />
+            </button>
+            <button
+              data-tip={t('appAlignRight')}
+              aria-label={t('appAlignRight')}
+              className={alignEcho.horizontal === 'right' ? 'is-active' : ''}
+              aria-pressed={alignEcho.horizontal === 'right'}
+              onClick={() => onCommand('align:right')}
+            >
+              <ToolSymbol symbol="☰" />
+            </button>
+            <MenuSelect
+              className="select-like compact"
+              label="Orientation"
+              data-tip={t('dlgFcOrientation')}
+              display={<ToolSymbol symbol="⤴" />}
+              options={[
+                { value: '45', label: t('appAngleCcw') },
+                { value: '-45', label: t('appAngleCw') },
+                { value: 'vertical', label: t('appVerticalText') },
+                { value: '90', label: t('appRotateUp') },
+                { value: '-90', label: t('appRotateDown') },
+                { value: '0', label: t('appClearRotation') },
+              ]}
+              onPick={(value) => onCommand(`rotate:${value}`)}
+            />
+            <MenuSelect
+              className="select-like compact"
+              label="Merge cells"
+              data-tip={t('appMergeCells')}
+              display={
+                <>
+                  <ToolSymbol symbol="⇔" /> {t('appMerge')}
+                </>
+              }
+              options={[
+                { value: 'center', label: t('appMergeCenter') },
+                { value: 'across', label: t('appMergeAcross') },
+                { value: 'cells', label: t('appMergeCells') },
+                { value: 'unmerge', label: t('appUnmergeCells') },
+              ]}
+              onPick={(value) => onCommand(`merge:${value}`)}
+            />
+          </div>
+        </div>
+      </RibbonGroup>
+      <RibbonGroup label={t('appGroupNumber')}>
+        <div className="ribbon-rows">
+          <NumberFormatSelect pattern={selectionFormat?.numberFormat ?? ''} onCommand={onCommand} />
+          <div className="inline-tools">
+            <button
+              data-tip={t('appCurrency')}
+              aria-label={t('appCurrency')}
+              onClick={() => onCommand(`format:${ribbonAccountingStyle()}`)}
+            >
+              {regionalCurrency().symbol}
+            </button>
+            <button
+              data-tip={t('appPercentTitle')}
+              aria-label={t('appPercentTitle')}
+              onClick={() => onCommand(`format:${PERCENT_STYLE}`)}
+            >
+              %
+            </button>
+            <button
+              data-tip={t('appThousands')}
+              aria-label={t('appThousands')}
+              onClick={() => onCommand(`format:${COMMA_STYLE}`)}
+            >
+              ,
+            </button>
+            <button
+              data-tip={t('appIncreaseDecimal')}
+              aria-label={t('appIncreaseDecimal')}
+              onClick={() => onCommand('decimal-inc')}
+            >
+              .0+
+            </button>
+            <button
+              data-tip={t('appDecreaseDecimal')}
+              aria-label={t('appDecreaseDecimal')}
+              onClick={() => onCommand('decimal-dec')}
+            >
+              .0−
+            </button>
+          </div>
+        </div>
+      </RibbonGroup>
+      <RibbonGroup label={t('appGroupStyles')}>
+        <div className="styles-stack">
+          <button
+            className="styles-row as-button"
+            data-tip={t('appConditionalFormatting')}
+            onClick={() => onCommand('cf-open')}
+          >
+            <ToolSymbol symbol="▤" />
+            {t('appConditionalFormatting')}
+            <CaretIcon />
+          </button>
+          <div className="styles-row as-button" data-tip={t('appFormatAsTableTitle')}>
+            <ToolSymbol symbol="▦" />
+            {t('appFormatAsTable')}
+            <CaretIcon />
+            <MenuSelect
+              cover
+              label="Format as Table"
+              options={[
+                { value: 'TableStyleLight1', label: t('appTableStyleLight1') },
+                { value: 'TableStyleLight9', label: t('appTableStyleLight9') },
+                { value: 'TableStyleMedium2', label: t('appTableStyleMedium2') },
+                { value: 'TableStyleMedium4', label: t('appTableStyleMedium4') },
+                { value: 'TableStyleMedium7', label: t('appTableStyleMedium7') },
+                { value: 'TableStyleDark2', label: t('appTableStyleDark2') },
+              ]}
+              onPick={(value) => onCommand(`format-as-table:${value}`)}
+            />
+          </div>
+          <div className="styles-row as-button" data-tip={t('appCellStylesTitle')}>
+            <ToolSymbol symbol="🎨" />
+            {t('appCellStyles')}
+            <CaretIcon />
+            <MenuSelect
+              cover
+              label="Cell Styles"
+              options={[
+                { value: 'good', label: t('appStyleGood') },
+                { value: 'bad', label: t('appStyleBad') },
+                { value: 'neutral', label: t('appStyleNeutral') },
+                { value: 'input', label: t('appStyleInput') },
+                { value: 'output', label: t('appStyleOutput') },
+                { value: 'calculation', label: t('appStyleCalculation') },
+                { value: 'warning-text', label: t('appStyleWarningText') },
+                { value: 'title', label: t('appTitle') },
+                { value: 'heading-1', label: t('appStyleHeading1') },
+                { value: 'heading-2', label: t('appStyleHeading2') },
+                { value: 'total', label: t('appStyleTotal') },
+                { value: 'accent1-20', label: t('appStyleAccent120') },
+                { value: 'accent1-40', label: t('appStyleAccent140') },
+                { value: 'accent1', label: t('appStyleAccent1') },
+              ]}
+              onPick={(value) => onCommand(`cell-style:${value}`)}
+            />
+          </div>
+        </div>
+      </RibbonGroup>
+      <RibbonGroup label={t('appGroupCells')}>
+        {/* Two level rows like the groups beside it: insert on top, the matching
+            delete right below, and the two format entries closing each row. */}
+        <div className="ribbon-rows">
+          <div className="inline-tools cell-tools">
+            <button
+              data-tip={t('appInsertRow')}
+              aria-label={t('appInsertRow')}
+              onClick={() => onCommand('insert-row-here')}
+            >
+              <ToolSymbol symbol="⤒" />
+            </button>
+            <button
+              data-tip={t('appInsertCol')}
+              aria-label={t('appInsertCol')}
+              onClick={() => onCommand('insert-col-here')}
+            >
+              <ToolSymbol symbol="⇤" />
+            </button>
+            <button
+              data-tip={t('appInsertCells')}
+              data-tip-kbd={platformShortcuts('⇧⌘=')}
+              aria-label={t('appInsertCells')}
+              onClick={() => onCommand('insert-cells')}
+            >
+              <ToolSymbol symbol="⊞" />
+            </button>
+            <button
+              className="labeled"
+              data-tip={t('appFormatCells')}
+              data-tip-kbd={platformShortcuts('⌘1')}
+              onClick={() => onCommand('format-cells')}
+            >
+              <ToolSymbol symbol="🎨" /> {t('appFormatCells')}
+            </button>
+          </div>
+          <div className="inline-tools cell-tools">
+            <button
+              data-tip={t('appDeleteRow')}
+              aria-label={t('appDeleteRow')}
+              onClick={() => onCommand('delete-row-here')}
+            >
+              <ToolSymbol symbol="⤓" />
+            </button>
+            <button
+              data-tip={t('appDeleteCol')}
+              aria-label={t('appDeleteCol')}
+              onClick={() => onCommand('delete-col-here')}
+            >
+              <ToolSymbol symbol="⇥" />
+            </button>
+            <button
+              data-tip={t('appDeleteCells')}
+              data-tip-kbd={platformShortcuts('⌘-')}
+              aria-label={t('appDeleteCells')}
+              onClick={() => onCommand('delete-cells')}
+            >
+              <ToolSymbol symbol="⊟" />
+            </button>
+            <MenuSelect
+              className="select-like compact"
+              label="Format"
+              data-tip={t('appFormatMenu')}
+              display={
+                <>
+                  <ToolSymbol symbol="⇳" /> {t('appFormatMenu')}
+                </>
+              }
+              options={[
+                { value: 'row-height-open', label: `${t('appRowHeight')}…` },
+                { value: 'autofit-row-height', label: t('appAutoFitRowHeight') },
+                { value: 'col-width-open', label: `${t('appColWidth')}…` },
+                { value: 'autofit-col-width', label: t('appAutoFitColWidth') },
+              ]}
+              onPick={(value) => onCommand(value)}
+            />
+          </div>
+        </div>
+      </RibbonGroup>
+      <RibbonGroup label={t('appGroupEditing')}>
+        {/* Rows of near-equal length: the three that change cell content above
+            (as in Excel's column), sorting and the find family below. */}
+        <div className="ribbon-rows">
+          <div className="inline-tools">
+            <MenuSelect
+              className="select-like compact"
+              label="AutoSum"
+              data-tip={t('appAutoSumTitle')}
+              display={
+                <>
+                  <ToolSymbol symbol="Σ" /> {t('appAutoSum')}
+                </>
+              }
+              options={autoSumOptions(t)}
+              onPick={(value) => onCommand(`autofn:${value}`)}
+            />
+            <MenuSelect
+              className="select-like compact"
+              label="Fill"
+              data-tip={t('appFillMenu')}
+              display={
+                <>
+                  <ToolSymbol symbol="↓" /> {t('appFillMenu')}
+                </>
+              }
+              options={[
+                { value: 'fill-down', label: t('appFillDown') },
+                { value: 'fill-right', label: t('appFillRight') },
+                { value: 'fill-up', label: t('appFillUp') },
+                { value: 'fill-left', label: t('appFillLeft') },
+                { value: 'fill-series-open', label: t('appFillSeries') },
+                { value: 'flash-fill', label: t('appFlashFill') },
+              ]}
+              onPick={(value) => onCommand(value)}
+            />
+            <MenuSelect
+              className="select-like compact"
+              label="Clear"
+              data-tip={t('appClear')}
+              display={
+                <>
+                  <ToolSymbol symbol="⌫" /> {t('appClear')}
+                </>
+              }
+              options={[
+                { value: 'all', label: t('appClearAll') },
+                { value: 'formats', label: t('appClearFormats') },
+                { value: 'contents', label: t('appClearContents') },
+                { value: 'comments', label: t('appClearComments') },
+                { value: 'hyperlinks', label: t('appClearHyperlinks') },
+              ]}
+              onPick={(value) => onCommand(`clear-${value}`)}
+            />
+          </div>
+          <div className="inline-tools">
+            <MenuSelect
+              className="select-like compact"
+              label="Sort & Filter"
+              data-tip={t('appGroupSortFilter')}
+              display={
+                <>
+                  <ToolSymbol symbol="⇅" /> {t('appGroupSortFilter')}
+                </>
+              }
+              options={[
+                { value: 'sort:asc', label: t('appSortAToZ') },
+                { value: 'sort:desc', label: t('appSortZToA') },
+                { value: 'sort-custom-open', label: t('appCustomSort') },
+                { value: 'filter-toggle', label: t('appFilter') },
+                { value: 'filter-clear', label: t('appClearFilterTitle') },
+                { value: 'filter-reapply', label: t('appReapplyTitle') },
+              ]}
+              onPick={(value) => onCommand(value)}
+            />
+            <button
+              className="labeled"
+              data-tip={t('appFindTitle')}
+              onClick={() => onCommand('find')}
+            >
+              <ToolSymbol symbol="🔍" /> {t('appFind')}
+            </button>
+            <button
+              className="labeled"
+              data-tip={t('appReplace')}
+              onClick={() => onCommand('replace')}
+            >
+              <ToolSymbol symbol="⇄" /> {t('appReplace')}
+            </button>
+            <button
+              className="labeled"
+              data-tip={`${t('appGoTo')} ${platformShortcuts('⌘G')}`}
+              onClick={() => onCommand('goto-open')}
+            >
+              <ToolSymbol symbol="⌖" /> {t('appGoTo')}
+            </button>
+          </div>
+        </div>
+      </RibbonGroup>
+>>>>>>> b3344adee (Sync snapshot (2026-12-17) (#3256))
     </div>
   )
 }
