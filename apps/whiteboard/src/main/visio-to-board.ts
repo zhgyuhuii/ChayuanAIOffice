@@ -10,7 +10,7 @@ import type {
   VisioShape,
   VisioShapeKind,
   VisioTextStyle,
-} from '@genoffice/vsdx-reader'
+} from '@chaoffice/vsdx-reader'
 import {
   boardSchema,
   shapeSchema,

@@ -147,7 +147,7 @@ export function resolveOpenWhiteboard(
   const boards = documents.filter((doc) => doc.kind === 'whiteboard')
   if (target === undefined) {
     if (boards.length === 1) return boards[0]!
-    if (!boards.length) throw new Error('no whiteboard is open in GenOffice')
+    if (!boards.length) throw new Error('no whiteboard is open in ChaAI Office')
     const listing = boards
       .map((doc) => `  ${doc.id}  ${doc.filePath ?? '(never saved)'}  — ${doc.title}`)
       .join('\n')

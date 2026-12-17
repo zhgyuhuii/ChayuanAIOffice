@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readVsdx, writeVsdx } from '@genoffice/vsdx-reader'
+import { readVsdx, writeVsdx } from '@chaoffice/vsdx-reader'
 import { boardToVisio } from '../src/main/board-to-visio'
 import { svgPath } from '../src/main/svg-path'
 import { visioToBoard } from '../src/main/visio-to-board'

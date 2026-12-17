@@ -1,5 +1,5 @@
-import { normalizeLang } from '@genoffice/i18n'
-import { applyAiPanelPrefs } from '@genoffice/ui'
+import { normalizeLang } from '@chaoffice/i18n'
+import { applyAiPanelPrefs } from '@chaoffice/ui'
 import { createRoot } from 'react-dom/client'
 import type { Theme, WhiteboardApi } from '../shared/api'
 import { App } from './App'

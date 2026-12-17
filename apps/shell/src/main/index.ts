@@ -76,7 +76,7 @@ import {
 } from '../../../whiteboard/src/main/whiteboard-main'
 import type { BoardPicture } from '../../../whiteboard/src/main/board-picture'
 import { LEGACY_VISIO_RE, VISIO_EXTENSIONS } from '../../../whiteboard/src/shared/visio'
-import { OPENABLE_EXTENSIONS, OPENABLE_FAMILIES } from '@genoffice/electron-utils/openable-files'
+import { OPENABLE_EXTENSIONS, OPENABLE_FAMILIES } from '@chaoffice/electron-utils/openable-files'
 import { insertPictureInTab } from '../../../slides/src/main/external-picture'
 import { insertIntoLatestTab, type InsertHost } from './whiteboard-insert'
 import menuHtmlIcon1x from './assets/menu-html.png?asset'
@@ -10062,7 +10062,7 @@ app.whenReady().then(async () => {
     theme: currentTheme,
     aiModelSettings: true,
     insertPicture: async (wc, target, picture) => {
-      if (!boardInsertHost) throw new Error('GenOffice is not ready')
+      if (!boardInsertHost) throw new Error('ChaAI Office is not ready')
       await insertIntoLatestTab(boardInsertHost, target, picture)
       if (detachedWindowForWebContents(wc.id)) revealShellWindow()
     },

@@ -3,7 +3,7 @@ import {
   KNOWN_UNSUPPORTED_EXTENSIONS,
   OPENABLE_EXTENSIONS,
   OPENABLE_FAMILIES,
-} from '@genoffice/electron-utils/openable-files'
+} from '@chaoffice/electron-utils/openable-files'
 import { LEGACY_VISIO_RE, VISIO_EXTENSIONS } from '../../whiteboard/src/shared/visio'
 import { appForPath } from '../src/main/app-routing'
 import { TREE_FILE_EXTENSIONS } from '../src/main/folder-tree'

@@ -20,7 +20,7 @@ import { wrapBigCaptions } from './ribbon-caption-wrap'
  *    goes, so a band never mixes captioned and bare big buttons.
  *
  * A band that still does not fit scrolls sideways, with an arrow at the edge
- * that hides commands (@genoffice/ui RibbonEdgeScroll). No group folds into a
+ * that hides commands (@chaoffice/ui RibbonEdgeScroll). No group folds into a
  * menu button and no control leaves the band.
  */
 

@@ -1,4 +1,4 @@
-import { OPENABLE_FAMILIES } from '@genoffice/electron-utils/openable-files'
+import { OPENABLE_FAMILIES } from '@chaoffice/electron-utils/openable-files'
 import { statSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { basename, extname } from 'node:path'

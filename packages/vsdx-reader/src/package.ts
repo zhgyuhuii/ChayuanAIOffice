@@ -1,5 +1,5 @@
 import JSZip from 'jszip'
-import { assertZipInflatesWithinLimits } from '@genoffice/zip-gate'
+import { assertZipInflatesWithinLimits } from '@chaoffice/zip-gate'
 import { VsdxError } from './errors'
 import type { VsdxLimits } from './types'
 import { childrenNamed, parseXml, type XmlNode } from './xml'

@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { DocDefaults, ParsedDocFull, StyleInfo } from '@genoffice/docx-engine'
+import type { DocDefaults, ParsedDocFull, StyleInfo } from '@chaoffice/docx-engine'
 import { Editor } from '@tiptap/core'
 import { describe, expect, it } from 'vitest'
 import { docStyleCss } from '../src/renderer/doc-style-css'

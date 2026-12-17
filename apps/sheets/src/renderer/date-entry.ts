@@ -8,7 +8,7 @@
  */
 import { CellValueType, type ICellData, type Nullable, numfmt } from '@univerjs/core'
 
-import { getSystemShortDate } from '@genoffice/xlsx-gateway/shared/short-date'
+import { getSystemShortDate } from '@chaoffice/xlsx-gateway/shared/short-date'
 
 /** The OS region writes the day before the month (its short date starts d/). */
 export const isDayFirstRegion = (): boolean => getSystemShortDate().startsWith('d')

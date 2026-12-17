@@ -2,7 +2,7 @@ import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { readVsdx } from '@genoffice/vsdx-reader'
+import { readVsdx } from '@chaoffice/vsdx-reader'
 import { WHITEBOARD_CHANNELS as ipc, type CopiedObjects, type Snapshot } from '../src/shared/api'
 
 const electron = vi.hoisted(() => {
@@ -58,7 +58,7 @@ const electron = vi.hoisted(() => {
   }
 })
 vi.mock('electron', () => electron.module)
-vi.mock('@genoffice/electron-utils', async () => ({
+vi.mock('@chaoffice/electron-utils', async () => ({
   ...(await import('../../../packages/electron-utils/src/safe-external-url')),
   atomicWriteFile: async () => {},
   recoveryCopyDiskNewer: () => false,

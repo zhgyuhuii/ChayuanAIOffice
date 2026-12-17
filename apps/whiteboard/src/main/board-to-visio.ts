@@ -6,7 +6,7 @@ import type {
   VsdxDrawPage,
   VsdxDrawShape,
   VsdxDrawText,
-} from '@genoffice/vsdx-reader'
+} from '@chaoffice/vsdx-reader'
 import { turnOf, type ArrowShape, type Board, type Shape } from '../shared/board'
 import { connectable, midpoint } from '../renderer/connectors'
 import { bounds } from '../renderer/geometry'

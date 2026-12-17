@@ -15,7 +15,7 @@ import {
   useAiPanelPrefs,
   useAiSidebarEnabled,
   useAutoSavePref,
-} from '@genoffice/ui'
+} from '@chaoffice/ui'
 import {
   textOf,
   turnOf,

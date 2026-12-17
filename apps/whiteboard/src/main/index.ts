@@ -1,7 +1,7 @@
 import { registerStandaloneAi } from './standalone-ai'
 import { app, BrowserWindow } from 'electron'
 import { join } from 'node:path'
-import { installRendererProtocol, registerRendererScheme } from '@genoffice/electron-utils'
+import { installRendererProtocol, registerRendererScheme } from '@chaoffice/electron-utils'
 import {
   configureWhiteboard,
   createWhiteboardView,

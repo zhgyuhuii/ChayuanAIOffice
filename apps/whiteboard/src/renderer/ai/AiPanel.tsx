@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createIpcTransport, streamText } from '@genoffice/agent-core'
-import type { Lang } from '@genoffice/i18n'
+import { createIpcTransport, streamText } from '@chaoffice/agent-core'
+import type { Lang } from '@chaoffice/i18n'
 import {
   AiModelPicker,
   AiPanelSideButton,
@@ -14,7 +14,7 @@ import {
   IconSidebarCollapse,
   IconNewChat,
   useAiPanelPrefs,
-} from '@genoffice/ui'
+} from '@chaoffice/ui'
 import type { WhiteboardAiApi } from '../../shared/api'
 import type { Board } from '../../shared/board'
 import { Icon } from '../icons'

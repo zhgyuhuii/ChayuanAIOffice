@@ -18,7 +18,7 @@
 /// A band that still does not fit scrolls sideways, with an arrow at the edge
 /// that hides commands. Widen the window and every step undoes.
 
-import { withRibbonMotion, type RibbonMotionSpec } from '@genoffice/ui/ribbon-fit-motion'
+import { withRibbonMotion, type RibbonMotionSpec } from '@chaoffice/ui/ribbon-fit-motion'
 
 export const TIGHT_CLASS = 'ribbon-tight'
 export const ICONS_ONLY_CLASS = 'icons-only'

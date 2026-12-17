@@ -16,10 +16,10 @@ import {
   recoveryCopyDiskNewer,
   rendererUrl,
   safeExternalUrl,
-} from '@genoffice/electron-utils'
-import { normalizeLang, type Lang } from '@genoffice/i18n'
+} from '@chaoffice/electron-utils'
+import { normalizeLang, type Lang } from '@chaoffice/i18n'
 import { z } from 'zod'
-import { VsdxError, readVsdx, writeVsdx } from '@genoffice/vsdx-reader'
+import { VsdxError, readVsdx, writeVsdx } from '@chaoffice/vsdx-reader'
 import {
   WHITEBOARD_CHANNELS as ipc,
   type CopiedObjects,
