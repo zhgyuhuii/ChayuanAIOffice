@@ -21,6 +21,10 @@ chaoffice slides check deck/outline.json | deck/pages/03.json   # outline rules 
 chaoffice slides replace deck.pptx --slide 2 --spec deck/pages/03.json   # rebuild one slide from its page file
 chaoffice slides apply deck.pptx --ops edit.json [--dry-run] [--out copy.pptx]
 chaoffice slides prompt request.json --stage style|outline|page|repair   # the system and user text of one generation request, as the app sends it
+chaoffice slides images outline.json --page 0 [--max 6] [--pick "3, 1" --query "team photo"] [--out assets/]   # pictures for one outline page; --pick is what you saw on the returned contact sheet
+chaoffice create --type whiteboard --title Plan --out board.whiteboard   # blank board, or --ops ops.json with add/connect ops (`chaoffice guide whiteboard`)
+chaoffice whiteboard read board.whiteboard --json              # nodes/edges with durable ids ops target
+chaoffice whiteboard apply board.whiteboard --ops edit.json [--dry-run] [--out copy.whiteboard]   # add / connect / setText ... (`chaoffice guide whiteboard`)
 chaoffice slides audit deck.pptx [--slide 0] --json            # out_of_bounds / off_slide / text_overflow / text_overflow_width / overlap / picture_distorted: typed issues with durable ids and a setTransform `suggest` where geometry fixes it
 chaoffice slides render deck.pptx --out shots/ [--scale 2]     # one PNG per slide through the app's PDF export
 chaoffice render report.docx|book.xlsx|page.html|file.pdf --out shots/ [--page 3] [--scale 2]   # one PNG per page of any document, to look at what was made

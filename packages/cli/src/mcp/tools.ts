@@ -301,6 +301,8 @@ export const TOOLS: ToolSpec[] = [
     options: [
       { key: 'ops', kind: OPS_JSON, description: 'JSON array of ops', required: true },
       'dry-run',
+      'best-effort',
+      'stop-on-error',
       'isolation',
       'out',
       'force',

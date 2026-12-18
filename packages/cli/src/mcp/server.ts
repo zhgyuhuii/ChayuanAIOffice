@@ -1,8 +1,11 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
+import type { BatchCounts } from '../batch'
 import { defaultRegistry, VERSION } from '../cli'
+import type { OpFailure } from '../op-errors'
 import type { CommandRegistry } from '../registry'
+import type { JsonOk } from '../result'
 import { DECK_TOOLS, runDeckTool } from './deck'
 import { attachOutputs, defaultOut, materializeInputs, urlErrorOutcome } from './remote'
 import {
@@ -181,6 +184,7 @@ function toResult(
   const ok = outcome.ok
   const outputs = opts.ctx.mode === 'http' ? attachOutputs(ok, opts.ctx) : []
   const content: CallToolResult['content'] = [
+    ...(ok.status === 'partial' ? [{ type: 'text' as const, text: partialSummary(ok as JsonOk) }] : []),
     { type: 'text', text: opts.plainText ? ok.summary : JSON.stringify(ok) },
     ...outputs,
   ]
@@ -194,6 +198,17 @@ function toResult(
       })
   }
   return { content }
+}
+
+/** A partial batch is not an error, so the model needs the lost ops spelled out ahead of the envelope. */
+function partialSummary(ok: JsonOk): string {
+  const batch = ok.detail?.batch as BatchCounts | undefined
+  const failures = (ok.detail?.failures as OpFailure[] | undefined) ?? []
+  const head = batch
+    ? `partial: ${batch.applied} of ${batch.total} ops applied, ${batch.failed} failed${batch.skipped ? `, ${batch.skipped} skipped` : ''}`
+    : `partial: ${ok.summary}`
+  const lines = failures.map((f) => `  op ${f.index} (${f.op}): ${f.error}`)
+  return [head, ...lines].join('\n')
 }
 
 export interface ServeOptions extends ServerOptions {
