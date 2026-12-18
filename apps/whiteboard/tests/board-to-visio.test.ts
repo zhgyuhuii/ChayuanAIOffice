@@ -9,7 +9,7 @@ const PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
 
 function board(shapes: unknown[]): Board {
-  return boardSchema.parse({ format: 'genoffice-whiteboard', version: 1, title: 'Flow', shapes })
+  return boardSchema.parse({ format: 'chaoffice-whiteboard', version: 1, title: 'Flow', shapes })
 }
 
 async function roundTrip(source: Board): Promise<Shape[]> {

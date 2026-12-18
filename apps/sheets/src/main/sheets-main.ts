@@ -5834,7 +5834,6 @@ export function startSheetsStandalone(): void {
     setUiLang(normalizeLang(process.env.CHAOFFICE_LANG ?? app.getLocale()))
     // Dev runs from the stock Electron.app; packaged mac takes the icon from icon.icns
     if (!app.isPackaged && process.platform === 'darwin') app.dock?.setIcon(APP_ICON)
-    app.setAccessibilitySupportEnabled(true)
     installApplicationMenu()
     startCaptureServer()
     return createSheetsWindow()

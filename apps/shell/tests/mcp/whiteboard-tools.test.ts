@@ -162,6 +162,6 @@ describe('resolving the whiteboard a tool means', () => {
       'several whiteboards are open',
     )
     expect(() => resolveOpenWhiteboard([docs[0]!], undefined)).toThrow('no whiteboard is open')
-    expect(() => resolveOpenWhiteboard(docs, 'd1')).toThrow('works on AI Whiteboard documents')
+    expect(() => resolveOpenWhiteboard(docs, 'd1')).toThrow('works on Whiteboard documents')
   })
 })

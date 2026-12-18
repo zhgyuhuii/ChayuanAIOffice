@@ -62,7 +62,7 @@ describe('shape library', () => {
 
   it('opens a file written before the library without changing it', () => {
     const old = {
-      format: 'genoffice-whiteboard',
+      format: 'chaoffice-whiteboard',
       version: 1,
       title: 'Old',
       shapes: [

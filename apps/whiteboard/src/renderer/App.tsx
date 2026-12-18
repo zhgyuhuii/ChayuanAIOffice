@@ -2236,8 +2236,8 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
               <button
                 className="icon-button"
                 type="button"
-                data-tip="Genspark AI"
-                aria-label="Genspark AI"
+                data-tip={t('aiProductName')}
+                aria-label={t('aiProductName')}
                 aria-pressed={aiOpen}
                 onClick={() => {
                   setPanel(undefined)

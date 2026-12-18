@@ -14,7 +14,7 @@ export async function boardPdf(svg: unknown, width: unknown, height: unknown): P
     throw new Error('Invalid whiteboard export.')
   }
   if (!validSide(width) || !validSide(height)) throw new Error('Invalid whiteboard export size.')
-  const dir = await mkdtemp(join(tmpdir(), 'genoffice-whiteboard-pdf-'))
+  const dir = await mkdtemp(join(tmpdir(), 'chaoffice-whiteboard-pdf-'))
   const window = new BrowserWindow({
     show: false,
     webPreferences: { sandbox: true, javascript: false },

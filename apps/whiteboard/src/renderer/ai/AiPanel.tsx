@@ -274,8 +274,8 @@ export function AiPanel({
       className="whiteboard-ai"
       data-side={side}
       hidden={!open}
-      title="Genspark"
-      aria-label="Genspark AI"
+      title={t('aiProductName')}
+      aria-label={t('aiProductName')}
       actions={
         <>
           <AiPanelSideButton lang={lang} onMove={api.setPanelSide} />

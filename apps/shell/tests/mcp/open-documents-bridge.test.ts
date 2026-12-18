@@ -285,6 +285,7 @@ describe('open target resolver: focusing the document the agent edits', () => {
   })
 })
 
+// adapted：type 标签本地不带 AI 前缀（R50/R51 用户拍板「白板」），上游为 'AI Whiteboard'
 describe('open_documents on a whiteboard tab', () => {
   const board = tab({ id: 'w1', kind: 'whiteboard', title: 'Plan', dirty: true })
 
@@ -293,7 +294,7 @@ describe('open_documents on a whiteboard tab', () => {
     const read = vi.fn(async () => ({ title: 'Plan', count: 0, objects: [] }))
     const { call } = await controlWith([board], { whiteboard: { read, save } })
     const listed = (await call({ action: 'list' })).documents as { id: string; type: string }[]
-    expect(listed).toMatchObject([{ id: 'w1', type: 'AI Whiteboard', kind: 'whiteboard' }])
+    expect(listed).toMatchObject([{ id: 'w1', type: 'whiteboard', kind: 'whiteboard' }])
     expect((await call({ action: 'read', target: 'w1' })).content).toEqual({
       title: 'Plan',
       count: 0,

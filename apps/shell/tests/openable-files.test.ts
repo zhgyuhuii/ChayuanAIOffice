@@ -27,7 +27,7 @@ describe('the one table of openable extensions', () => {
       const path = `/x/file.${ext}`
       expect(appForPath(path), ext).toBeDefined()
       expect(
-        collectLaunchPaths(['GenOffice', path], undefined, () => true),
+        collectLaunchPaths(['ChaAI Office', path], undefined, () => true),
         ext,
       ).toEqual([path])
       expect(TREE_FILE_EXTENSIONS.has(ext), ext).toBe(true)
@@ -36,7 +36,9 @@ describe('the one table of openable extensions', () => {
       expect(appForPath(`/x/file.${ext}`)).toBe('whiteboard')
       expect(matchesExtFamily(ext, 'whiteboard')).toBe(true)
     }
+    // adapted：本地兜底语义=非专用编辑器全进源码面（Open With 判例）——未认领扩展
+    // 落 markdown 源码面，打开路由的 NUL 嗅探拦真二进制（上游为 undefined 拒开）
     for (const ext of KNOWN_UNSUPPORTED_EXTENSIONS)
-      expect(appForPath(`/x/file.${ext}`)).toBeUndefined()
+      expect(appForPath(`/x/file.${ext}`)).toBe('markdown')
   })
 })

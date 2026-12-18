@@ -16,9 +16,9 @@ describe('Windows NSIS installer script', () => {
   })
 
   it('uses the SMTO_ABORTIFHUNG broadcast macro in both PATH install and uninstall functions', () => {
-    const addFn = INSTALLER_NSH.match(/Function GenOfficeAddToUserPath[\s\S]*?FunctionEnd/)?.[0]
+    const addFn = INSTALLER_NSH.match(/Function ChaAIOfficeAddToUserPath[\s\S]*?FunctionEnd/)?.[0]
     const removeFn = INSTALLER_NSH.match(
-      /Function un\.GenOfficeRemoveFromUserPath[\s\S]*?FunctionEnd/,
+      /Function un\.ChaAIOfficeRemoveFromUserPath[\s\S]*?FunctionEnd/,
     )?.[0]
     expect(addFn).toBeDefined()
     expect(removeFn).toBeDefined()
