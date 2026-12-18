@@ -45,6 +45,7 @@ import { aiLangDirective, t as tModule, useI18n, type StringKey } from '../i18n/
 import {
   AiComposer,
   AiTypingIndicator,
+  AiWorkSession,
   AiScopeQuote,
   KbCitePreview,
   KbPickerButton,
@@ -53,6 +54,7 @@ import {
   AiQueueStrip,
   AI_QUEUE_LABELS,
   AiUsageChip,
+  planWorkSessions,
   createFileNav,
   addTokenUsage,
   useChatRunQueue,
@@ -100,7 +102,6 @@ import {
   SCOPE_TEXT_MAX,
   TOOL_OUTPUT_MAX_CHARS,
   SentAttachments,
-  ToolChipList,
   RollbackButton,
   formatAttachmentSize,
   safeJsonInput,
@@ -285,6 +286,9 @@ export function AiConversationBody({
   /** a send waiting on a phased open's tail; Stop / close abort it before it runs */
   const pendingSendRef = useRef<{ aborted: boolean } | null>(null)
   const [chat, setChat] = useState<ChatEntry[]>([])
+  // which assistant rounds share one work-session row (one pass over the transcript)
+  const workPlan = planWorkSessions(chat)
+  const [workSince, setWorkSince] = useState<number | null>(null)
   /** this conversation's transcript loaded from the jsonl (read-only above the live turn) */
   const [historicChat, setHistoricChat] = useState<(ChatEntry & { interrupted?: boolean })[]>([])
   /** messages buffered for the loop: history loads at mount, the loop is built on
@@ -934,6 +938,7 @@ export function AiConversationBody({
       { role: 'assistant', text: '', streaming: true, model: runModelRef.current },
     ])
     runStartedAtRef.current = Date.now()
+    setWorkSince(Date.now())
     setBusyTracked(true)
     // claimed before the async image read so Stop / close can flag this send at any point
     const generation = currentDocGeneration()
@@ -1240,7 +1245,15 @@ export function AiConversationBody({
                 {entry.role === 'user' && entry.skills && (
                   <AiSkillChips lang={lang} names={entry.skills} />
                 )}
-                {entry.tools && entry.tools.length > 0 && <ToolChipList tools={entry.tools} />}
+                {entry.tools && entry.tools.length > 0 && (
+                  <AiWorkSession
+                    steps={entry.tools}
+                    running={false}
+                    since={null}
+                    workingLabel={t('aiGroupWorking')}
+                    doneLabel={t('aiWorkedSteps', { n: entry.tools.length })}
+                  />
+                )}
                 {entry.role === 'assistant' && entry.model && !entry.streaming && (
                   <div className="ai-msg-model" title={entry.model}>
                     {entry.model}
@@ -1310,12 +1323,21 @@ export function AiConversationBody({
           </div>
         )}
         {chat.map((entry, i) => {
+          // Rounds with no prose between them share one work session, drawn by the first
+          const sessionSpan = workPlan.owners.get(i)
+          const inSession = sessionSpan !== undefined || workPlan.absorbed.has(i)
+          const sessionSteps = sessionSpan?.flatMap((j) => chat[j]?.tools ?? [])
+          // still working while the live turn's tail is part of this session (a step
+          // is running, or the model is deciding the next one)
+          const sessionRunning =
+            busy && sessionSpan !== undefined && sessionSpan.at(-1) === chat.length - 1
           if (
             entry.role === 'assistant' &&
             !entry.text &&
             !entry.streaming &&
             !entry.error &&
-            !entry.tools?.length
+            // rounds absorbed into a session row draw only there
+            !sessionSteps
           ) {
             return null
           }
@@ -1338,7 +1360,7 @@ export function AiConversationBody({
               {entry.role === 'user' && entry.attachments && entry.attachments.length > 0 && (
                 <SentAttachments atts={entry.attachments} previews={attachmentPreviews} />
               )}
-              {entry.role === 'assistant' && !entry.text && entry.streaming ? (
+              {entry.role === 'assistant' && !entry.text && entry.streaming && !inSession ? (
                 <span className="ai-typing-row">
                   <AiTypingIndicator
                     label={entry.tools?.length ? t('aiWorking') : t('aiThinking')}
@@ -1369,7 +1391,17 @@ export function AiConversationBody({
                   <AiUsageChip usage={entry.usage} lang={lang} />
                 </div>
               )}
-              {entry.tools && entry.tools.length > 0 && <ToolChipList tools={entry.tools} />}
+              {sessionSteps && (
+                <AiWorkSession
+                  steps={sessionSteps}
+                  running={sessionRunning}
+                  since={sessionRunning ? workSince : null}
+                  workingLabel={t('aiGroupWorking')}
+                  doneLabel={t('aiWorkedSteps', {
+                    n: sessionSteps.filter((step) => !step.running).length,
+                  })}
+                />
+              )}
               {/* R24 上游 #1999 织入: interactive mind map card (session-only side channel) */}
               {entry.mindmap && (
                 <MindMapCard
