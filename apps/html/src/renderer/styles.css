@@ -3913,6 +3913,7 @@ textarea.brief-section-desc {
 .center-note {
   flex-direction: column;
   gap: 4px;
+}
 /* ================= Pages-flavoured chrome =================
  * The same pass the Docs and Sheets ribbons got: a flat band instead of the
  * raised card, grey glyphs with small grey captions, one 1.15px line on every
@@ -4275,7 +4276,6 @@ textarea.brief-section-desc {
 .hx-float-btn.on[aria-pressed='true']:hover {
   background: var(--accent);
   color: var(--color-btn-primary-text);
->>>>>>> 7df0a4b11 (Sync snapshot (2026-12-15) (#3225))
 }
 
 /* ---- AI pane edges, as on the Docs and Sheets chrome ----
