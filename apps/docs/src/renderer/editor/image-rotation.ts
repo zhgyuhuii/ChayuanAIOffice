@@ -287,16 +287,26 @@ export interface RunPicturePaint {
   layers?: unknown
   fillRect?: PictureRect | null
   effects?: ImageEffects | null
+  /** a:lum via the local editable channel (1/1000 percent); rendered as the same symmetric filter a block picture gets */
+  imageLum?: { bright: number; contrast: number } | null
 }
 
 /** runPictureCropDecls plus the fill placement (where the file does not crop) and the recolor filter */
 export function runPicturePaintDecls(image: RunPicturePaint): string[] {
   if (image.layers) return []
   const crop = runPictureCropDecls(image)
-  const filter = pictureFilterCss(image.effects)
+  // the local imageLum channel rides beside the display-only effects filter
+  // (parse never fills both with the same lum), composed in one declaration
+  const lum = image.imageLum
+  const lumFns: string[] = []
+  if (lum?.bright) lumFns.push(`brightness(${(1 + lum.bright / 100000).toFixed(4)})`)
+  if (lum?.contrast) lumFns.push(`contrast(${(1 + lum.contrast / 100000).toFixed(4)})`)
+  const effectsFilter = pictureFilterCss(image.effects)
+  const effectsFns = effectsFilter ? effectsFilter.slice('filter:'.length).split(' ') : []
+  const fns = [...effectsFns, ...lumFns]
   return [
     ...(crop.length ? crop : runPictureFillDecls(image.fillRect)),
-    ...(filter ? [filter] : []),
+    ...(fns.length ? [`filter:${fns.join(' ')}`] : []),
   ]
 }
 

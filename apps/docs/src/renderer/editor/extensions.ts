@@ -949,6 +949,8 @@ export const DocInlineImage = Node.create({
       layers: { default: null as PictureLayer[] | null },
       /** recolor (a:lum / a:grayscl / a:biLevel) and fill placement (a:fillRect) the xml carries (display only) */
       effects: { default: null as ImageEffects | null, rendered: false },
+      /** a:lum via the local editable channel (1/1000 percent), moved over from a picture block (display only; the save writes the drawing's own xml) */
+      imageLum: { default: null as { bright: number; contrast: number } | null, rendered: false },
       fillRect: {
         default: null as { l: number; t: number; r: number; b: number } | null,
         rendered: false,
@@ -8450,6 +8452,9 @@ function pictureRunAttrs(a: PmNode['attrs']): Record<string, unknown> {
     flipH: !!a.imageFlipH,
     flipV: !!a.imageFlipV,
     effects: a.imageEffects ?? null,
+    // a:lum rides the local editable channel: the block keeps imageLum and the
+    // inline copy renders the same symmetric CSS filter from it
+    imageLum: a.imageLum ?? null,
     fillRect: a.imageFillRect ?? null,
     metafile: !!a.imageMetafile,
   }

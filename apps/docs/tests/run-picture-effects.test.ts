@@ -3,6 +3,10 @@
  * a:biLevel) and the fill placement (a:fillRect) its file gives it, wherever
  * the line is drawn, like a picture alone in its paragraph; the drawing saves
  * as it was.
+ *
+ * adapted: a:lum 走本地 imageLum 可编辑通道（parse 只把灰度/双色调留给
+ * imageEffects，防止双重滤镜）——本文件的 bright/contrast 断言按本地通道改写
+ * （块 attrs.imageLum 千分比 + 行内 img 的 brightness/contrast 对称滤镜）。
  */
 import { Editor } from '@tiptap/core'
 import { NodeSelection } from '@tiptap/pm/state'
@@ -261,10 +265,16 @@ describe('a recolored picture paragraph moved into a line of text', () => {
       if (node.type.name === 'docProtected') at = pos
     })
     const block = editor.state.doc.nodeAt(at)!
-    expect(block.attrs.imageEffects).toEqual(EFFECTS)
+    // local: a:lum lands on the editable imageLum channel, not imageEffects
+    expect(block.attrs.imageLum).toEqual({
+      bright: EFFECTS.bright * 100000,
+      contrast: EFFECTS.contrast * 100000,
+    })
     editor.view.dispatch(pictureIntoLine(editor.view, at, block, 2))
     const style = styleOf(editor.view.dom.querySelector('img.doc-inline-img')!)
-    expect(style).toContain(pictureFilterCss(EFFECTS))
+    expect(style).toContain(
+      `brightness(${(1 + EFFECTS.bright).toFixed(4)}) contrast(${(1 + EFFECTS.contrast).toFixed(4)})`,
+    )
     expect(style).toContain(FILL_BOX)
     editor.destroy()
   })

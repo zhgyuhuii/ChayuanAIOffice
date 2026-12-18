@@ -5,8 +5,6 @@
  * - contextualSpacing suppresses same-style spacing whatever its source, but a
  *   direct w:contextualSpacing w:val="0" re-enables the paragraph's own spacing.
  */
-// adapted: 收录上游 --doc-font-box/--doc-lead-top/--doc-lh-cap 断言与新增
-// NoSpacing 字形位移/倍数用例(对应本文件 doc-style-css 的 lineSrc 接线)
 import { describe, expect, it } from 'vitest'
 import type { ParsedDocFull, StyleDisplay, StyleInfo } from '@chaoffice/docx-engine'
 import { docStyleCss } from '../src/renderer/doc-style-css'
@@ -30,7 +28,9 @@ function parsedWith(styleId: string, display: StyleDisplay): ParsedDocFull {
     basedOn: 'Normal',
     display,
   } as StyleInfo)
-  return { styles, docDefaults: {}, blocks: [] } as unknown as ParsedDocFull
+  // one list definition: the .doc-li collapse rules are keyed per list (data-num)
+  const numbering = new Map([['1', { numId: '1', abstractNumId: '0' }]])
+  return { styles, docDefaults: {}, blocks: [], numbering } as unknown as ParsedDocFull
 }
 
 describe('docStyleCss spacing', () => {
@@ -69,11 +69,11 @@ describe('docStyleCss spacing', () => {
     )
     // no !important: a direct explicit w:before/w:after (inline margin, auto off)
     // must override the style-level list collapse
-    expect(css).not.toContain(
-      '.doc-li[data-style="text-start"]:has(+ .doc-li) { margin-bottom:0 !important }',
+    expect(css).not.toMatch(
+      /\[data-style="text-start"\]:has\(\+ [^{]*\{ margin-bottom:0 !important/,
     )
-    expect(css).not.toContain(
-      '.doc-li + .doc-li[data-style="text-start"] { margin-top:0 !important }',
+    expect(css).not.toMatch(
+      /\+ \.doc-li[^{]*\[data-style="text-start"\] \{ margin-top:0 !important/,
     )
   })
 

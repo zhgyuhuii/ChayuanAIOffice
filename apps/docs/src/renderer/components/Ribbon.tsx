@@ -6,8 +6,6 @@ import { fitTabRow } from './ribbon-tab-fit'
 import type { StyleSetSource } from '../style-set-previews'
 import type { SavedTheme } from '../saved-themes'
 import { ArrangeGroup } from './ribbon-arrange-group'
-import { CropDialog, CutoutDialog } from './PictureDialogs'
-
 export type ConvertFormat = 'pdf' | 'html' | 'md' | 'images'
 import type {
   ChangeEvent,
@@ -768,8 +766,6 @@ function RibbonInner({
   const wasInTable = useRef(false)
   const wasInImage = useRef(false)
   const wasInHf = useRef(false)
-  /** Picture Format → remove background / crop dialogs */
-  const [pictureDialog, setPictureDialog] = useState<'cutout' | 'crop' | null>(null)
   /** 统一插入媒体对话框(本地/网络图库/AI 生成) */
   const [insertImageOpen, setInsertImageOpen] = useState(false)
   /// 插入图片对话框「⚙ 设置」打开的整页搜索与生图设置（独立覆盖层，盖在对话框上）
@@ -937,7 +933,10 @@ function RibbonInner({
 
   // ---- Picture Format (contextual tab when an image block is selected, same mechanism as tables) ----
   const inImage = fs.imageSelected && (!sub || fs.inlinePicture)
-  const imageDataUrl = inImage ? fs.imageDataUrl : null
+  // a picture in a line of text stands where its paragraph's alignment puts it
+  const pictureAlign = fs.inlinePicture
+    ? (fs.align ?? (fs.bidi ? 'right' : 'left'))
+    : (fs.imageAlign ?? 'left')
 
   useEffect(() => {
     if (inImage && !wasInImage.current) {
@@ -1133,12 +1132,6 @@ function RibbonInner({
     } catch {
       /* image decode failed: keep the original untouched */
     }
-  }
-
-  const replacePicture = async () => {
-    const picked = await window.desktop.pickImage()
-    if (!picked) return
-    await applyPictureBytes(`data:${picked.mime};base64,${picked.base64}`)
   }
 
   /** AI 重绘替换选中图片：提示词→生成→字节替换（保留显示尺寸与裁剪参数） */
@@ -2614,16 +2607,15 @@ function RibbonInner({
                 <div className="ribbon-sep" />
               </>
             )}
-            {!fs.inlinePicture && (
-              <>
+            <>
             {/* ---- Adjust: remove background / crop / replace picture ---- */}
             <div className="ribbon-group">
               <div className="ribbon-group-items">
                 <button
                   className="rb-big"
-                  disabled={!canEdit}
+                  disabled={!canEdit || !fs.pictureEditable}
                   data-tip={t('ribbonRemoveBgTip')}
-                  onClick={() => setPictureDialog('cutout')}
+                  onClick={() => runCommand('picture-edit', 'cutout')}
                 >
                   <span className="rb-big-icon">
                     <IconRemoveBg size={28} />
@@ -2632,9 +2624,9 @@ function RibbonInner({
                 </button>
                 <button
                   className="rb-big"
-                  disabled={!canEdit}
+                  disabled={!canEdit || !fs.pictureEditable}
                   data-tip={t('ribbonCropTip')}
-                  onClick={() => setPictureDialog('crop')}
+                  onClick={() => runCommand('picture-edit', 'crop')}
                 >
                   <span className="rb-big-icon">
                     <IconCrop size={28} />
@@ -2643,9 +2635,9 @@ function RibbonInner({
                 </button>
                 <button
                   className="rb-big"
-                  disabled={!canEdit}
+                  disabled={!canEdit || !fs.pictureChangeable}
                   data-tip={t('ribbonReplacePictureTip')}
-                  onClick={() => void replacePicture()}
+                  onClick={() => runCommand('picture-replace')}
                 >
                   <span className="rb-big-icon">
                     <IconReplacePicture size={28} />
@@ -2739,7 +2731,7 @@ function RibbonInner({
                 <div className="ribbon-group-label">{t('ribbonGroupAdjust')}</div>
                 </div>
                 <div className="ribbon-sep" />
-                {/* ---- the block picture's own left / centre / right, which Word does not have ---- */}
+                {/* ---- left / centre / right: a picture block's own, its paragraph's for a picture in a line ---- */}
                 <div className="ribbon-group">
                   <div className="ribbon-group-items">
                     <div className="table-tool-inset">
@@ -2754,24 +2746,14 @@ function RibbonInner({
                           <button
                             key={value}
                             className={
-                              (fs.imageAlign ?? 'left') === value
+                              pictureAlign === value
                                 ? 'table-tool-button active'
                                 : 'table-tool-button'
                             }
                             disabled={!canEdit}
                             data-tip={label}
                             aria-label={label}
-                            // command-exempt: moved with its group, not new; still sets the picture's own attribute
-                            onClick={() => {
-                              if (!canEdit) return
-                              editor
-                                .chain()
-                                .focus()
-                                .updateAttributes('docProtected', {
-                                  imageAlign: value === 'left' ? null : value,
-                                })
-                                .run()
-                            }}
+                            onClick={() => runCommand(`align-${value}`)}
                           >
                             {icon}
                           </button>
@@ -2782,8 +2764,7 @@ function RibbonInner({
                   <div className="ribbon-group-label">{t('ribbonGroupAlignment')}</div>
                 </div>
                 <div className="ribbon-sep" />
-              </>
-            )}
+            </>
             <ArrangeGroup
               editor={editor}
               hasDoc={canEdit}
@@ -4658,26 +4639,6 @@ function RibbonInner({
             onClose={() => setMediaSettingsOpen(false)}
           />
         </Suspense>
-      )}
-      {pictureDialog === 'cutout' && imageDataUrl && (
-        <CutoutDialog
-          dataUrl={imageDataUrl}
-          onApply={(png) => {
-            setPictureDialog(null)
-            void applyPictureBytes(png)
-          }}
-          onCancel={() => setPictureDialog(null)}
-        />
-      )}
-      {pictureDialog === 'crop' && imageDataUrl && (
-        <CropDialog
-          dataUrl={imageDataUrl}
-          onApply={(cropped) => {
-            setPictureDialog(null)
-            void applyPictureBytes(cropped)
-          }}
-          onCancel={() => setPictureDialog(null)}
-        />
       )}
       <RibbonEdgeScroll />
     </div>
