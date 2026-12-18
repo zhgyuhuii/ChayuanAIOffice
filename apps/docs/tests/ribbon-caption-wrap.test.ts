@@ -37,7 +37,9 @@ describe('keepsOneLine', () => {
   })
 
   it('keeps the product name whole', () => {
-    expect(keepsOneLine('Genspark AI')).toBe(true)
+    // adapted(R52): 本地产品名「察元 AI」为 CJK 文案，走 HAN_OR_KANA 分支；
+    // 上游 Genspark 字面量随品牌清零撤除
+    expect(keepsOneLine('察元 AI')).toBe(true)
   })
 
   it('lets a caption of Latin words fold', () => {

@@ -19,9 +19,11 @@ const HAN_OR_KANA = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]/
  * strands the token on a line of its own. The product name is never broken
  * either, so it reads the same as on the Sheets and Slides ribbons, whose
  * captions never wrap.
+ * adapted(R52): 上游的特例字面量按本地品牌改写——察元 AI 本身含 CJK，
+ * HAN_OR_KANA 已覆盖，上游 Genspark 字面量无生产者，撤。
  */
 export function keepsOneLine(caption: string): boolean {
-  return caption === 'Genspark AI' || HAN_OR_KANA.test(caption)
+  return HAN_OR_KANA.test(caption)
 }
 
 /** the narrowest width that still fits the words on two lines */
