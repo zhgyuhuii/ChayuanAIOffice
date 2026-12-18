@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+// type-only import：不触发模块求值，平台钉定（见下）仍然生效
+import type { RibbonCommandContext } from '../src/renderer/ribbon-actions'
 
 // adapted：平台钉定——Node 24 的全局 navigator.platform 在 mac 上是 MacIntel，
 // zoom-range 的 SHEET_ZOOM_BASE（#3071：mac 100% 画在 0.75）会在模块加载时读它，
@@ -7,9 +9,6 @@ import { describe, expect, it } from 'vitest'
 Object.defineProperty(Navigator.prototype, 'platform', { value: 'Win32', configurable: true })
 
 const { handleRibbonCommand } = await import('../src/renderer/ribbon-actions')
-type RibbonCommandContext = Awaited<
-  typeof import('../src/renderer/ribbon-actions')
->['RibbonCommandContext']
 
 function makeHarness() {
   const calls: string[] = []
