@@ -10429,6 +10429,7 @@ export default function App() {
                               rotationDelta={rotDelta(origIdx)}
                               visible={visibleThumbs.has(v)}
                               rasterW={thumbRasterW}
+                              nightMode={nightMode}
                             />
                           )}
                           {/* Pending erase ops patch the thumb too, so it tracks the canvas */}
@@ -10643,6 +10644,7 @@ export default function App() {
                                   scale={scale}
                                   rotationDelta={rotDelta(origIdx)}
                                   visible={rowVisible}
+                                  nightMode={nightMode}
                                   onRenderState={pageRenderState}
                                 />
                               ))}
