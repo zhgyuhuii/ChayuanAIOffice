@@ -1910,7 +1910,6 @@ export function runsToInline(runs: Run[]): PmNode[] {
           zNormalized: !!run.image.zOrderNormalized,
           layers: run.image.layers ?? null,
           effects: run.image.effects ?? null,
-          imageLum: run.image.imageLum ?? null,
           fillRect: run.image.fillRect ?? null,
           metafile: !!run.image.metafile,
           rule: run.image.rule
