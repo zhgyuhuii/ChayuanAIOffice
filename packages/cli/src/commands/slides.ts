@@ -5,7 +5,6 @@ import { imageGenerationAvailable } from '@chaoffice/ai-provider'
 import {
   generateImageTool,
     imageSearchTool,
-  localMediaRoots,
   readAiSettingsFile,
 } from '@chaoffice/ai-search'
 import { aiSettingsPath, prepareCloud } from '../cloud'

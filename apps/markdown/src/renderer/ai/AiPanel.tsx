@@ -96,7 +96,6 @@ function countWords(text: string): number {
   return (text.match(ASIAN_RE) ?? []).length + (text.match(NON_ASIAN_WORD_RE) ?? []).length
 }
 
-const MAX_SNAPSHOTS = 20
 const TOOL_OUTPUT_MAX_CHARS = 2000
 /** progress chip refresh while a write streams */
 const CHIP_UPDATE_MS = 400
@@ -1256,6 +1255,17 @@ function AiConversationBody({
                   </div>
                 )
               )}
+              {sessionSteps && (
+                <AiWorkSession
+                  steps={sessionSteps}
+                  running={sessionRunning}
+                  since={sessionRunning ? workSince : null}
+                  workingLabel={t('aiGroupWorking')}
+                  doneLabel={t('aiWorkedSteps', {
+                    n: sessionSteps.filter((step) => !step.running).length,
+                  })}
+                />
+              )}
               {entry.role === 'assistant' && !entry.streaming && entry.text && (
                 <MessageActions text={entry.text} fileNameStem="ai-reply" />
               )}
@@ -1559,25 +1569,6 @@ function IconNewChat(): ReactElement {
     </Svg>
   )
 }
-
-function IconClock(): ReactElement {
-  return (
-    <svg
-      width="12"
-      height="12"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.3"
-      strokeLinecap="round"
-      aria-hidden
-    >
-      <circle cx="8" cy="8" r="6" />
-      <path d="M8 4.8V8l2.2 1.6" />
-    </svg>
-  )
-}
-
 
 // ── LOCAL(2026-09-21, d8201ad0): 多会话外壳(D1/D5/D9)─────────────────────────
 // tab 行 = [会话…][助手];「+」常驻;每会话一个 AiConversationBody 实例;

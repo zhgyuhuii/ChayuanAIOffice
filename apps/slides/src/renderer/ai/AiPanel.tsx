@@ -10,9 +10,8 @@ import {
   planWorkSessions,
   settleRolledBack,
   unmarkRolledBack,
-  boundRollbackPoints,
 } from '@chaoffice/ui'
-import React, { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react'
+import React, { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { createSlidesMediaSkill } from './media-skill'
 import {
   AgentLoop,
@@ -2234,6 +2233,7 @@ function AiConversationBody({ conversation,
       { role: 'assistant', text: '', streaming: true, model: runModelRef.current },
     ])
     runStartedAtRef.current = Date.now()
+    setWorkSince(Date.now())
     setBusyTracked(true)
     // Persist the user message (store display text + attachment metadata; loop.restore rebuilds model context on file reopen)
     persistMessage('user', shown, undefined, sentAtts)
@@ -2320,6 +2320,7 @@ function AiConversationBody({ conversation,
         { role: 'assistant', text: '', streaming: true, model: runModelRef.current },
       ])
       runStartedAtRef.current = Date.now()
+      setWorkSince(Date.now())
       setBusyTracked(true)
       queueRunResolverRef.current = resolve
       void Promise.resolve(onBeforeRunRef.current?.())

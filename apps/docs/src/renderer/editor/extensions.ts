@@ -44,7 +44,7 @@ import { AiScopeGuardExtension } from './ai-scope-guard'
 import { AnchorRebaseExtension, ANCHOR_REBASE_META } from './anchor-rebase'
 import { wrapGroupCss, type WrapPicture } from './wrap-group'
 import { linkMarkPairing } from './link-mark-pairing'
-import { Gapcursor, UndoRedo } from '@tiptap/extensions'
+import { UndoRedo } from '@tiptap/extensions'
 import { DOMSerializer, DOMOutputSpec, Mark as PmMark, Node as PmNode } from '@tiptap/pm/model'
 import { underlineDecls } from './run-typography'
 import {

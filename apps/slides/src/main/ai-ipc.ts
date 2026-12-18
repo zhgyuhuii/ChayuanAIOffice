@@ -53,7 +53,6 @@ import { tm } from './i18n-main'
 import {
   pushHistory,
   rebuildSlide,
-  runtime,
   scheduleHistoryNotify,
   sessions,
 } from './session-state'

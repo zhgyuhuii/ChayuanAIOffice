@@ -102,17 +102,21 @@ describe('appForPath', () => {
     // 否则 tab 条与文件列表回落灰底兜底瓦片（R50 图标不一致修复）
     const badge = readFileSync('../../packages/ui/src/file-tiles/badge.tsx', 'utf8')
     expect(badge).toContain('whiteboard: iconWhiteboard')
+  })
+
   it('opens Visio drawings in the whiteboard, but not the legacy binary or stencils', () => {
     expect(appForPath('/x/board.whiteboard')).toBe('whiteboard')
     expect(appForPath('/x/flow.vsdx')).toBe('whiteboard')
     expect(appForPath('/x/FLOW.VSDM')).toBe('whiteboard')
-    expect(appForPath('/x/old.vsd')).toBeUndefined()
-    expect(appForPath('/x/shapes.vssx')).toBeUndefined()
-    expect(appForPath('/x/template.vstx')).toBeUndefined()
+    // adapted：本地兜底语义=非专用编辑器全进源码面（Open With 判例）——旧 Visio
+    // 二进制/模板不进 whiteboard，落 markdown 源码面（打开路由 NUL 嗅探拦真二进制）
+    expect(appForPath('/x/old.vsd')).toBe('markdown')
+    expect(appForPath('/x/shapes.vssx')).toBe('markdown')
+    expect(appForPath('/x/template.vstx')).toBe('markdown')
   })
-  it('has no app for an extension nothing opens', () => {
-    expect(appForPath('/x/a.xyz')).toBeUndefined()
-    expect(appForPath('/x/noextension')).toBeUndefined()
+  it('opens extensions nothing claims on the source surface', () => {
+    expect(appForPath('/x/a.xyz')).toBe('markdown')
+    expect(appForPath('/x/noextension')).toBe('markdown')
   })
 
   it('is case-insensitive, because the filesystem is', () => {

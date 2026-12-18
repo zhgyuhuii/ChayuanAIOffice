@@ -166,8 +166,6 @@ import {
   remapOutlinePages,
   remapOutlineTree,
 } from './heading-outline'
-import { readFileBytes, readFileHead } from './file-bytes'
-import type { PdfFileHead } from './file-bytes'
 import type { PdfEncryptionInput, PdfPermissions } from '../shared/ipc'
 import { mayChangeProtection } from './protection-gate'
 import { MAX_REDACTION_REGIONS, systemFontId } from '../shared/ipc'
@@ -231,10 +229,6 @@ import {
   ChayuanAiMark,
   DockShell,
   Dropdown,
-  IconAiSpark,
-  RibbonEdgeScroll,
-  aiPanelInitiallyOpen,
-  rememberAiPanelOpen,
   useDismissablePopover,
   isMacStandaloneWindow,
   useRibbonCollapse,
@@ -10442,16 +10436,20 @@ export default function App() {
                             (() => {
                               const lp = livePreview.get(origIdx)!
                               return (
-                                <img
+                                <LivePreviewPatch
                                   className="pdf-thumb-livepreview"
-                                  src={`data:image/png;base64,${lp.png}`}
-                                  alt=""
+                                  png={lp.png}
                                   style={{
                                     left: `${(lp.clip.x / size.width) * 100}%`,
                                     top: `${(lp.clip.y / size.height) * 100}%`,
                                     width: `${(lp.clip.width / size.width) * 100}%`,
                                     height: `${(lp.clip.height / size.height) * 100}%`,
                                   }}
+                                  night={nightMode}
+                                  doc={doc}
+                                  pageNo={origIdx + 1}
+                                  rotationDelta={rotDelta(origIdx)}
+                                  {...livePreviewPictureRects(origIdx, lp.clip)}
                                 />
                               )
                             })()}
@@ -10652,16 +10650,20 @@ export default function App() {
                               (() => {
                                 const lp = livePreview.get(origIdx)!
                                 return (
-                                  <img
+                                  <LivePreviewPatch
                                     className="pdf-page-livepreview"
-                                    src={`data:image/png;base64,${lp.png}`}
-                                    alt=""
+                                    png={lp.png}
                                     style={{
                                       left: lp.clip.x * scale,
                                       top: lp.clip.y * scale,
                                       width: lp.clip.width * scale,
                                       height: lp.clip.height * scale,
                                     }}
+                                    night={nightMode}
+                                    doc={doc}
+                                    pageNo={origIdx + 1}
+                                    rotationDelta={rotDelta(origIdx)}
+                                    {...livePreviewPictureRects(origIdx, lp.clip)}
                                   />
                                 )
                               })()}
@@ -11996,14 +11998,18 @@ export default function App() {
                     W
                   </button>
                   <span className="pdf-search-count">
-                    {searchQuery.trim()
-                      ? activeMatches.length > 0
-                        ? t('searchCount', {
-                            current: searchCurClamped + 1,
-                            total: activeMatches.length,
-                          })
-                        : t('searchNoResults')
-                      : ''}
+                    {!searchQuery.trim()
+                      ? ''
+                      : !searchIsAnswered
+                        ? searchReading
+                          ? t('searchReading')
+                          : ''
+                        : activeMatches.length > 0
+                          ? t('searchCount', {
+                              current: searchCurClamped + 1,
+                              total: activeMatches.length,
+                            })
+                          : t('searchNoResults')}
                   </span>
                   <button
                     className="rb-icon"

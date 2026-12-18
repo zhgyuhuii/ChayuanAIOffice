@@ -4426,17 +4426,6 @@ ${r.text}`,
   }
 }
 
-/** Tool-protocol output pasted as document content is a model slip, not a document. */
-function contentEchoError(content: string): string | null {
-  if (/<\/?tool_response>/i.test(content)) {
-    return 'content contains a literal <tool_response> tag — that is tool-protocol output, not document content; retry with the actual document content'
-  }
-  if (/"index"\s*:\s*\d+\s*,\s*"type"\s*:\s*"/.test(content)) {
-    return 'content contains a raw JSON dump, not document content; retry with simple HTML (e.g. <p>…</p>)'
-  }
-  return null
-}
-
 /**
  * The text of one ask_clarification option. Some models send options as objects
  * ({label}, {text}, {value}…) despite the string schema; String(o) would show "[object Object]".

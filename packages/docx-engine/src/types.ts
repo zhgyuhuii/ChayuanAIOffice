@@ -535,8 +535,10 @@ export interface Run {
     rotDeg?: number
     flipH?: boolean
     flipV?: boolean
-    /** picture recolor (a:lum / a:grayscl / a:biLevel), display-only */
+    /** picture recolor (a:lum / a:grayscl / a:biLevel), display-only; a:lum 走 imageLum 本地可编辑通道（与块级同政策），此处只留灰度/双色调 */
     effects?: ImageEffects
+    /** a:lum brightness/contrast in thousandths of a percent（本地可编辑通道，与块级 imageLum 同形） */
+    imageLum?: { bright: number; contrast: number }
     /** fill placement (a:stretch/a:fillRect) as fractions of the box; negative = bleed (display-only) */
     fillRect?: { l: number; t: number; r: number; b: number }
     /** the embedded part is an EMF / WMF: dataUrl is its raster */

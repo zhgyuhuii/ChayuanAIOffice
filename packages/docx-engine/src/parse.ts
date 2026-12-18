@@ -5812,8 +5812,23 @@ function buildRun(
         const layers = groupPictureLayers(drawing, mediaByRid)
         if (layers) image.layers = layers
         else {
+          // a:lum 走本地 imageLum 可编辑通道（与块级同政策）；effects 只保留灰度/双色调，避免渲染双重滤镜
           const effects = blipEffectsOf(drawingXml)
-          if (effects) image.effects = effects
+          if (effects) {
+            if (effects.bright !== undefined || effects.contrast !== undefined) {
+              image.imageLum = {
+                bright: Math.round((effects.bright ?? 0) * 100000),
+                contrast: Math.round((effects.contrast ?? 0) * 100000),
+              }
+            }
+            const fx: ImageEffects = {
+              ...(effects.grayscale ? { grayscale: true } : {}),
+              ...(effects.biLevelThresh !== undefined
+                ? { biLevelThresh: effects.biLevelThresh }
+                : {}),
+            }
+            if (Object.keys(fx).length > 0) image.effects = fx
+          }
           const fillRect = blipFillRectOf(drawingXml)
           if (fillRect) image.fillRect = fillRect
           if (rId && metafileRIds.get(mediaByRid)?.has(rId)) image.metafile = true

@@ -77,15 +77,17 @@ describe('collectLaunchPaths', () => {
     expect(
       collectLaunchPaths(['ChaAI Office.app', '/maps/复盘.xmind'], undefined, () => true),
     ).toEqual(['/maps/复盘.xmind'])
+  })
+
   it('accepts Visio drawings and passes a legacy .vsd on to be explained', () => {
     expect(
       collectLaunchPaths(
-        ['GenOffice.app', '/tmp/flow.vsdx', '/tmp/MACROS.VSDM'],
+        ['ChaAI Office.app', '/tmp/flow.vsdx', '/tmp/MACROS.VSDM'],
         undefined,
         () => true,
       ),
     ).toEqual(['/tmp/flow.vsdx', '/tmp/MACROS.VSDM'])
-    expect(collectLaunchPaths(['GenOffice.app', '/tmp/old.vsd'], undefined, () => true)).toEqual([
+    expect(collectLaunchPaths(['ChaAI Office.app', '/tmp/old.vsd'], undefined, () => true)).toEqual([
       '/tmp/old.vsd',
     ])
   })

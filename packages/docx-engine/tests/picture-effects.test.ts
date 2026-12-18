@@ -70,8 +70,11 @@ describe('recolor and fill placement of a picture in a line of text', () => {
     )
     const block = (await parseDocx(await buildDocx({ bodyXml: xml, withImage: true }))).blocks[0]
     const image = await runImageOf(inText(xml))
-    expect(image?.effects).toEqual({ grayscale: true, bright: 0.2 })
+    // a:lum 走本地 imageLum 通道（与块级同政策），effects 只留灰度
+    expect(image?.effects).toEqual({ grayscale: true })
+    expect(image?.imageLum).toEqual({ bright: 20000, contrast: 0 })
     expect(image?.effects).toEqual(block.imageEffects)
+    expect(image?.imageLum).toEqual(block.imageLum)
     expect(image?.fillRect).toEqual({ l: -0.1, t: 0.05, r: -0.1, b: 0.05 })
     expect(image?.fillRect).toEqual(block.imageFillRect)
   })
