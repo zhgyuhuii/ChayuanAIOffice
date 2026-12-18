@@ -10088,22 +10088,6 @@ body.show-curtain::after {
   background: var(--active-bg);
 }
 
-/* collapsed-group flyout: the group's original controls in a floating row
- * (PowerPoint's responsive ribbon). The animation group folds at ordinary
- * window widths and its 20 buttons measure ~1500px on one row — wider than
- * the window, so the row wraps inside a capped panel instead of running past
- * the viewport edge (clipped, last buttons unreachable). */
-.rb-collapse-panel {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 6px 8px;
-  max-width: min(640px, 50vw);
-  max-height: min(60vh, 300px);
-  overflow-y: auto;
-}
-
 /* ── Layout picker panel ──────────────────────────────────────────────── */
 .rb-layout-panel {
   width: 320px;

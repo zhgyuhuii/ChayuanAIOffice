@@ -47,12 +47,18 @@ import { addPicture, editPictureSrcRect, replacePictureBytes } from '@chaoffice/
 import { matchesElementRef } from '@chaoffice/pptx-engine/identity'
 import { rasterImageExt } from './media-mime'
 import { coverCropFractions } from '@chaoffice/pipelines/slides/cover-crop'
+import {
+  CREATE_DOCUMENT_CHANNEL,
+  parseCreateDocumentRequest,
+  type CreateDocumentResult,
+} from '../shared/create-document'
 import type { AiRunFailure } from '../shared/ipc'
 import { EMU_PER_PX_96 } from '@chaoffice/pptx-render'
 import { tm } from './i18n-main'
 import {
   pushHistory,
   rebuildSlide,
+  runtime,
   scheduleHistoryNotify,
   sessions,
 } from './session-state'
@@ -245,6 +251,23 @@ export function registerAiIpc(): void {
 // never called; docs does not have these channels, so putting them in the wrong place raises
 // "No handler registered".
 export function registerSlidesOnlyAiIpc(): void {
+  ipcMain.handle(
+    CREATE_DOCUMENT_CHANNEL,
+    async (e, request: unknown): Promise<CreateDocumentResult> => {
+      if (!sessions.has(e.sender.id)) {
+        return { ok: false, error: 'slides: sender is not an open presentation' }
+      }
+      const parsed = parseCreateDocumentRequest(request)
+      if (!parsed) return { ok: false, error: 'slides: invalid create-document request' }
+      const create = runtime.createDocument
+      if (!create) return { ok: false, error: 'Document creation is unavailable in this host.' }
+      try {
+        return await create(parsed)
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : String(err) }
+      }
+    },
+  )
   // ── read_url: fetch a public page, extract body text for the model ──
   ipcMain.handle('ai:read-url', async (_event, url: string) => {
     try {

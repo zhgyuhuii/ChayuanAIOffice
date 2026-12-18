@@ -1994,12 +1994,15 @@ export function Ribbon({
     title: string,
     content: ReactNode,
     disabled = !hasDoc,
+    /** one of the tall buttons PowerPoint lays out as a small row when space runs out (ribbon-fit.ts) */
+    fitRow = false,
   ) => (
     <div className="rb-drop-wrap">
       <button
         className={`rb-big ${insertDrop === key ? 'active' : ''}`}
         disabled={disabled}
         data-tip={title}
+        data-fit-row={fitRow || undefined}
         onMouseDown={(e) => {
           e.stopPropagation()
           closeSiblingPanels(e, closePanels, 'insert')
@@ -3590,6 +3593,7 @@ export function Ribbon({
                 disabled={!hasDoc}
                 onClick={onToggleAnimPane}
                 data-tip={t('ribbonAnimPaneTip')}
+                data-fit-row
               >
                 <span className="rb-big-icon">
                   <IconNavPane size={BIG} />
@@ -3610,6 +3614,7 @@ export function Ribbon({
                   }}
                 />,
                 !hasDoc || !timingAnim || animClassOf(timingAnim.effect) === 'media',
+                true,
               )}
               <button
                 className={`rb-big ${animPainterOn ? 'active' : ''}`}
@@ -3617,6 +3622,7 @@ export function Ribbon({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onCommand('animation-painter')}
                 data-tip={t('ribbonAnimPainterTip')}
+                data-fit-row
               >
                 <span className="rb-big-icon">
                   <IconFormatPainter size={BIG} />
@@ -3706,7 +3712,7 @@ export function Ribbon({
           </>
         ) : tab === 'slideShow' ? (
           <>
-            <Group label={t('ribbonGroupStartShow')}>
+            <Group label={t('ribbonGroupStartShow')} groupId="showStart">
               <button
                 className="rb-big"
                 disabled={!hasDoc}
@@ -3745,6 +3751,8 @@ export function Ribbon({
                 disabled={!hasDoc}
                 onClick={onCustomShow}
                 data-tip={t('ribbonCustomShowTip')}
+                // the one row of its column: centred on the group, not at its top
+                data-fit-row="alone"
               >
                 <span className="rb-big-icon">
                   <IconCustomShow size={BIG} />
@@ -3803,6 +3811,7 @@ export function Ribbon({
                 disabled={!hasDoc}
                 onClick={onToggleHidden}
                 data-tip={currentHidden ? t('ribbonUnhideSlideTip') : t('ribbonHideSlideTip')}
+                data-fit-row
               >
                 <span className="rb-big-icon">
                   <IconHideSlide size={BIG} />
@@ -3833,6 +3842,8 @@ export function Ribbon({
                     {t('ribbonClearRehearse')}
                   </button>
                 </div>,
+                undefined,
+                true,
               )}
               <div className="rb-drop-wrap">
                 <button
@@ -3841,6 +3852,7 @@ export function Ribbon({
                   onMouseDown={(e) => closeSiblingPanels(e, closePanels, 'record')}
                   onClick={() => setRecordOpen((v) => !v)}
                   data-tip={t('ribbonRecordTip')}
+                  data-fit-row
                 >
                   <span className="rb-big-icon">
                     <IconRecord size={BIG} />

@@ -338,6 +338,7 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
           disabled={!hasDoc}
           onClick={onInsertModel3d}
           data-tip={t('ribbon3dModelTip')}
+          data-fit-row
         >
           <span className="rb-big-icon">
             <Icon3d size={BIG} />
@@ -365,6 +366,8 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
               </button>
             ))}
           </div>,
+          undefined,
+          true,
         )}
         {dropBig(
           'chart',
@@ -412,6 +415,8 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
               </button>
             </Fragment>
           </div>,
+          undefined,
+          true,
         )}
       </Group>
       <div className="ribbon-sep" />
@@ -539,6 +544,7 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
           disabled={!hasDoc}
           onClick={() => onInsertField('datetime')}
           data-tip={t('ribbonDateTimeTip')}
+          data-fit-row
         >
           <span className="rb-big-icon">
             <IconDateTime size={BIG} />
@@ -550,6 +556,7 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
           disabled={!hasDoc}
           onClick={() => onInsertField('slidenum')}
           data-tip={t('ribbonSlideNumberTip')}
+          data-fit-row
         >
           <span className="rb-big-icon">
             <IconPageNumber size={BIG} />
@@ -561,6 +568,7 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
           disabled={!hasDoc}
           onClick={() => onCommand('insert-object')}
           data-tip={t('ribbonObjectTip')}
+          data-fit-row
         >
           <span className="rb-big-icon">
             <IconObject size={BIG} />

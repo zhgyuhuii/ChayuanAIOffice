@@ -1,4 +1,8 @@
 import type { CreateDocumentRequest, CreateDocumentResult } from '../../shared/ipc'
+import {
+  CREATE_DOCUMENT_TYPES,
+  isCreateDocumentType,
+} from '../../shared/create-document'
 import { DEGRADED_PROTOCOL_SUFFIX, degradedToolLines } from '@chaoffice/agent-core'
 import type { AgentSkill, ToolDisplay } from '@chaoffice/agent-core'
 import type { AiImageSource } from '@chaoffice/ai-provider'
@@ -1032,6 +1036,29 @@ const TOOLS: AgentToolDef[] = [
     description:
       'List all saved style templates (name + topic + createdAt). When the user says "use last time\'s style" or "use some template", call this first to see what exists, then pass the target template name to generate_deck\'s style_template argument.',
     inputSchema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'create_document',
+    description:
+      'Create a NEW standalone file in the default save folder and open it in a new tab; the presentation is not modified. Use when the user asks to put content (speaker script, a summary, a handout, a report) into a new/separate document. ' +
+      "type 'docx' (default) and 'pdf' take simple HTML in content (<h1>-<h6>, <p>, <ul>/<ol>/<li>, <table>, <pre>, <blockquote>; inline <strong>/<em>/<u>/<s>); type 'md' takes Markdown source; type 'html' takes a complete standalone HTML page (opens in the HTML editor). Images are not supported in the new file's content. It cannot create a presentation — slides are made with generate_deck.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        type: {
+          type: 'string',
+          enum: [...CREATE_DOCUMENT_TYPES],
+          description: 'File type of the new document (default docx)',
+        },
+        title: { type: 'string', description: 'File name of the new document, without extension' },
+        content: {
+          type: 'string',
+          description:
+            'Full content: simple HTML for docx/pdf, Markdown for md, a complete page for html',
+        },
+      },
+      required: ['title', 'content'],
+    },
   },
   {
     name: 'add_slide',
@@ -4421,6 +4448,33 @@ ${r.text}`,
       }
     }
 
+    case 'create_document': {
+      const failKey = t('aiFailCreateDocument')
+      const type = call.input.type === undefined ? 'docx' : call.input.type
+      if (!isCreateDocumentType(type))
+        return fail(failKey, `type must be one of ${CREATE_DOCUMENT_TYPES.join('/')}`)
+      const title = String(call.input.title ?? '').trim()
+      if (!title) return fail(failKey, 'title must not be empty')
+      const content = String(call.input.content ?? '')
+      if (!content.trim()) return fail(failKey, 'content must not be empty')
+      if (type !== 'md') {
+        const echo = contentEchoError(content)
+        if (echo) return fail(failKey, echo)
+      }
+      if (!access.createDocument)
+        return fail(failKey, 'The current environment does not support creating documents')
+      const r = await access.createDocument({ type, title, content })
+      if (!r.ok) return fail(failKey, r.error ?? 'creating the document failed')
+      const name = `${title}.${type}`
+      return {
+        output: r.path
+          ? `Created the new document at ${r.path} and opened it in a new tab.`
+          : `Created the new document "${name}" in a new tab; it saves itself into the default folder.`,
+        mutated: false,
+        summary: t('aiSumCreatedDocument', { name }),
+      }
+    }
+
     default:
       return fail(call.name, `Unknown tool: ${call.name}`)
   }
@@ -4447,4 +4501,15 @@ export function clarifyOptionText(o: unknown): string {
     return best
   }
   return o == null ? '' : String(o).trim()
+}
+
+/** Tool-protocol output pasted as document content is a model slip, not a document. */
+function contentEchoError(content: string): string | null {
+  if (/<\/ ?tool_response>/i.test(content)) {
+    return 'content contains a literal <tool_response> tag — that is tool-protocol output, not document content; retry with the actual document content'
+  }
+  if (/"index"\s*:\s*\d+\s*,\s*"type"\s*:\s*"/.test(content)) {
+    return 'content contains a raw JSON dump, not document content; retry with simple HTML (e.g. <p>…</p>)'
+  }
+  return null
 }

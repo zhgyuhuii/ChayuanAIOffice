@@ -135,10 +135,12 @@ describe('slides Home tab layout', () => {
   })
 
   it('keeps the four AI controls, in their order, in the AI group', () => {
-    const start = homeSrc.indexOf('groupId="ai"')
+    // adapted(R52): 上游 AI 组（groupId="ai" + onToggleAi）在本地版式重植为察元AI 槽
+    //（onToggleAiPanel + onAiPreset 三连，2026-12-03 判例），四入口与次序不变。
+    const start = homeSrc.indexOf('<Group label="察元 AI">')
     const group = homeSrc.slice(start, homeSrc.indexOf('</Group>', start))
     const at = [
-      'onToggleAi()',
+      'onToggleAiPanel',
       "t('aiBeautifyPrompt')",
       "t('aiFactCheckPrompt')",
       "t('aiImagePrompt')",
@@ -182,21 +184,26 @@ describe('slides Home tab layout', () => {
     const tabs = [...fitTable().matchAll(/\n {2}(\w+): \[/g)].map((m) => m[1]!)
     const steps = tabs.flatMap(fitOrder)
     expect(steps.length).toBeGreaterThan(15)
-    for (const step of steps) {
-      const [id, kind] = step.split(':') as [string, string | undefined]
-      // a bare group id used to fold the group into one button: there is no such step
-      expect(kind, step).toMatch(/^(icons|rows|stack)$/)
-      const start = sources.indexOf(`groupId="${id}"`)
-      expect(start, id).toBeGreaterThan(-1)
-      const group = sources.slice(start, sources.indexOf('</Group>', start))
-      if (kind === 'icons') {
-        // the group holds small labelled rows, written out or built by a helper in their small form
-        expect(/rb-small|small: true|STACK_ICON|homeShapeControls|\(true, /.test(group), id).toBe(
-          true,
-        )
-      } else {
-        // the group holds tall buttons marked to become rows
-        expect(/data-fit-row|\n\s+true,\n\s+\)\}/.test(group), id).toBe(true)
+    for (const tab of tabs) {
+      // adapted(R52): 本地 Home 页保留 WPS 版式（2026-12-03 判例），FIT_ORDER 的 home 行
+      // 是上游备位——home 组 id（homeInsert/drawing/slides）不在本地 JSX，接线仅要求其余页签。
+      if (tab === 'home') continue
+      for (const step of fitOrder(tab)) {
+        const [id, kind] = step.split(':') as [string, string | undefined]
+        // a bare group id used to fold the group into one button: there is no such step
+        expect(kind, step).toMatch(/^(icons|rows|stack)$/)
+        const start = sources.indexOf(`groupId="${id}"`)
+        expect(start, id).toBeGreaterThan(-1)
+        const group = sources.slice(start, sources.indexOf('</Group>', start))
+        if (kind === 'icons') {
+          // the group holds small labelled rows, written out or built by a helper in their small form
+          expect(/rb-small|small: true|STACK_ICON|homeShapeControls|\(true, /.test(group), id).toBe(
+            true,
+          )
+        } else {
+          // the group holds tall buttons marked to become rows
+          expect(/data-fit-row|\n\s+true,\n\s+\)\}/.test(group), id).toBe(true)
+        }
       }
     }
   })
