@@ -10640,7 +10640,7 @@ export function registerDocsIpc(): void {
           ...pdfScale(scale),
         })
         const data = await withInternalLinks(printed, links)
-        writeFileSync(filePath, data)
+        await atomicWriteFile(filePath, data)
         if (!isImageExportTemp(event.sender.id, filePath)) openGeneratedFile(filePath)
         return { ok: true, path: filePath }
       } catch (err) {
@@ -10707,7 +10707,7 @@ export function registerDocsIpc(): void {
       }
       try {
         const filePath = join(dir, fileName)
-        await writeFile(filePath, Buffer.from(String(pngBase64), 'base64'))
+        await atomicWriteFile(filePath, Buffer.from(String(pngBase64), 'base64'))
         return { ok: true, path: filePath }
       } catch (err) {
         return { ok: false, error: String(err) }
@@ -10980,7 +10980,10 @@ export function registerDocsIpc(): void {
         allowPdfWrite(event.sender.id, filePath)
       }
       try {
-        writeFileSync(filePath, await inlineLazyMediaInHtml(html, readLazyMedia), 'utf8')
+        await atomicWriteFile(
+          filePath,
+          Buffer.from(await inlineLazyMediaInHtml(html, readLazyMedia), 'utf8'),
+        )
         openGeneratedFile(filePath)
         return { ok: true, path: filePath }
       } catch (err) {
@@ -11126,7 +11129,7 @@ export function registerDocsIpc(): void {
           for (const page of pages) merged.addPage(page)
         }
         if (Array.isArray(links) && links.length > 0) addPdfInternalLinks(merged, links)
-        writeFileSync(filePath, Buffer.from(await merged.save()))
+        await atomicWriteFile(filePath, Buffer.from(await merged.save()))
         if (!isImageExportTemp(event.sender.id, filePath)) openGeneratedFile(filePath)
         return { ok: true, path: filePath }
       } catch (err) {
@@ -11366,7 +11369,7 @@ export async function createAiDocument(
       )
       if (shellHooks?.openUntitledPdf?.(bytes, title, projectDir ?? undefined)) return { ok: true }
       const filePath = uniquePathIn(projectDir ?? defaultSaveDir(), `${title}.pdf`)
-      await writeFile(filePath, bytes)
+      await atomicWriteFile(filePath, bytes)
       registerAiFileToProject(filePath, request.projectId)
       openGeneratedFile(filePath)
       return { ok: true, path: filePath }
@@ -11384,7 +11387,7 @@ export async function createAiDocument(
         return { ok: true }
       if (shellHooks?.openUntitledMarkdown?.(content, title)) return { ok: true }
       const filePath = uniquePathIn(projectDir ?? defaultSaveDir(), `${title}.md`)
-      await writeFile(filePath, content, 'utf8')
+      await atomicWriteFile(filePath, Buffer.from(content, 'utf8'))
       registerAiFileToProject(filePath, request.projectId)
       openGeneratedFile(filePath)
       return { ok: true, path: filePath }
@@ -11392,7 +11395,7 @@ export async function createAiDocument(
     if (type === 'html') {
       if (shellHooks?.openUntitledHtml?.(content, title)) return { ok: true }
       const filePath = uniquePathIn(projectDir ?? defaultSaveDir(), `${title}.html`)
-      await writeFile(filePath, content, 'utf8')
+      await atomicWriteFile(filePath, Buffer.from(content, 'utf8'))
       registerAiFileToProject(filePath, request.projectId)
       openGeneratedFile(filePath)
       return { ok: true, path: filePath }

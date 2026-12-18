@@ -55,10 +55,23 @@ describe('whiteboard assistant', () => {
       ],
     }
     const selection = new Set(['equation'])
+    // adapted：上游 12-13 快照把提示词对象改为全形状投影（id/几何/色都在）——
+    // 本地 R51 判例追加 latex 保真：模型必须读到公式本体
     expect(
       JSON.parse(buildBoardPrompt(withFormula, selection, 'selection', 'Explain', [])).board
         .objects,
-    ).toEqual([{ type: 'formula', latex: 'E = mc^2' }])
+    ).toEqual([
+      {
+        id: 'o1',
+        type: 'formula',
+        x: 0,
+        y: 0,
+        width: 120,
+        height: 40,
+        color: '#253247',
+        latex: 'E = mc^2',
+      },
+    ])
     expect(
       JSON.parse(buildBoardPrompt(withFormula, selection, 'none', 'Explain', [])),
     ).not.toHaveProperty('board')

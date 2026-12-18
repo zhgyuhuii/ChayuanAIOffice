@@ -51,6 +51,10 @@ export default defineConfig({
         here,
         '../../packages/pipelines/src/slides/outline.ts',
       ),
+      '@chaoffice/pipelines/slides/font-resolve': resolve(
+        here,
+        '../../packages/pipelines/src/slides/font-resolve.ts',
+      ),
       '@chaoffice/pipelines/slides': resolve(here, '../../packages/pipelines/src/slides/index.ts'),
       '@chaoffice/docx-engine/metafile': resolve(
         here,

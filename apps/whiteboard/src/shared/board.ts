@@ -153,6 +153,13 @@ const shape = z.discriminatedUnion('type', [
     // it, it hops as the board says
     jump: z.enum(['never', ...JUMP_STYLES]).optional(),
   }),
+  // LOCAL(R51): 公式对象——LaTeX 源码即文档（渲染结果不落盘，打开时重新排版）
+  z.object({
+    ...shapeBase,
+    rotation,
+    type: z.literal('formula'),
+    latex: z.string().max(4000),
+  }),
   z.object({
     ...shapeBase,
     rotation,
@@ -182,6 +189,7 @@ export const boardSchema = z.object({
 
 export type Board = z.infer<typeof boardSchema>
 export type Shape = z.infer<typeof shape>
+export type FormulaShape = Extract<Shape, { type: 'formula' }>
 export type Point = z.infer<typeof point>
 export type Gradient = z.infer<typeof gradient>
 export type TextShape = Extract<Shape, { text: string }>

@@ -60,6 +60,8 @@ export function describeBoard(board: Board, scope: DescribeScope = {}): BoardObj
       ...(turnOf(shape) ? { rotation: Math.round(turnOf(shape)) } : {}),
       ...(shape.type === 'arrow' && shape.from ? { from: shape.from } : {}),
       ...(shape.type === 'arrow' && shape.to ? { to: shape.to } : {}),
+      // LOCAL(R51 离线公式): the model reads the LaTeX source, not just the box
+      ...(shape.type === 'formula' && 'latex' in shape ? { latex: shape.latex } : {}),
     })
   }
   return objects
