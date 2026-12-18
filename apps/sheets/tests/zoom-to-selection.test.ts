@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { handleRibbonCommand, type RibbonCommandContext } from '../src/renderer/ribbon-actions'
+// adapted：平台钉定——Node 24 的全局 navigator.platform 在 mac 上是 MacIntel，
+// zoom-range 的 SHEET_ZOOM_BASE（#3071：mac 100% 画在 0.75）会在模块加载时读它，
+// 把 fit 百分比从 200 抬到 267；上游 CI 在 Linux 无此问题。先钉平台再动态加载，
+// 断言的是几何与「先缩放后滚动」的时序本身
+Object.defineProperty(Navigator.prototype, 'platform', { value: 'Win32', configurable: true })
+
+const { handleRibbonCommand } = await import('../src/renderer/ribbon-actions')
+type RibbonCommandContext = Awaited<
+  typeof import('../src/renderer/ribbon-actions')
+>['RibbonCommandContext']
 
 function makeHarness() {
   const calls: string[] = []

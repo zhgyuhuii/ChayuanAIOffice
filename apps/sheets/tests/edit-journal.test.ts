@@ -753,7 +753,10 @@ describe('recordStructuralOp', () => {
       { sheetId: 'sheet-1', kind: 'set-row-size', start: 400, end: 400, size: 18 },
       { sheetId: 'sheet-1', kind: 'set-row-size', start: 401, end: 999, size: 30 },
     ])
-    expect(journal.structuralOps.get('sheet-1')).toHaveLength(2404)
+    // adapted：本地 journal 在存态即做同值相邻 span 折叠（R51 结构操作合并——
+    // 治本路线，存态 2404 → 9 段）；上游存 raw 逐条。两实现共同的契约是保存面
+    // 输出（上方三段断言），存态基数按本仓语义断
+    expect(journal.structuralOps.get('sheet-1')).toHaveLength(9)
   })
 
   it('keeps sizes on either side of a row shift apart and compacts hidden flags', () => {
