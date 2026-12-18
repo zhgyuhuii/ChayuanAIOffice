@@ -1524,6 +1524,7 @@ export const nl = {
   appFindTitle: 'Zoeken en selecteren ⌘F',
   appReplace: 'Vervangen',
   appGoTo: 'Ga naar',
+  appFindSelect: 'Zoeken en selecteren',
   appModeReady: 'Gereed',
   appModeEnter: 'Invoeren',
   appModeEdit: 'Bewerken',

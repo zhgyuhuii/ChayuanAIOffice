@@ -1516,6 +1516,7 @@ export const pl = {
   appFindTitle: 'Znajdź i zaznacz ⌘F',
   appReplace: 'Zamień',
   appGoTo: 'Przejdź do',
+  appFindSelect: 'Znajdź i zaznacz',
   appModeReady: 'Gotowy',
   appModeEnter: 'Wprowadź',
   appModeEdit: 'Edycja',

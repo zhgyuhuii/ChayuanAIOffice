@@ -1423,6 +1423,7 @@ export const he = {
   appFindTitle: 'חפש ובחר ⌘F',
   appReplace: 'החלף',
   appGoTo: 'עבור אל',
+  appFindSelect: 'חיפוש ובחירה',
   appModeReady: 'מוכן',
   appModeEnter: 'הזנה',
   appModeEdit: 'עריכה',
