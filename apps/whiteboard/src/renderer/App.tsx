@@ -5,10 +5,13 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from 'react'
 import {
+  DockShell,
   IS_MAC_PLATFORM,
   GensparkMark,
   aiPanelInitiallyOpen,
@@ -17,6 +20,8 @@ import {
   useAiSidebarEnabled,
   useAutoSavePref,
   useDismissablePopover,
+  type DockLabels,
+  type DockLayoutState,
 } from '@chaoffice/ui'
 import {
   textOf,
@@ -25,6 +30,7 @@ import {
   withoutEmptyText,
   type ArrowShape,
   type Board,
+  type FormulaShape,
   type Point,
   type Shape,
   withColor,
@@ -74,6 +80,14 @@ import {
 } from './rotate'
 import { LinkPanel } from './LinkPanel'
 import { withLink } from './link'
+// LOCAL(R52-restore): R51 三件套的挂载面——DockShell 对话栏、工具条四向停靠、离线公式编辑器。
+import { Bar } from './dock/Bar'
+import { BAR_IDS, TITLE_ROW, freeArea, type BarEdge, type BarId } from './dock/bars'
+// (上游面板锚定走 data-opens 按钮 rect，R51 的 anchorRect/popupStyle 不再需要)
+import { useBarDock } from './dock/useBarDock'
+import { laneKey, useLaneLayout, type LaneName } from './dock/useLaneLayout'
+import { FormulaEditor } from './formula/FormulaEditor'
+import { DEFAULT_FORMULA_INK, formulaEditorStyle } from './formula/edit'
 import { lookOf, restyle, withLook, type Look } from './style'
 import { useI18n, type StringKey } from './i18n/locale'
 import type { VisioNoteKind } from '../shared/visio'
@@ -139,6 +153,7 @@ const tools = [
   ['eraser', 'E', 'toolEraser'],
   ['frame', 'F', 'toolFrame'],
   ['comment', 'C', 'toolComment'],
+  ['formula', 'G', 'toolFormula'],
 ] as const
 type Tool = (typeof tools)[number][0] | ShapeName
 type Panel =
@@ -193,6 +208,21 @@ function barPlace(
     top:
       under <= maxTop ? Math.max(minTop, under) : over >= minTop ? Math.min(over, maxTop) : maxTop,
   }
+}
+
+/** DockShell layout of the AI panel (per app key, like the other editors) */
+export const AI_DOCK_KEY = 'aiwhiteboard.dock'
+
+/** the wide layout floats the title pills over the canvas; the narrow one stacks them */
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const list = window.matchMedia(query)
+    const change = () => setMatches(list.matches)
+    list.addEventListener('change', change)
+    return () => list.removeEventListener('change', change)
+  }, [query])
+  return matches
 }
 
 const palette = [
@@ -278,6 +308,15 @@ function newShape(tool: Tool, id: string, start: Point, end: Point, points: Poin
       id,
       isClick ? { ...start, width: def.width, height: def.height } : boxBetween(start, end),
     )
+  // a formula opens blank: the editor follows at once and sizes it on apply
+  if (tool === 'formula')
+    return {
+      ...(isClick ? { ...start, width: 240, height: 72 } : boxBetween(start, end)),
+      id,
+      type: 'formula',
+      color: DEFAULT_FORMULA_INK,
+      latex: '',
+    }
   const type =
     tool === 'note' || tool === 'text' || tool === 'frame' || tool === 'comment'
       ? tool
@@ -477,6 +516,24 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
   const aiSidebarEnabled = useAiSidebarEnabled(setAiOpen)
   const { side: aiSide } = useAiPanelPrefs()
   useEffect(() => rememberAiPanelOpen('whiteboard.showAi', aiOpen), [aiOpen])
+  // LOCAL(R52-restore): 对话栏五向停靠——DockShell 布局态与承载壳
+  const [aiDock, setAiDock] = useState<DockLayoutState | null>(null)
+  const shell = useRef<HTMLDivElement>(null)
+  const workspace = useRef<HTMLDivElement>(null)
+  // the wide layout floats the header pills over the canvas; the bars dock below it
+  const wide = useMediaQuery('(min-width: 761px)')
+  // four toolbars (tools / history / navigation / zoom) dock on any canvas edge or float
+  const dock = useBarDock(workspace, wide ? TITLE_ROW : 8)
+  // per-lane placement: measured lengths → resolved start / cap for every docked bar
+  const laneLayout = useLaneLayout(
+    {
+      left: dock.lane('left'),
+      right: dock.lane('right'),
+      top: dock.lane('top'),
+      bottom: dock.lane('bottom'),
+    },
+    dock.bars,
+  )
   const [query, setQuery] = useState('')
   // which objects the Find list shows; the Comments button opens it on comments
   const [scope, setScope] = useState<FindScope>('all')
@@ -531,6 +588,12 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
   const jumpsShown = Boolean(board.lineJumps && !board.lineJumps.hidden)
   const editor =
     editing && shapes.find((shape) => shape.id === editing.target && textOf(shape) !== undefined)
+  // the formula being edited (LOCAL(R52-restore): R51 离线公式编辑器)
+  const formula =
+    editing &&
+    shapes.find(
+      (shape): shape is FormulaShape => shape.id === editing.target && shape.type === 'formula',
+    )
   const selectedBox = selected.length ? bounds(selected) : undefined
   const pool = selected.some((item) => item.locked) ? undefined : poolGroup(selected)
   const turned = (item: Shape) =>
@@ -607,6 +670,26 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
   function fitBeside(items: Shape[], panel = aiSidebarEnabled && aiOpen && !present) {
     const svg = surface.current
     if (!svg) return
+    // LOCAL(R52-restore): 悬浮对话栏也占画布——新对象落进它没盖住的部分（R51 freeArea 判例）
+    const panelRect = shell.current?.querySelector('.dockshell-panel')?.getBoundingClientRect()
+    const obstacle =
+      aiDock?.position === 'float' && panel && panelRect
+        ? {
+            x: panelRect.left - svg.getBoundingClientRect().left,
+            y: panelRect.top - svg.getBoundingClientRect().top,
+            width: panelRect.width,
+            height: panelRect.height,
+          }
+        : null
+    if (obstacle) {
+      const free = freeArea(
+        { x: 0, y: 0, width: svg.clientWidth, height: svg.clientHeight },
+        obstacle,
+      )
+      const next = fitTo(bounds(items), Math.max(120, free.width - 48), Math.max(120, free.height - 48))
+      setCamera({ ...next, x: next.x + free.x + 24, y: next.y + free.y + 24 })
+      return
+    }
     const reserved = panel ? Math.min(aiSide === 'left' ? 421 : 370, svg.clientWidth / 2) : 0
     const next = fitTo(bounds(items), svg.clientWidth - reserved, svg.clientHeight)
     setCamera({ ...next, x: next.x + (aiSide === 'left' ? reserved : 0) })
@@ -710,7 +793,7 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
   }
 
   function startEdit(shape: Shape, created?: Edit['created']) {
-    if (textOf(shape) !== undefined && !shape.locked)
+    if ((textOf(shape) !== undefined || shape.type === 'formula') && !shape.locked)
       setEditing({ target: shape.id, before: current.current, created })
   }
 
@@ -737,6 +820,78 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
     } else if (cancel) update(editing.before)
     else if (editing.before !== current.current) history(editing.before)
     refreshStatus((v) => v + 1)
+  }
+
+  // ---- LOCAL(R52-restore): R51 公式编辑流（草稿由 App 持有，取消即回滚）----
+  /** live LaTeX of the formula being edited (the board is the draft, `before` is the rollback point) */
+  function editFormula(latex: string) {
+    if (!editing) return
+    update({
+      ...current.current,
+      shapes: current.current.shapes.map((item) =>
+        item.id === editing.target && item.type === 'formula' ? { ...item, latex } : item,
+      ),
+    })
+  }
+
+  function resizeFormula(width: number, height: number) {
+    const item = current.current.shapes.find(
+      (shape): shape is FormulaShape =>
+        editing !== undefined && shape.id === editing.target && shape.type === 'formula',
+    )
+    // same box = nothing to do (the editor reports the size on every conversion)
+    if (!item || (item.width === width && item.height === height)) return
+    update({
+      ...current.current,
+      shapes: current.current.shapes.map((shape) =>
+        shape.id === item.id ? { ...shape, width, height } : shape,
+      ),
+    })
+  }
+
+  function applyFormulaEdit() {
+    if (!editing) return
+    const target = current.current.shapes.find((shape) => shape.id === editing.target)
+    // a formula emptied out is removed — an empty box on the board is noise
+    const removed = target?.type === 'formula' && !target.latex.trim()
+    const next = removed
+      ? {
+          ...current.current,
+          shapes: current.current.shapes.filter((shape) => shape.id !== editing.target),
+        }
+      : current.current
+    if (editing.before !== next) {
+      if (editing.created && removed) {
+        // a created formula emptied out: undo the whole creation (same as a text object dropped)
+        undo.current = editing.created.undo
+        redo.current = editing.created.redo
+        update(editing.created.board)
+      } else {
+        history(editing.before)
+        update(next)
+      }
+      refreshStatus((v) => v + 1)
+    }
+    if (removed) setSelection(new Set())
+    setEditing(undefined)
+  }
+
+  function cancelFormulaEdit() {
+    if (!editing) return
+    if (editing.created) {
+      undo.current = editing.created.undo
+      redo.current = editing.created.redo
+      update(editing.created.board)
+    } else update(editing.before)
+    setEditing(undefined)
+  }
+
+  function deleteFormula() {
+    if (!editing) return
+    const id = editing.target
+    commitShapes(current.current.shapes.filter((shape) => shape.id !== id))
+    setSelection(new Set())
+    setEditing(undefined)
   }
 
   const save = useCallback(
@@ -1249,6 +1404,8 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
     // Ctrl+click on a Mac is a right-click: it opens the menu and starts nothing
     if (event.button > 1 || gesture.current || (IS_MAC_PLATFORM && event.ctrlKey && !event.button))
       return
+    // clicking the canvas outside the formula editor keeps what was typed (same as text editing)
+    if (formula) applyFormulaEdit()
     const screen = screenPoint(event.clientX, event.clientY)
     const point = worldPoint(screen, camera)
     const target = event.target as Element
@@ -1532,17 +1689,19 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
       if (!state.next && state.tool === 'arrow') return
       if (current.current.shapes.length >= 5000) return
       const restore =
-        created.type === 'text'
+        created.type === 'text' || created.type === 'formula'
           ? { board: current.current, undo: [...undo.current], redo: [...redo.current] }
           : undefined
       commitShapes([...current.current.shapes, created])
       setSelection(new Set([created.id]))
-      if (state.tool !== 'pen' && state.tool !== 'arrow') setTool('select')
+      if (state.tool !== 'pen' && state.tool !== 'arrow' && state.tool !== 'formula')
+        setTool('select')
       if (
         created.type === 'note' ||
         created.type === 'text' ||
         created.type === 'comment' ||
-        created.type === 'frame'
+        created.type === 'frame' ||
+        created.type === 'formula'
       )
         startEdit(created, restore)
     } else if (state.kind === 'erase' && state.next) {
@@ -1986,8 +2145,265 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
           },
         ],
       ]
+  // ---- LOCAL(R52-restore): R51 工具条四向停靠——四条可拖到画布任一边或悬浮的工具条 ----
+  // same wording as the other editors' AI panel (Panel layout menu)
+  const dockLabels: DockLabels = {
+    panelTitle: t('aiProductName'),
+    layoutMenu: t('aiDockLayoutMenu'),
+    dockLeft: t('aiDockLeft'),
+    dockRight: t('aiDockRight'),
+    dockBottom: t('aiDockBottom'),
+    dockTop: t('aiDockTop'),
+    float: t('aiDockFloat'),
+    maximize: t('aiDockMaximize'),
+    restore: t('aiDockRestore'),
+    collapse: t('aiDockCollapse'),
+  }
+  const gripLabel = t('barGripHint')
+  const barLabels: Record<BarId, string> = {
+    tools: t('drawingTools'),
+    history: t('historyTools'),
+    navigation: t('boardNav'),
+    zoom: t('zoom'),
+  }
+  const barContent: Record<BarId, ReactNode> = {
+    tools: (
+      <>
+        {tools.map(([key, shortcut, name]) => (
+          <Button
+            key={key}
+            icon={key}
+            label={`${t(name)} (${shortcut})`}
+            tip={t(name)}
+            kbd={shortcut}
+            place="right"
+            action={() => chooseTool(key)}
+            pressed={tool === key}
+          />
+        ))}
+        <span className="divider" />
+        <Button
+          icon="templates"
+          label={panelTitle.templates}
+          place="right"
+          opens="templates"
+          action={() => togglePanel('templates')}
+          pressed={panel === 'templates'}
+        />
+        <Button
+          icon="shapes"
+          label={panelTitle.shapes}
+          place="right"
+          opens="shapes"
+          action={() => togglePanel('shapes')}
+          pressed={panel === 'shapes'}
+        />
+        <Button
+          icon="image"
+          label={t('addImage')}
+          place="right"
+          action={() => importInput.current?.click()}
+        />
+      </>
+    ),
+    history: (
+      <>
+        <Button
+          icon="undo"
+          label={t('undo')}
+          action={() => undoRedo(false)}
+          disabled={!undo.current.length}
+        />
+        <Button
+          icon="redo"
+          label={t('redo')}
+          action={() => undoRedo(true)}
+          disabled={!redo.current.length}
+        />
+        <Button icon="snap" label={t('snapToGrid')} action={() => setSnap(!snap)} pressed={snap} />
+      </>
+    ),
+    navigation: (
+      <>
+        {aiSidebarEnabled && (
+          <button
+            className="icon-button"
+            type="button"
+            data-tip={t('aiProductName')}
+            aria-label={t('aiProductName')}
+            aria-pressed={aiOpen}
+            onClick={() => {
+              setPanel(undefined)
+              setAiOpen((value) => !value)
+            }}
+          >
+            <GensparkMark size={20} />
+          </button>
+        )}
+        <Button
+          icon="comments"
+          label={panelTitle.comments}
+          opens="comments"
+          action={() => togglePanel('comments')}
+          pressed={panel === 'comments'}
+        />
+        <Button
+          icon="timer"
+          label={panelTitle.timer}
+          opens="timer"
+          action={() => togglePanel('timer')}
+          pressed={panel === 'timer'}
+        />
+        {timerEnd !== undefined && (
+          <button className="timer-badge" data-opens="timer" onClick={() => togglePanel('timer')}>
+            {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
+          </button>
+        )}
+        <Button icon="present" label={t('presentation')} action={fullFit} />
+        <span className="divider" />
+        <Button
+          icon="grid"
+          label={panelTitle.preferences}
+          opens="preferences"
+          action={() => togglePanel('preferences')}
+          pressed={panel === 'preferences'}
+        />
+        <Button icon="jumps" label={t('showLineJumps')} pressed={jumpsShown} action={toggleJumps} />
+        <span className="divider" />
+        <Button
+          icon="search"
+          label={panelTitle.find}
+          opens="find"
+          action={() => togglePanel('find')}
+          pressed={panel === 'find'}
+        />
+        <Button
+          icon="map"
+          label={panelTitle.map}
+          opens="map"
+          action={() => togglePanel('map')}
+          pressed={panel === 'map'}
+        />
+      </>
+    ),
+    zoom: (
+      <>
+        <Button icon="fit" label={t('fitScreen')} action={() => fit()} />
+        <span className="divider" />
+        <Button icon="minus" label={t('zoomOut')} action={() => zoom(1 / 1.2)} />
+        <button
+          className="zoom-label"
+          data-tip={t('resetZoom')}
+          onClick={() => setCamera((last) => zoomAt(last, center(), 1))}
+        >
+          {Math.round(camera.zoom * 100)}%
+        </button>
+        <Button icon="plus" label={t('zoomIn')} action={() => zoom(1.2)} />
+        <span className="divider" />
+        <Button
+          icon="help"
+          label={panelTitle.help}
+          opens="help"
+          action={() => togglePanel('help')}
+          pressed={panel === 'help'}
+        />
+      </>
+    ),
+  }
+  const renderBar = (id: BarId, vertical: boolean, floating = false) => (
+    <Bar
+      id={id}
+      vertical={vertical}
+      floating={floating}
+      label={barLabels[id]}
+      gripLabel={gripLabel}
+      flipLabel={vertical ? t('barFlipHorizontal') : t('barFlipVertical')}
+      onGripDown={dock.gripProps(id).onPointerDown}
+      onFlip={() => dock.flip(id)}
+    >
+      {barContent[id]}
+    </Bar>
+  )
+  /** a bar resting in `lane`; the carried bar shows here as its drop preview */
+  const slot = (id: BarId, lane: LaneName, placeholder = false) => {
+    const placement = dock.bars[id]
+    const view = placeholder ? dock.drag : null
+    const offset = view ? view.offset : placement.offset
+    const vertical = lane === 'left' || lane === 'right'
+    const placed = laneLayout.slots[laneKey(lane, id)]
+    // before the first measurement lands (one commit), fall back to the raw offset
+    const lead = placed?.start ?? (offset === 'end' ? undefined : offset)
+    return (
+      <div
+        key={id}
+        data-bar-slot={id}
+        className={`bar-slot${view ? ' is-placeholder' : ''}${placed?.cap != null ? ' is-capped' : ''}`}
+        style={
+          {
+            ...(vertical
+              ? {
+                  top: lead,
+                  left: lane === 'left' ? 0 : undefined,
+                  right: lane === 'right' ? 0 : undefined,
+                }
+              : { left: lead, right: lead === undefined ? 0 : undefined }),
+            ...(placed?.cap != null
+              ? vertical
+                ? { maxHeight: placed.cap }
+                : { maxWidth: placed.cap }
+              : {}),
+          } as CSSProperties
+        }
+      >
+        {renderBar(id, vertical)}
+      </div>
+    )
+  }
+  const laneSlots = (edge: BarEdge) =>
+    dock.lane(edge).map((id) => slot(id, edge, dock.drag?.id === id))
+  // top lane: bars that fit go between the title pills, the rest drop to the row below
+  const topIds = dock.lane('top')
+  const topRow = topIds.filter((id) => !laneLayout.secondRow.has(id))
+  const topBelow = topIds.filter((id) => laneLayout.secondRow.has(id))
+  const floats = BAR_IDS.filter((id) => dock.bars[id].position === 'float' && dock.drag?.id !== id)
+  const area = () => ({
+    width: workspace.current?.clientWidth ?? 0,
+    height: workspace.current?.clientHeight ?? 0,
+  })
+  const formulaAnchor = formula
+    ? {
+        x: formula.x * camera.zoom + camera.x,
+        y: formula.y * camera.zoom + camera.y,
+        width: formula.width * camera.zoom,
+        height: formula.height * camera.zoom,
+      }
+    : null
   return (
-    <main className={`whiteboard${present ? ' presenting' : ''}`}>
+    <div className="whiteboard-shell" ref={shell}>
+      <DockShell
+        className="whiteboard-dock"
+        storageKey={AI_DOCK_KEY}
+        open={aiSidebarEnabled && aiOpen && !present}
+        onOpenChange={setAiOpen}
+        panelAvailable={aiSidebarEnabled || aiOpen}
+        labels={dockLabels}
+        onStateChange={setAiDock}
+        renderPanel={(chrome) =>
+          api.ai ? (
+            <AiPanel
+              api={api.ai}
+              lang={lang}
+              hasModelSettings={Boolean(initial.aiModelSettings)}
+              board={board}
+              selection={selection}
+              filePath={filePath ?? null}
+              dockChrome={chrome}
+              onInsert={insertAiReply}
+            />
+          ) : null
+        }
+      >
+        <main className={`whiteboard${present ? ' presenting' : ''}`}>
       <header className="board-header">
         <div className="header-actions">
           <label className={`autosave-toggle${autoSave ? ' on' : ''}`} data-tip={t('autoSaveTip')}>
@@ -2032,7 +2448,10 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
         </div>
       </header>
       <div
-        className={`workspace grid-${grid}${dragging ? ' dragging' : ''}`}
+        className={`workspace grid-${grid}${dragging ? ' dragging' : ''}${
+          topBelow.length ? ' has-second-row' : ''
+        }`}
+        ref={workspace}
         style={{
           backgroundSize: `${24 * camera.zoom}px ${24 * camera.zoom}px`,
           backgroundPosition: `${camera.x}px ${camera.y}px`,
@@ -2230,166 +2649,53 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
             ))}
           </g>
         </svg>
-        <div className="canvas-top chrome">
-          <div className="panel navigation" role="toolbar" aria-label={t('boardNav')}>
-            {aiSidebarEnabled && (
-              <button
-                className="icon-button"
-                type="button"
-                data-tip={t('aiProductName')}
-                aria-label={t('aiProductName')}
-                aria-pressed={aiOpen}
-                onClick={() => {
-                  setPanel(undefined)
-                  setAiOpen((value) => !value)
-                }}
-              >
-                <GensparkMark size={20} />
-              </button>
-            )}
-            <Button
-              icon="comments"
-              label={panelTitle.comments}
-              opens="comments"
-              action={() => togglePanel('comments')}
-              pressed={panel === 'comments'}
-            />
-            <Button
-              icon="timer"
-              label={panelTitle.timer}
-              opens="timer"
-              action={() => togglePanel('timer')}
-              pressed={panel === 'timer'}
-            />
-            {timerEnd !== undefined && (
-              <button
-                className="timer-badge"
-                data-opens="timer"
-                onClick={() => togglePanel('timer')}
-              >
-                {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
-              </button>
-            )}
-            <Button icon="present" label={t('presentation')} action={fullFit} />
-          </div>
+        {/* LOCAL(R52-restore): R51 四向停靠车道取代上游固定工具条（canvas-top/left-rail/canvas-bottom） */}
+        <div className={`bar-lane lane-top chrome${dock.hot === 'top' ? ' is-hot' : ''}`}>
+          {topRow.map((id) => slot(id, 'top', dock.drag?.id === id))}
         </div>
-        <div className="left-rail chrome">
-          <div className="panel tools" role="toolbar" aria-label={t('drawingTools')}>
-            {tools.map(([key, shortcut, name]) => (
-              <Button
-                key={key}
-                icon={key}
-                label={`${t(name)} (${shortcut})`}
-                tip={t(name)}
-                kbd={shortcut}
-                place="right"
-                action={() => chooseTool(key)}
-                pressed={tool === key}
-              />
-            ))}
-            <span className="divider" />
-            <Button
-              icon="templates"
-              label={panelTitle.templates}
-              place="right"
-              opens="templates"
-              action={() => togglePanel('templates')}
-              pressed={panel === 'templates'}
-            />
-            <Button
-              icon="shapes"
-              label={panelTitle.shapes}
-              place="right"
-              opens="shapes"
-              action={() => togglePanel('shapes')}
-              pressed={panel === 'shapes'}
-            />
-            <Button
-              icon="image"
-              label={t('addImage')}
-              place="right"
-              action={() => importInput.current?.click()}
-            />
-          </div>
-          <div className="panel history-tools" role="toolbar" aria-label={t('historyTools')}>
-            <Button
-              icon="undo"
-              label={t('undo')}
-              place="right"
-              action={() => undoRedo(false)}
-              disabled={!undo.current.length}
-            />
-            <Button
-              icon="redo"
-              label={t('redo')}
-              place="right"
-              action={() => undoRedo(true)}
-              disabled={!redo.current.length}
-            />
-          </div>
+        <div className={`bar-lane lane-top2 chrome${dock.hot === 'top' ? ' is-hot' : ''}`}>
+          {topBelow.map((id) => slot(id, 'top2', dock.drag?.id === id))}
         </div>
-        <div className="canvas-bottom chrome">
+        <div className={`bar-lane lane-left chrome${dock.hot === 'left' ? ' is-hot' : ''}`}>
+          {laneSlots('left')}
+        </div>
+        <div className={`bar-lane lane-right chrome${dock.hot === 'right' ? ' is-hot' : ''}`}>
+          {laneSlots('right')}
+        </div>
+        <div className={`bar-lane lane-bottom chrome${dock.hot === 'bottom' ? ' is-hot' : ''}`}>
           <span className="tool-hint">
-            {tool === 'select' ? t('hintSelect') : tool === 'hand' ? t('hintHand') : t('hintDraw')}
+            {tool === 'select'
+              ? t('hintSelect')
+              : tool === 'hand'
+                ? t('hintHand')
+                : tool === 'formula'
+                  ? t('hintFormula')
+                  : t('hintDraw')}
           </span>
-          <div className="panel bottom-tools">
-            <div className="view-tools" role="toolbar" aria-label={t('boardNav')}>
-              {/* the grid is part of how the board is viewed (where Miro and Freeform keep it):
-                  one button at the bar's outer end, and everything about the grid, its look and
-                  snapping to it, in the panel it opens */}
-              <Button
-                icon="grid"
-                label={panelTitle.preferences}
-                opens="preferences"
-                action={() => togglePanel('preferences')}
-                pressed={panel === 'preferences'}
-              />
-              <Button
-                icon="jumps"
-                label={t('showLineJumps')}
-                pressed={jumpsShown}
-                action={toggleJumps}
-              />
-              <span className="divider" />
-              <Button
-                icon="search"
-                label={panelTitle.find}
-                opens="find"
-                action={() => togglePanel('find')}
-                pressed={panel === 'find'}
-              />
-              <Button
-                icon="map"
-                label={panelTitle.map}
-                opens="map"
-                action={() => togglePanel('map')}
-                pressed={panel === 'map'}
-              />
-            </div>
-            <span className="divider" />
-            <div className="zoom-tools" role="toolbar" aria-label={t('zoom')}>
-              <Button icon="fit" label={t('fitScreen')} action={() => fit()} />
-              <span className="divider" />
-              <Button icon="minus" label={t('zoomOut')} action={() => zoom(1 / 1.2)} />
-              <button
-                className="zoom-label"
-                data-tip={t('resetZoom')}
-                onClick={() => setCamera((last) => zoomAt(last, center(), 1))}
-              >
-                {Math.round(camera.zoom * 100)}%
-              </button>
-              <Button icon="plus" label={t('zoomIn')} action={() => zoom(1.2)} />
-              <span className="divider" />
-              <Button
-                icon="help"
-                label={panelTitle.help}
-                opens="help"
-                action={() => togglePanel('help')}
-                pressed={panel === 'help'}
-              />
-            </div>
-          </div>
+          {laneSlots('bottom')}
         </div>
+        {floats.map((id) => {
+          const placement = dock.bars[id]
+          return (
+            <div
+              key={id}
+              data-bar-slot={id}
+              className="bar-slot is-float chrome"
+              style={{
+                left: placement.x,
+                top: placement.y,
+                zIndex: 11 + Math.max(0, dock.raised.indexOf(id)),
+              }}
+            >
+              {renderBar(id, placement.vertical, true)}
+            </div>
+          )
+        })}
+        {dock.drag && !dock.drag.edge && (
+          <div className="bar-slot bar-ghost chrome" style={{ left: dock.drag.x, top: dock.drag.y }}>
+            {renderBar(dock.drag.id, dock.drag.vertical)}
+          </div>
+        )}
         {present && (
           <button className="primary exit-presentation" onClick={() => setPresent(false)}>
             {t('exitPresentation')}
@@ -2468,6 +2774,18 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
               }
               if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') stopEdit()
             }}
+          />
+        )}
+        {formula && (
+          <FormulaEditor
+            latex={formula.latex}
+            style={formulaEditorStyle(formulaAnchor, area(), wide ? TITLE_ROW : 8)}
+            t={(en) => t(en as StringKey)}
+            onChange={editFormula}
+            onSize={resizeFormula}
+            onApply={applyFormulaEdit}
+            onCancel={cancelFormulaEdit}
+            onDelete={deleteFormula}
           />
         )}
         {selectedBox && !editing && !preview && !present && (
@@ -3024,18 +3342,6 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
             )}
           </section>
         )}
-        {api.ai && (
-          <AiPanel
-            api={api.ai}
-            lang={lang}
-            open={aiSidebarEnabled && aiOpen && !present}
-            hasModelSettings={Boolean(initial.aiModelSettings)}
-            board={board}
-            selection={selection}
-            onClose={() => setAiOpen(false)}
-            onInsert={insertAiReply}
-          />
-        )}
         {dragging && <div className="drop-hint">{t('dropImages')}</div>}
         {error && (
           <div className="panel error-banner" role="alert">
@@ -3077,5 +3383,7 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
         }}
       />
     </main>
+      </DockShell>
+    </div>
   )
 }

@@ -3,6 +3,11 @@
 @import '@chaoffice/ui/ai-composer.css';
 @import '@chaoffice/ui/ai-model-picker.css';
 @import '@chaoffice/ui/ai-panel-prefs.css';
+/* LOCAL(R52-restore): R51 三件套的样式底座——12-17 快照洗掉头部 import，回植。
+ * DockShell 对话栏（ui dock.css）+ 工具条四向停靠（本地 dock.css）+ 离线公式（formula.css） */
+@import '@chaoffice/ui/dock.css';
+@import './dock.css';
+@import './formula.css';
 
 :root {
   color-scheme: light;
@@ -96,7 +101,11 @@ button:where(:not(.ai-panel *)) svg,
 .whiteboard {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  height: 100dvh;
+  /* LOCAL(R52-restore): DockShell 承载后由 .whiteboard-shell 占视口，本体占其剩余（原 100dvh） */
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
   overflow: hidden;
 }
 .board-header {
@@ -816,6 +825,37 @@ kbd {
 /* The AI pane is a card like the rest of the chrome, docked to the window
  * edge on the side the suite setting names, from under the header row to the
  * bottom margin. */
+/* LOCAL(R52-restore): R51 对话栏底座——DockShell 包裹壳（面板停靠/悬浮/缩放由此壳承载） */
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.whiteboard-shell {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.copilot.whiteboard-ai {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-bg-page, var(--surface));
+  color: var(--text);
+  font-family: var(--gs-font-sans, inherit);
+}
+@media print {
+  .dockshell-panel,
+  .dockshell-resizer {
+    display: none !important;
+  }
+}
 .ai-panel.whiteboard-ai {
   position: absolute;
   z-index: 5;

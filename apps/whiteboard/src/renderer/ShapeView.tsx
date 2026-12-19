@@ -1,10 +1,14 @@
 import { memo, useId } from 'react'
-import { turnOf, type Gradient, type Shape } from '../shared/board'
+import { turnOf, type FormulaShape, type Gradient, type Shape } from '../shared/board'
 import { midpoint } from './connectors'
 import { jumpedPath, jumpSize, type Hops } from './line-jumps'
 import { layoutOf } from './shape-layout'
 import { glyphBox } from './shape-library'
 import { LANE_HEADER } from './swimlanes'
+// LOCAL(R52-restore): R51 离线公式形状的画布渲染（MathJax 引擎渲染，编辑中/无 verdict 只画虚线框）
+import { DEFAULT_FORMULA_INK, FORMULA_PADDING } from './formula/edit'
+import { useFormula } from './formula/mathjax'
+import { FormulaSvg } from './formula/FormulaSvg'
 
 export const fontFamily = 'Noto Sans, system-ui, sans-serif'
 const INK = '#253247'
@@ -274,6 +278,49 @@ export function editorBox(shape: Shape, text: string): EditorBox {
 
 // an object is drawn again only when it changes: the board keeps an unchanged object as the
 // same value, so a drag redraws the few it moves instead of every object on the board
+const THEME_INK = 'var(--whiteboard-ink)'
+
+/** LOCAL(R52-restore): 公式对象——引擎渲染图；编辑中/空/无 verdict 时只画虚线框 */
+function FormulaView({ shape, editing }: { shape: FormulaShape; editing: boolean }) {
+  const result = useFormula(shape.latex)
+  const { width, height } = shape
+  // a formula left at the default ink follows the theme; a picked color stays
+  const color = shape.color.toLowerCase() === DEFAULT_FORMULA_INK ? THEME_INK : shape.color
+  return (
+    <>
+      <rect x={0} y={0} width={width} height={height} fill="transparent" />
+      {result?.viewBox && result.body && !result.error ? (
+        <FormulaSvg
+          className="formula-svg"
+          formula={result}
+          x={FORMULA_PADDING}
+          y={FORMULA_PADDING}
+          width={Math.max(1, width - FORMULA_PADDING * 2)}
+          height={Math.max(1, height - FORMULA_PADDING * 2)}
+          preserveAspectRatio="xMidYMid meet"
+          color={color}
+          pointerEvents="none"
+        />
+      ) : editing || !shape.latex.trim() || result ? (
+        // blank, or nothing to show for it yet (still converting, a syntax error,
+        // the engine gave no verdict): the engine's own error box is never put on
+        // the board — the editor's preview says what is wrong in words
+        <rect
+          x={0}
+          y={0}
+          width={width}
+          height={height}
+          fill="none"
+          stroke="var(--accent)"
+          strokeDasharray="6 4"
+          vectorEffect="non-scaling-stroke"
+          pointerEvents="none"
+        />
+      ) : null}
+    </>
+  )
+}
+
 export const ShapeView = memo(function ShapeView({
   shape,
   editing = false,
@@ -325,6 +372,7 @@ export const ShapeView = memo(function ShapeView({
           <GradientDef id={`wbg${paintId}`} gradient={shape.gradient} aspect={width / height} />
         </defs>
       )}
+      {type === 'formula' && <FormulaView shape={shape} editing={editing} />}
       {type === 'image' && <image {...box} href={shape.src} preserveAspectRatio="none" />}
       {'points' in shape && (
         <>
