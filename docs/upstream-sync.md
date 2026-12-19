@@ -853,6 +853,21 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 
 **R52 起点=f444c55a，终点=b3344ade**（=upstream/main 当前）。分支链：38 pick（6159e627d 前后）+适配 4 提交+12-17 适配层（本次提交收口）。下轮 R53 起点=b3344ade。
 
+### R52 修复轮（2026-12-19，69092cd74 + e5ce2c2d7；真机测试报告 docs/upstream-sync-r52-test.md 已回填）
+
+首轮门禁收口后真机测试**未跑完即中断**（r52-test.md 阶段 2/3/判定留占位），用户验收发现两类损坏（docs 对话框样式错乱 / 白板对话栏被改回）。全库扫描定位**四族静默丢失**——全部是 12-15/12-17 快照整取洗掉、上游无对应物的本地特性，属门禁规则 v2 §3 违例（R52 graft 清单漏项，三栏审计没拦住）：
+
+1. **白板对话栏 DockShell+多会话**（R51）：App.tsx 被上游 3081 行版整取，graft 只回了 WHITEBOARD_NAME/公式 icons/mathjaxPlugin/AiPanel provider，DockShell/PanelTabs 多会话/useAiConversations 全失。修复=App 包壳+AiPanel 重写回多会话形态（对话正文保上游 ops 管线）+main.tsx AI_DOCK_KEY 种子。
+2. **白板工具条四向停靠**（R51）：dock/Bar.tsx、useBarDock、useLaneLayout、dock.css 全部存活成**孤儿**（无人 import），App 接线全失。修复=五车道/浮动/ghost 渲染+四条 Bar 内容（上游按钮组与 R51 snap 钮融合；上游 data-opens 面板锚定机制保留，R51 anchorRect/popupStyle 撤）。
+3. **白板离线公式**（R51）：formula/ 五件+styles 头部三 @import（ui dock.css/本地 dock.css/formula.css）被洗。修复=App 公式链路（newShape/startEdit 放行/五处理/created 回滚对齐 stopEdit）+ShapeView FormulaView+@import 回植+i18n 拼接。
+4. **三端 AI 面板样式 20 选择器**：上游把面板样式集中进 ui/ai-stream.css 并重写面板为 ui 组件；本地多会话壳保位但其 CSS 随快照洗掉（docs 15+slides 3+sheets 2）。修复=自 main styles.css 逐规则块回植。AiWorkSession 时间线样式经组件内 `import './ai-stream.css'` 自带，六端不受影响（核实）。
+
+另收编：slides font-resolve 别名 vite/tsconfig 两件（026294307 漏提交）；白板 i18n 23 shard 拼接 ~170 键×23 语（R51 退役查表 290 键全命中零回落，snapToGrid 上游已有去重）；悬浮对话栏 freeArea 避让并入 fitBeside。
+
+**门禁终态（修复轮后）**：typecheck 链 0 / 全工作区测试链全绿（docs 9296/sheets 4839/slides 3773/whiteboard 494/ui 430/其余 36 工作区绿；zip-gate 一件三链并发 5s 超时抖动，单跑 24/24 绿）/ lint 0 error / cargo 绿 / check:* 8/8 / build:all 十链 0 / 品牌基线内。**真机**（electron 9223 CDP）：白板 18 断言 17 PASS+1 测试选择器误报（活页复验 .ai-tab-header PASS），**工具条拖拽停靠 PASS**、DockShell 对话栏+双页签+公式全链 PASS；三端样式 11 PASS；主进程无新增「No handler registered」。
+
+**挂账**：①九编辑器通用面 6 项全量表未逐项跑完（修复轮聚焦受影响域，发版前装机冒烟补全）；②docs work-session 行未重放（维持 R53 首项）；③白板上游浮动卡让位 CSS（.left-rail/.canvas-bottom :has() 引用）成死代码，下轮清扫。
+
 ## 第五十轮（2026-12-11，上游 53229eda..f444c55a（=v0.14.625-17-gf444c55a）13 提交全吸收逐 pick，施工于 sync/r50；区间无新 tag（HEAD describe=v0.14.625-17）——六段维持 1.0.25.0.14.625，chaofficeUpstreamVersion 维持 0.14.625（R48 先例：区间无新 tag 六段不动））
 
 > 上游 13 提交=**docs 四件**（#3157 右击选中表格单元格保持选区/#3158 制表符格式标记箭头/#3180 NBSP 度数符标记/#3141 文档字重计表格单元格→巨表进阅读模式+#3154 内容控件内 TOC 修订保留（docx-engine compare/parse/patch/revision-xml））+ **sheets 三件**（#3159 R/C 定义名拒绝/#3183 阿拉伯文退格逐字删（delete-grapheme）/#3175 公式插入目标单元格实时预览（function-formula-preview））+ **ai 三件**（#3162 OpenAI 选择器列 key 可达 chat 模型（live-models）/=#3164 大件「仅选中请求+框选区域」：docs Selection only pill+ai-scope-guard 事务过滤器+selection-only context、pdf AiRegionLayer 拖矩形框选（View 按钮+页右键）+区域文字/图片随视觉模型发送、agent-core AgentRunOptions.isolated+requestMessages）+ **shell 三件**（#3178 Home 驻留+Stay on Home 设置+addBackgroundTab/homeIsActive/#3179 整夹加星 starFolderFiles/#3167 语义）+ **pptx-engine 一件**（#3163 图表日期类别月/星期 locale 全称）。
