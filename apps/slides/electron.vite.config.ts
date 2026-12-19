@@ -89,6 +89,10 @@ const workspaceAlias = {
     here,
     '../../packages/pipelines/src/slides/outline.ts',
   ),
+  '@chaoffice/pipelines/slides/font-resolve': resolve(
+    here,
+    '../../packages/pipelines/src/slides/font-resolve.ts',
+  ),
   // 坑⑨四犯：裸名必须排在全部子路径之后（前缀替换按序命中；对象重复键按首插位置生效）
   '@chaoffice/pipelines/slides': resolve(here, '../../packages/pipelines/src/slides/index.ts'),
   '@chaoffice/docx-engine/metafile': resolve(here, '../../packages/docx-engine/src/metafile.ts'),
