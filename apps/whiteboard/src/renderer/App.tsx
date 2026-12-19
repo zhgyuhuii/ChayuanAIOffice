@@ -16,7 +16,6 @@ import {
   GensparkMark,
   aiPanelInitiallyOpen,
   rememberAiPanelOpen,
-  useAiPanelPrefs,
   useAiSidebarEnabled,
   useAutoSavePref,
   useDismissablePopover,
@@ -184,21 +183,19 @@ type Grid = 'dots' | 'lines' | 'none'
 
 /**
  * Where the selection bar goes, in workspace pixels: under the selection, on its left edge,
- * kept inside the window and clear of the palettes around it (the tool rail, the AI pane on
- * the side it is docked, the header row, the bottom bar). A selection too low for the bar to
- * fit under it gets the bar above, past its rotate handle; one that fills the height keeps
- * the bar at the bottom.
+ * kept inside the window and clear of the palettes around it (the tool bars, the header row).
+ * A selection too low for the bar to fit under it gets the bar above, past its rotate handle;
+ * one that fills the height keeps the bar at the bottom. The AI pane never reserves room here:
+ * DockShell docks it beside the board (the workspace shrinks, these stay workspace-local) or
+ * floats it over the board, where it is transient and follows the pointer.
  */
 function barPlace(
   selection: { left: number; top: number; bottom: number },
   bar: { width: number; height: number },
   board: { width: number; height: number },
-  aiPane: 'left' | 'right' | undefined,
 ) {
-  // the pane is docked beside the board only in the floating layout; 363 = its 355 + the 8px gap
-  const docked = board.width > 760 ? aiPane : undefined
-  const minLeft = docked === 'left' ? 423 : 60
-  const maxLeft = board.width - 8 - (docked === 'right' ? 363 : 0) - bar.width
+  const minLeft = 60
+  const maxLeft = board.width - 8 - bar.width
   const minTop = 64
   const maxTop = board.height - 56 - bar.height
   const under = selection.bottom + 14
@@ -514,7 +511,6 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
   const [menu, setMenu] = useState<{ at: Point; world: Point; hit?: string }>()
   const [aiOpen, setAiOpen] = useState(() => aiPanelInitiallyOpen('whiteboard.showAi'))
   const aiSidebarEnabled = useAiSidebarEnabled(setAiOpen)
-  const { side: aiSide } = useAiPanelPrefs()
   useEffect(() => rememberAiPanelOpen('whiteboard.showAi', aiOpen), [aiOpen])
   // LOCAL(R52-restore): 对话栏五向停靠——DockShell 布局态与承载壳
   const [aiDock, setAiDock] = useState<DockLayoutState | null>(null)
@@ -670,7 +666,8 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
   function fitBeside(items: Shape[], panel = aiSidebarEnabled && aiOpen && !present) {
     const svg = surface.current
     if (!svg) return
-    // LOCAL(R52-restore): 悬浮对话栏也占画布——新对象落进它没盖住的部分（R51 freeArea 判例）
+    // LOCAL(R52-restore): 悬浮对话栏也占画布——新对象落进它没盖住的部分（R51 freeArea 判例）；
+    // 停靠态由 DockShell 压缩画布本身，不再按旧 pref-side 预留（该布局已退役）
     const panelRect = shell.current?.querySelector('.dockshell-panel')?.getBoundingClientRect()
     const obstacle =
       aiDock?.position === 'float' && panel && panelRect
@@ -690,9 +687,8 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
       setCamera({ ...next, x: next.x + free.x + 24, y: next.y + free.y + 24 })
       return
     }
-    const reserved = panel ? Math.min(aiSide === 'left' ? 421 : 370, svg.clientWidth / 2) : 0
-    const next = fitTo(bounds(items), svg.clientWidth - reserved, svg.clientHeight)
-    setCamera({ ...next, x: next.x + (aiSide === 'left' ? reserved : 0) })
+    const next = fitTo(bounds(items), svg.clientWidth, svg.clientHeight)
+    setCamera(next)
   }
 
   function commitShapes(next: Shape[]) {
@@ -2805,7 +2801,7 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
                 width: surface.current?.clientWidth ?? 900,
                 height: surface.current?.clientHeight ?? 700,
               },
-              aiSidebarEnabled && aiOpen ? aiSide : undefined,
+
             )}
           >
             {palette.map((color) => (

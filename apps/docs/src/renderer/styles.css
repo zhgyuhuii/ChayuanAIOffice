@@ -12562,6 +12562,40 @@ body.docs-crop-active
 .ai-track-btn.on .ai-track-dot {
   background: var(--color-brand-secondary);
 }
+
+/* LOCAL(R52-restore): 上游 12-17 快照洗掉的 AI 对话步骤/工作会话/回滚样式，自 main 回植 */
+
+
+.ai-work-group-summary:hover {
+  color: var(--color-text-secondary);
+}
+.ai-work-group-summary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--docs-focus-ring);
+  border-radius: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+.ai-step-row,
+  .ai-step-icon.running svg,
+  .ai-work-group-summary.running .ai-work-group-label {
+    animation: none;
+  }
+
+}
+/* caret: text glyph right after the label, always visible, rotates open */
+.ai-tool-chip-caret {
+  margin-left: 4px;
+  opacity: 0.7;
+  display: inline-block;
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ai-tool-chip-caret.open {
+  transform: rotate(90deg);
+}
+/* "Selection only" (#3161): the track-changes pill, sized to sit beside the chip */
+.ai-scope-only-btn {
+  height: 22px;
+}
 /* ================= status bar ================= */
 
 .status-bar {

@@ -281,17 +281,6 @@ button:where(:not(.ai-panel *)) svg,
   border-radius: 9px;
   box-shadow: 0 3px 10px var(--shadow);
 }
-.canvas-top {
-  position: absolute;
-  top: 14px;
-  left: 15px;
-  right: 15px;
-  display: flex;
-  justify-content: flex-end;
-  align-items: flex-start;
-  pointer-events: none;
-  gap: 8px;
-}
 /* what the tool in hand does: words, not a control, so no plate and no
    border. A line of text on the board's margin, level with the middle of the
    bars across from it */
@@ -307,55 +296,6 @@ button:where(:not(.ai-panel *)) svg,
   color: var(--text-muted);
   font-size: 12px;
 }
-.navigation,
-.bottom-tools,
-.history-tools,
-.selection-tools {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding: 4px;
-  pointer-events: auto;
-}
-/* the two groups of the bottom bar: looking around the board, then the zoom */
-.view-tools,
-.zoom-tools {
-  display: flex;
-  align-items: center;
-  gap: inherit;
-}
-.navigation .icon-button {
-  width: 34px;
-  height: 34px;
-}
-.left-rail {
-  position: absolute;
-  left: 15px;
-  top: 58px;
-  bottom: 59px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-start;
-  pointer-events: none;
-}
-.tools {
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  padding: 5px;
-  gap: 2px;
-  pointer-events: auto;
-}
-.tools .divider {
-  margin: 3px 4px;
-  height: 1px;
-  width: auto;
-}
-.history-tools {
-  flex-direction: column;
-}
 .divider {
   display: block;
   background: var(--border);
@@ -363,22 +303,6 @@ button:where(:not(.ai-panel *)) svg,
   height: 21px;
   margin: 0 3px;
   flex: none;
-}
-.canvas-bottom {
-  position: absolute;
-  left: 15px;
-  right: 15px;
-  bottom: 14px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 12px;
-  pointer-events: none;
-}
-.view-tools .icon-button,
-.zoom-tools .icon-button {
-  width: 32px;
-  height: 32px;
 }
 .zoom-label {
   border-radius: 6px;
@@ -497,9 +421,9 @@ button:where(:not(.ai-panel *)) svg,
   top: auto;
   bottom: 64px;
 }
-/* the grid panel opens over its button, the first of the view bar: left edges
+/* the grid panel opens over its button (the zoom bar keeps it): left edges
    in line, where the bar's other panels hang from the corner */
-.bottom-tools {
+.bar-zoom {
   anchor-name: --wb-view-bar;
 }
 .popup-preferences {
@@ -642,13 +566,6 @@ kbd {
   padding: 22px;
   overflow-wrap: anywhere;
 }
-@media (max-height: 740px) {
-  .tools .icon-button,
-  .history-tools .icon-button {
-    height: 30px;
-    width: 32px;
-  }
-}
 @media (max-width: 640px) {
   .board-header {
     padding: 8px;
@@ -665,13 +582,6 @@ kbd {
   .tool-hint,
   .autosave-text {
     display: none;
-  }
-  .canvas-top,
-  .canvas-bottom {
-    justify-content: flex-end;
-  }
-  .left-rail {
-    left: 8px;
   }
 }
 @media print {
@@ -706,10 +616,7 @@ kbd {
     background: none;
     pointer-events: none;
   }
-  .header-actions,
-  .navigation,
-  .left-rail > .panel,
-  .bottom-tools {
+  .header-actions {
     border: 0;
     border-radius: 14px;
     background: var(--surface);
@@ -717,42 +624,8 @@ kbd {
       0 0 0 1px var(--shadow),
       0 2px 6px var(--shadow);
     pointer-events: auto;
-  }
-  .header-actions {
     height: 48px;
     padding: 4px;
-    gap: 2px;
-  }
-  /* nothing sits above the rail, so it starts on the header row's top edge;
-     it stops above the bottom row, so the hint can sit under it on the same
-     left edge */
-  .left-rail {
-    top: 8px;
-    left: 8px;
-    bottom: 48px;
-  }
-  .left-rail > .panel {
-    padding: 4px;
-    gap: 2px;
-  }
-  .left-rail .icon-button,
-  .view-tools .icon-button,
-  .zoom-tools .icon-button {
-    border-radius: 10px;
-  }
-  .canvas-top {
-    top: 64px;
-    left: auto;
-    right: 8px;
-    align-items: center;
-  }
-  .navigation {
-    height: 48px;
-    gap: 2px;
-  }
-  /* the bottom bar hugs its 32px buttons: secondary to the row above */
-  .bottom-tools {
-    height: 40px;
     gap: 2px;
   }
   .popup-map,
@@ -760,16 +633,6 @@ kbd {
   .popup-preferences,
   .popup-help {
     bottom: 56px;
-  }
-  .navigation .icon-button {
-    width: 38px;
-    height: 40px;
-    border-radius: 10px;
-  }
-  .canvas-bottom {
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
   }
   /* panels opened from the top right hang under it, 8px in like the cards */
   .popup {
@@ -805,23 +668,6 @@ kbd {
     top: 120px;
   }
 }
-/* From here the session pill shares the header row. It stops 8px short of
- * the header actions, whose width follows the locale (autosave caption, Save):
- * a fixed offset left its last buttons under them. It is fixed, not absolute,
- * so it can anchor to the header, which the workspace is not an ancestor of.
- * 1100px leaves the row room for the longer locales. */
-@media (min-width: 1100px) {
-  .header-actions {
-    anchor-name: --wb-header-actions;
-  }
-  .canvas-top {
-    position: fixed;
-    top: 8px;
-    right: calc(anchor(--wb-header-actions left, 262px) + 8px);
-    z-index: 3;
-  }
-}
-
 /* The AI pane is a card like the rest of the chrome, docked to the window
  * edge on the side the suite setting names, from under the header row to the
  * bottom margin. */
@@ -856,62 +702,6 @@ kbd {
     display: none !important;
   }
 }
-.ai-panel.whiteboard-ai {
-  position: absolute;
-  z-index: 5;
-  top: 64px;
-  right: 8px;
-  bottom: 8px;
-  width: min(355px, calc(100% - 72px));
-  border: 0;
-  border-radius: 9px;
-  overflow: hidden;
-  box-shadow:
-    0 0 0 1px var(--shadow),
-    0 2px 6px var(--shadow);
-}
-
-.ai-panel.whiteboard-ai[hidden] {
-  display: none;
-}
-
-.ai-panel.whiteboard-ai[data-side='left'] {
-  left: 8px;
-  right: auto;
-}
-/* on the left nothing sits above it: it starts on the header row's top edge */
-@media (min-width: 761px) {
-  .ai-panel.whiteboard-ai[data-side='left'] {
-    top: 8px;
-  }
-}
-
-/* The chrome on the pane's side steps in beside it instead of lying under
- * it: on the left the tool rail stays next to the board; on the right the
- * bottom bar and the panels opened from the right do. 363px = the pane's
- * 355px + the 8px gap every card keeps. */
-@media (min-width: 761px) {
-  .workspace:has(.whiteboard-ai[data-side='left']:not([hidden])) .left-rail {
-    left: 371px;
-  }
-  .workspace:has(.whiteboard-ai[data-side='left']:not([hidden])) .canvas-bottom {
-    left: 371px;
-  }
-  /* past the pane these would reach under the header row: they start below it */
-  .workspace:has(.whiteboard-ai[data-side='left']:not([hidden]))
-    :is(.popup-templates, .popup-shapes, .popup-style, .popup-arrange) {
-    top: 64px;
-    left: 423px;
-  }
-  .workspace:has(.whiteboard-ai[data-side='right']:not([hidden])) .canvas-bottom {
-    right: 371px;
-  }
-  .workspace:has(.whiteboard-ai[data-side='right']:not([hidden]))
-    .popup:not(.popup-templates, .popup-shapes, .popup-style, .popup-arrange, .popup-preferences) {
-    right: 371px;
-  }
-}
-
 .whiteboard-ai .ai-header-btn > svg {
   width: 16px;
   height: 16px;
