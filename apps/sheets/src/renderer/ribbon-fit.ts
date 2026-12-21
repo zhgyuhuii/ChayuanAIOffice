@@ -46,10 +46,14 @@ export interface FitResult {
   readonly captionless: boolean
 }
 
+/// dropdowns a ribbon control renders inside its group while open
+const OPEN_MENUS = '.menu-select-drop, .sheets-color-pop'
+
 function overflows(ribbon: FitRibbon): boolean {
   // 1px slack: a fractional --ui-scale zoom rounds scrollWidth up
   return ribbon.scrollWidth > ribbon.clientWidth + 1
 }
+
 
 /// Fit one band. Starts from the untouched band, so a wider window gets its
 /// metrics and labels back. The class changes and the width reads all happen

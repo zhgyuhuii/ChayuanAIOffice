@@ -43,6 +43,11 @@ import type { ProjectHomeApi, ProjectSummaryEntry, TimelineEntryItem } from '../
 // narrowed to the four chat methods, the same surface the editor preloads use.
 import type { ProjectApi } from '@chaoffice/project-store'
 import { HOME_CHANNELS } from '../shared/home-api'
+import {
+  VOICE_SHELL_CHANNELS,
+  type VoicePrefsState,
+  type VoiceShellApi,
+} from '../shared/voice-shell-api'
 import { INTEGRATIONS_CHANNELS } from '../shared/integrations-api'
 import type {
   IntegrationsApi,
@@ -475,6 +480,9 @@ const homeApi: HomeApi = {
   async setOnboardingSeen() {
     const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.setOnboardingSeen)
     return result === true
+  },
+  async setOnboardingOnScreen(onScreen: boolean) {
+    await ipcRenderer.invoke(HOME_CHANNELS.setOnboardingOnScreen, onScreen)
   },
   async getTheme() {
     const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.getTheme)
@@ -1250,6 +1258,31 @@ contextBridge.exposeInMainWorld(
   'chaOfficeRemoteFiles',
   createRemoteFilesClient((channel, payload) => ipcRenderer.invoke(channel, payload)),
 )
+
+// experimental voice control: the Settings switch and the tab bar button
+const voiceShellApi: VoiceShellApi = {
+  getEnabled: async () => (await ipcRenderer.invoke(VOICE_SHELL_CHANNELS.getEnabled)) === true,
+  setEnabled: async (on) =>
+    (await ipcRenderer.invoke(VOICE_SHELL_CHANNELS.setEnabled, on)) === true,
+  showWindow: () => ipcRenderer.send(VOICE_SHELL_CHANNELS.showWindow),
+  onEnabledChanged(handler) {
+    const listener = (_event: IpcRendererEvent, on: unknown) => handler(on === true)
+    ipcRenderer.on(VOICE_SHELL_CHANNELS.enabledChanged, listener)
+    return () => ipcRenderer.removeListener(VOICE_SHELL_CHANNELS.enabledChanged, listener)
+  },
+  getModels: () => ipcRenderer.invoke(VOICE_SHELL_CHANNELS.getModels),
+  setModels: (settings) => ipcRenderer.invoke(VOICE_SHELL_CHANNELS.setModels, settings),
+  testModels: (settings) => ipcRenderer.invoke(VOICE_SHELL_CHANNELS.testModels, settings),
+  getPrefs: () => ipcRenderer.invoke(VOICE_SHELL_CHANNELS.getPrefs),
+  setPrefs: (change, notesFrom) =>
+    ipcRenderer.invoke(VOICE_SHELL_CHANNELS.setPrefs, change, notesFrom),
+  onPrefsChanged: (handler) => {
+    const listener = (_event: unknown, state: VoicePrefsState): void => handler(state)
+    ipcRenderer.on(VOICE_SHELL_CHANNELS.prefsChanged, listener)
+    return () => ipcRenderer.removeListener(VOICE_SHELL_CHANNELS.prefsChanged, listener)
+  },
+}
+contextBridge.exposeInMainWorld('genofficeVoiceShell', voiceShellApi)
 
 // open documents dragged from the OS anywhere over Home or the tab strip
 // adapted(2026-12-03): #3055——拖放落点解析 data-docs-drop-tab-id，新 Docs 页插到目标 tab 之后

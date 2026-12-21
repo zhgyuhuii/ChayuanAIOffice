@@ -36,6 +36,7 @@ import type {
 import type { UpdateUiState } from '../../shared/update-api'
 import { StoragePane } from './StoragePane'
 import { IntegrationsPane, skillUpdateDue } from './IntegrationsPane'
+import { VoiceSettingsSection } from './voice/shell-entry'
 import { FoundSkills } from './FoundSkills'
 import { McpServerSettings } from './McpServerSettings'
 import { McpManagePane } from './McpManagePane'
@@ -45,6 +46,8 @@ import {
   type MeasurementUnit,
   type MeasurementUnitState,
 } from '@chaoffice/ui/measurement'
+
+const IDLE_TIMEOUT_MAX_SECONDS = AI_WATCHDOG_MAX_TIMEOUT_MS / 1000
 
 const UNIT_LABEL_KEYS = {
   in: 'setUnitIn',
@@ -1465,6 +1468,7 @@ export function SettingsModal({
                     }}
                   />
                 </div>
+                <VoiceSettingsSection t={t} />
               </>
             )}
             {section === 'integrations' && (

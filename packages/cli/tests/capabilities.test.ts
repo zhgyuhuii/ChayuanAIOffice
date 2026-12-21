@@ -115,4 +115,5 @@ describe('chaoffice capabilities', () => {
     expect(d.search).toEqual({ available: true, via: 'tavily' })
     expect(d.image_search.available).toBe(false)
   })
+
 })

@@ -6,7 +6,7 @@ import { createThinkRouter, splitThinkContent } from './think-routing'
 import { modelEchoesReasoning } from '../registry'
 import { inferModelType } from '../model-type'
 import type { AiChatResponse, AiProviderConfig } from '../types'
-import {  createStreamWatchdog, type StreamWatchdog } from '../watchdog'
+import { createEndpointWatchdog, type StreamWatchdog } from '../watchdog'
 import {
   endpointUrl,
   jsonBodyInsteadOfSse,
@@ -216,16 +216,14 @@ export async function streamOpenAiCompatible(
 ): Promise<void> {
   // 本地回环引擎（察元本地模型）首 token 前 CPU prefill 可达数分钟（大
   // system prompt 实测 >60s 才出响应头）——connect 预算放宽到 5 分钟；
-  // 云端网关响应头秒回，维持默认。
+  // 云端网关响应头秒回，维持默认。声明的 idle 预算仍 ≥ connect（上游
+  // createEndpointWatchdog 的 max 语义保留本地判例）。
   const localEngine = /\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/)/.test(baseUrl)
-  // connect budget: a loopback engine gets 5min (CPU prefill before the
-  // response headers); a profile that declares an idle budget also declares
-  // its connect patience (model load holds the headers on hosted local
-  // engines too). Everything else keeps the shipped 60s.
-  const wd = createStreamWatchdog(
+  const wd = createEndpointWatchdog(
     cb.signal,
-    localEngine ? 300_000 : options.idleTimeoutMs,
     options.idleTimeoutMs,
+    cb.onActivity,
+    localEngine ? 300_000 : undefined,
   )
   return wd.guard(() =>
     openAiCompatibleTurn(baseUrl, config, system, messages, tools, maxTokens, cb, wd, {

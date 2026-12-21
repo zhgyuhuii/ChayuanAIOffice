@@ -136,4 +136,16 @@ describe('fitRibbon', () => {
     const b = band(899, three)
     expect(fitRibbon(b)).toEqual({ tight: false, iconsOnly: 0, snug: false, captionless: false })
   })
+
+  it('does not fold a single button because its menu is open', () => {
+    const b = band(500, three)
+    const entry = {
+      closest: (selector: string) => (selector.includes('.menu-select-drop') ? {} : null),
+    }
+    const trigger = { closest: () => null }
+    b.state[2]!.querySelectorAll = (selector: string) =>
+      selector.endsWith('button') ? [trigger, entry, entry, entry] : { length: 0 }
+    expect(fitRibbon(b)).toEqual({ tight: false, medium: 0, iconsOnly: 2, collapsed: 1 })
+    expect(has(b, COLLAPSED_CLASS)).toEqual([false, true, false])
+  })
 })

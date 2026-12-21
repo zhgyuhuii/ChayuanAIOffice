@@ -161,6 +161,11 @@ export interface ApplyPlanOptions {
   /** Runs after the async prechecks and right before the first mutation; a
    * non-null outcome aborts with that outcome untouched. */
   verifyBeforeApply?: () => ApplyOutcome | null
+  /** Plans that can only be built once the ones before them have applied (a
+   * sheet they write to is added there); they apply in the same undo step.
+   * `ops` are theirs as far as known ahead: what does not depend on the
+   * workbook is checked on them before anything applies. */
+  then?: { ops: readonly WorkbookOperation[]; plans: ReadonlyArray<() => ChangePlan> }
   /** Status-bar text on success; null keeps the status bar as is. */
   successMessage?: string | null
   /** Ribbon/dialog caller: gate refusals show their localized string instead
@@ -188,7 +193,7 @@ const SHEET_LIFECYCLE_OPS = new Set([
  * loop, so a slow disk read can never interleave with edits.
  */
 export async function prefetchOpImages(
-  ops: readonly PlannedOp[],
+  ops: readonly (PlannedOp | WorkbookOperation)[],
 ): Promise<Map<string, LoadedImage>> {
   const imageData = new Map<string, LoadedImage>()
   for (const op of ops) {
@@ -410,18 +415,22 @@ async function applyChangePlanNow(
   options: ApplyPlanOptions,
 ): Promise<ApplyOutcome> {
   const { runtime, workbook, state, lazyWorkbookRef, setMessage, setPendingEdits } = ctx
-  const plannedOps = plan.structuralChanges.map((structural) => structural.op)
   const notices: string[] = []
+
+  const opsOf = (planned: ChangePlan) => planned.structuralChanges.map((change) => change.op)
+  const precheck = async (planned: ChangePlan): Promise<void> => {
+    const spanError = await precheckStructuralDeletes(state, workbook, opsOf(planned))    if (spanError) throw new Error(options.userFacing ? t('appDeleteSpanFormulas') : spanError)
+    for (const sheetId of planTargetSheets(planned)) {
+      if (!(await ensureSheetFileState(state, sheetId, lazyWorkbookRef))) {
+        throw new Error(t('appProtectionNeedsIndexed'))
+      }
+    }
+  }
   let imageData: Map<string, LoadedImage>
   try {
-    // Pending-edit budget first — the cheapest precheck, and the one that
-    // keeps a runaway generation loop from growing the renderer to gigabytes
-    // while a hidden draft's journal has no AutoSave to drain it. AI/MCP
-    // plans count their own bulk weight too, so the plan that would cross
-    // the line is refused before it applies. A user-facing op only counts
-    // what is already pending: its own size is today's behavior (a 500k-cell
-    // ribbon fill on a clean journal predates this gate), and once the
-    // journal is over budget, "save first" is the actionable fix for them.
+    // LOCAL(R53 keep): 待处理编辑预算门（office_1gb 判例）——最便宜的前置检查，
+    // 挡住失控生成循环把渲染器撑到 GB 级；AI/MCP 计划连自身重量一起计，
+    // 越线计划在落地前被拒。用户可见 op 只计已挂账部分（既有行为）。
     const budgetError = pendingEditBudgetError(
       pendingEditCellCount(state.editJournal),
       options.userFacing === true ? 0 : planCellWeight(plan),
@@ -430,14 +439,12 @@ async function applyChangePlanNow(
       setMessage(budgetError)
       return { ok: false, reason: budgetError }
     }
-    imageData = await prefetchOpImages(plannedOps)
-    const spanError = await precheckStructuralDeletes(state, workbook, plannedOps)
-    if (spanError) throw new Error(options.userFacing ? t('appDeleteSpanFormulas') : spanError)
-    for (const sheetId of planTargetSheets(plan)) {
-      if (!(await ensureSheetFileState(state, sheetId, lazyWorkbookRef))) {
-        throw new Error(t('appProtectionNeedsIndexed'))
-      }
+    const known = [...opsOf(plan), ...(options.then?.ops ?? [])]
+    if (workbookStructureLocked(state) && known.some((op) => SHEET_LIFECYCLE_OPS.has(op.op))) {
+      throw new Error(t('appWorkbookStructureLocked'))
     }
+    imageData = await prefetchOpImages(known)
+    await precheck(plan)
   } catch (error: unknown) {
     const reason = error instanceof Error ? error.message : t('appCannotReadImage')
     setMessage(reason)
@@ -457,100 +464,112 @@ async function applyChangePlanNow(
       if (!found) throw new Error(`Unknown sheet: ${id}`)
       return found
     }
-    // Range operations execute before cellChanges so structural inserts
-    // establish the final coordinate space first. A fill source can itself
-    // be one of those pending cell changes (for example CT2="north"
-    // followed by fill CT2:CT88588), so make the previewed after-value
-    // available before it has landed in Univer or the journal.
-    const plannedCellContents = new Map<
-      string,
-      { value: string | number | boolean | null; formula: string | null }
-    >()
-    for (const change of plan.cellChanges) {
-      const cell = parseRange(change.address)
-      if (cell.startRow !== cell.endRow || cell.startColumn !== cell.endColumn) continue
-      plannedCellContents.set(`${change.sheetId}:${cell.startRow}:${cell.startColumn}`, {
-        value: change.after.value,
-        formula: change.after.formula ?? null,
-      })
-    }
-    const run: OpRun = {
-      ctx,
-      workbook,
-      sheetById,
-      plannedOps,
-      plannedCellContents,
-      imageData,
-      notices,
-      markApplied: () => {
-        anyApplied = true
-      },
-      userFacing: options.userFacing ?? false,
-    }
-    // Checked for the whole batch BEFORE anything applies — a mid-loop
-    // throw would leave earlier ops committed.
-    if (workbookStructureLocked(state) && plannedOps.some((op) => SHEET_LIFECYCLE_OPS.has(op.op))) {
-      throw new Error(t('appWorkbookStructureLocked'))
-    }
-    for (const op of plannedOps) await executeOp(op, run)
-    setPendingEdits(journalSize(state.editJournal))
-    // Streaming mode: formulas in this batch may reference file cells the
-    // engine does not hold — load & pin them first so the formulas compute
-    // correctly and survive eviction (propose checked the session budget).
-    if (!state.formulaMode) {
-      const streamedNeeds = new Map<string, Set<number>>()
-      let refSheets: StreamedRefSheet[] | undefined
+    const runPlan = async (plan: ChangePlan) => {
+      const plannedOps = opsOf(plan)
+      // Range operations execute before cellChanges so structural inserts
+      // establish the final coordinate space first. A fill source can itself
+      // be one of those pending cell changes (for example CT2="north"
+      // followed by fill CT2:CT88588), so make the previewed after-value
+      // available before it has landed in Univer or the journal.
+      const plannedCellContents = new Map<
+        string,
+        { value: string | number | boolean | null; formula: string | null }
+      >()
       for (const change of plan.cellChanges) {
-        if (!change.after.formula) continue
-        refSheets ??= streamedRefSheetList(state, workbook)
-        collectStreamedFormulaPrecedents(
-          change.after.formula,
-          change.sheetId,
-          refSheets,
-          streamedNeeds,
-          state.closure.pinned,
-        )
+        const cell = parseRange(change.address)
+        if (cell.startRow !== cell.endRow || cell.startColumn !== cell.endColumn) continue
+        plannedCellContents.set(`${change.sheetId}:${cell.startRow}:${cell.startColumn}`, {
+          value: change.after.value,
+          formula: change.after.formula ?? null,
+        })
       }
+      const run: OpRun = {
+        ctx,
+        workbook,
+        sheetById,
+        plannedOps,
+        plannedCellContents,
+        imageData,
+        notices,
+        markApplied: () => {
+          anyApplied = true
+        },
+        userFacing: options.userFacing ?? false,
+      }
+      // Checked for the whole batch BEFORE anything applies — a mid-loop
+      // throw would leave earlier ops committed.
       if (
-        streamedNeeds.size > 0 &&
-        !(await pinStreamedPrecedents(runtime, lazyWorkbookRef, streamedNeeds))
+        workbookStructureLocked(state) &&
+        plannedOps.some((op) => SHEET_LIFECYCLE_OPS.has(op.op))
       ) {
-        throw new Error(
-          'The cells referenced by the formulas could not be loaded from the streamed workbook — ' +
-            'the formulas were not written; retry in a moment.',
+        throw new Error(t('appWorkbookStructureLocked'))
+      }
+      for (const op of plannedOps) await executeOp(op, run)
+      setPendingEdits(journalSize(state.editJournal))
+      // Streaming mode: formulas in this batch may reference file cells the
+      // engine does not hold — load & pin them first so the formulas compute
+      // correctly and survive eviction (propose checked the session budget).
+      if (!state.formulaMode) {
+        const streamedNeeds = new Map<string, Set<number>>()
+        let refSheets: StreamedRefSheet[] | undefined
+        for (const change of plan.cellChanges) {
+          if (!change.after.formula) continue
+          refSheets ??= streamedRefSheetList(state, workbook)
+          collectStreamedFormulaPrecedents(
+            change.after.formula,
+            change.sheetId,
+            refSheets,
+            streamedNeeds,
+            state.closure.pinned,
+          )
+        }
+        if (
+          streamedNeeds.size > 0 &&
+          !(await pinStreamedPrecedents(runtime, lazyWorkbookRef, streamedNeeds))
+        ) {
+          throw new Error(
+            'The cells referenced by the formulas could not be loaded from the streamed workbook — ' +
+              'the formulas were not written; retry in a moment.',
+          )
+        }
+      }
+      for (const change of plan.cellChanges) {
+        const range = sheetById(change.sheetId).getRange(change.address)
+        if (change.after.formula) range.setFormula(change.after.formula)
+        else if (change.after.value === null) range.clearContent()
+        else {
+          // Explicit f/si null mirrors the cell editor: overwriting a formula
+          // cell with a value must clear the formula (in Univer and journal).
+          // A rich-text target also needs p cleared, or setValues merges and
+          // the old document keeps rendering over the new value.
+          const wasRich = range.getCellDatas()[0]?.[0]?.p != null
+          range.setValues([
+            wasRich
+              ? [{ v: change.after.value, f: null, si: null, p: null }]
+              : [{ v: change.after.value, f: null, si: null }],
+          ])
+        }
+        run.markApplied()
+      }
+      // Same facade setters as the ribbon, so the edit journal records them
+      // (indent included — it lands as a pd patch in set-range-values).
+      for (const formatChange of plan.formatChanges) {
+        applyFormatPatchToRange(
+          sheetById(formatChange.sheetId).getRange(formatChange.range),
+          formatChange.format,
         )
+        run.markApplied()
+      }
+      for (const rename of plan.sheetRenames) {
+        sheetById(rename.sheetId).setName(rename.after)
+        run.markApplied()
       }
     }
-    for (const change of plan.cellChanges) {
-      const range = sheetById(change.sheetId).getRange(change.address)
-      if (change.after.formula) range.setFormula(change.after.formula)
-      else if (change.after.value === null) range.clearContent()
-      else {
-        // Explicit f/si null mirrors the cell editor: overwriting a formula
-        // cell with a value must clear the formula (in Univer and journal).
-        // A rich-text target also needs p cleared, or setValues merges and
-        // the old document keeps rendering over the new value.
-        const wasRich = range.getCellDatas()[0]?.[0]?.p != null
-        range.setValues([
-          wasRich
-            ? [{ v: change.after.value, f: null, si: null, p: null }]
-            : [{ v: change.after.value, f: null, si: null }],
-        ])
-      }
-      run.markApplied()
-    }
-    // Same facade setters as the ribbon, so the edit journal records them
-    // (indent included — it lands as a pd patch in set-range-values).
-    for (const formatChange of plan.formatChanges) {
-      applyFormatPatchToRange(
-        sheetById(formatChange.sheetId).getRange(formatChange.range),
-        formatChange.format,
-      )
-      run.markApplied()
-    }
-    for (const rename of plan.sheetRenames) {
-      sheetById(rename.sheetId).setName(rename.after)
-      run.markApplied()
+    await runPlan(plan)
+    for (const next of options.then?.plans ?? []) {
+      const later = next()
+      await precheck(later)
+      await runPlan(later)
     }
     if (options.successMessage !== null) {
       setMessage(options.successMessage ?? t('appAppliedJournaled'))

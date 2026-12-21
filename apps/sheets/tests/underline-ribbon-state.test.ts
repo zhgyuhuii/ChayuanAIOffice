@@ -11,10 +11,54 @@ import {
 import { UniverSheetsPlugin } from '@univerjs/sheets'
 import '@univerjs/sheets/facade'
 import { FUniver } from '@univerjs/core/facade'
+import { createElement, act } from 'react'
+import * as jsxRuntime from 'react/jsx-runtime'
+import { createRoot } from 'react-dom/client'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 import { selectionFormatEquals, toSelectionFormat } from '../src/renderer/selection-format'
 
+
+// Render the production split Underline, with its state expressions and handlers.
+const source = readFileSync(new NodeURL('../src/renderer/ExcelShell.tsx', import.meta.url), 'utf8')
+const tree = ts.createSourceFile(
+  'ExcelShell.tsx',
+  source,
+  ts.ScriptTarget.Latest,
+  true,
+  ts.ScriptKind.TSX,
+)
+const splits: string[] = []
+function visit(node: ts.Node) {
+  if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(tree) === 'SplitMenu') {
+    const text = node.getText(tree)
+    if (/label=\{t\('appUnderline'\)\}/.test(text)) splits.push(text)
+  }
+  ts.forEachChild(node, visit)
+}
+visit(tree)
+const compiled = ts.transpileModule(
+  `function SplitMenu({ pressed, onMain, value, options, onPick }) {
+     return <>
+       <button data-face className={pressed ? 'is-active' : ''} onClick={onMain} />
+       {options.map((o) => (
+         <button key={o.value} data-value={o.value} data-current={o.value === value} onClick={() => onPick(o.value)} />
+       ))}
+     </>
+   }
+   export function Split({ selectionFormat, onCommand, underlineEcho }) {
+     const t = (key) => key
+     const underline = underlineEcho(selectionFormat)
+     return <>${splits.join('\n')}</>
+   }`,
+  { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS } },
+).outputText
+const exports: { Split?: (props: unknown) => unknown } = {}
+new Function('require', 'exports', compiled)((id: string) => {
+  if (id === 'react/jsx-runtime') return jsxRuntime
+  throw new Error(id)
+}, exports)
 
 describe('underline ribbon echo', () => {
   it('preserves the first-cell echo for mixed ranges', () => {
@@ -62,5 +106,6 @@ describe('underline ribbon echo', () => {
     expect(selectionFormatEquals(double, single)).toBe(false)
     expect(selectionFormatEquals(double, { ...double })).toBe(true)
   })
+
 
 })

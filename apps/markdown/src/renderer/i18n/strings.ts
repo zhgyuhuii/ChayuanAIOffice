@@ -4,6 +4,9 @@ import { localStrings } from './strings-local'
 // 通过底部 spread 合并挂载(C 区仅此两处:import 行 + 对象重命名)。
 const upstreamStrings = {
   zh: {
+    capTable: '表格',
+    capImage: '图片',
+    capRedact: '对 AI 隐藏',
     mdPageSizeTitle: '纸张大小',
     mdPageSizeAuto: '默认宽度',
     mdPageSizePortrait: '纵向',
@@ -296,6 +299,9 @@ const upstreamStrings = {
     zoomOut: '缩小',
   },
   en: {
+    capTable: 'Table',
+    capImage: 'Image',
+    capRedact: 'Hide from AI',
     mdPageSizeTitle: 'Paper size',
     mdPageSizeAuto: 'Default width',
     mdPageSizePortrait: 'Portrait',
@@ -599,6 +605,9 @@ const upstreamStrings = {
     zoomOut: 'Zoom out',
   },
   vi: {
+    capTable: 'Bảng',
+    capImage: 'Hình ảnh',
+    capRedact: 'Ẩn khỏi AI',
     mdPageSizeTitle: 'Khổ giấy',
     mdPageSizeAuto: 'Chiều rộng mặc định',
     mdPageSizePortrait: 'Khổ dọc',
@@ -901,6 +910,9 @@ const upstreamStrings = {
     zoomOut: 'Thu nhỏ',
   },
   tr: {
+    capTable: 'Tablo',
+    capImage: 'Görsel',
+    capRedact: "AI'dan gizle",
     mdPageSizeTitle: 'Kağıt boyutu',
     mdPageSizeAuto: 'Varsayılan genişlik',
     mdPageSizePortrait: 'Dikey',
@@ -1206,6 +1218,9 @@ const upstreamStrings = {
     zoomOut: 'Uzaklaştır',
   },
   hu: {
+    capTable: 'Táblázat',
+    capImage: 'Kép',
+    capRedact: 'Elrejtés az AI elől',
     mdPageSizeTitle: 'Papírméret',
     mdPageSizeAuto: 'Alapértelmezett szélesség',
     mdPageSizePortrait: 'Álló',
@@ -1515,6 +1530,9 @@ const upstreamStrings = {
     zoomOut: 'Kicsinyítés',
   },
   ja: {
+    capTable: '表',
+    capImage: '画像',
+    capRedact: 'AIから隠す',
     mdPageSizeTitle: '用紙サイズ',
     mdPageSizeAuto: '既定の幅',
     mdPageSizePortrait: '縦',
@@ -1817,6 +1835,9 @@ const upstreamStrings = {
     zoomOut: '縮小',
   },
   ko: {
+    capTable: '표',
+    capImage: '이미지',
+    capRedact: 'AI에서 숨기기',
     mdPageSizeTitle: '용지 크기',
     mdPageSizeAuto: '기본 너비',
     mdPageSizePortrait: '세로',
@@ -2119,6 +2140,9 @@ const upstreamStrings = {
     zoomOut: '축소',
   },
   fr: {
+    capTable: 'Tableau',
+    capImage: 'Image',
+    capRedact: 'Masquer à l’IA',
     mdPageSizeTitle: 'Taille du papier',
     mdPageSizeAuto: 'Largeur par défaut',
     mdPageSizePortrait: 'Portrait',
@@ -2427,6 +2451,9 @@ const upstreamStrings = {
     zoomOut: 'Zoom arrière',
   },
   de: {
+    capTable: 'Tabelle',
+    capImage: 'Bild',
+    capRedact: 'Vor KI verbergen',
     mdPageSizeTitle: 'Papierformat',
     mdPageSizeAuto: 'Standardbreite',
     mdPageSizePortrait: 'Hochformat',
@@ -2735,6 +2762,9 @@ const upstreamStrings = {
     zoomOut: 'Verkleinern',
   },
   es: {
+    capTable: 'Tabla',
+    capImage: 'Imagen',
+    capRedact: 'Ocultar a la IA',
     mdPageSizeTitle: 'Tamaño de papel',
     mdPageSizeAuto: 'Ancho predeterminado',
     mdPageSizePortrait: 'Vertical',
@@ -3042,6 +3072,9 @@ const upstreamStrings = {
     zoomOut: 'Alejar',
   },
   th: {
+    capTable: 'ตาราง',
+    capImage: 'รูปภาพ',
+    capRedact: 'ซ่อนจาก AI',
     mdPageSizeTitle: 'ขนาดกระดาษ',
     mdPageSizeAuto: 'ความกว้างเริ่มต้น',
     mdPageSizePortrait: 'แนวตั้ง',
@@ -3341,6 +3374,9 @@ const upstreamStrings = {
     zoomOut: 'ย่อ',
   },
   id: {
+    capTable: 'Tabel',
+    capImage: 'Gambar',
+    capRedact: 'Sembunyikan dari AI',
     mdPageSizeTitle: 'Ukuran kertas',
     mdPageSizeAuto: 'Lebar bawaan',
     mdPageSizePortrait: 'Potret',
@@ -3643,6 +3679,9 @@ const upstreamStrings = {
     zoomOut: 'Perkecil',
   },
   ru: {
+    capTable: 'Таблица',
+    capImage: 'Изображение',
+    capRedact: 'Скрыть от ИИ',
     mdPageSizeTitle: 'Размер бумаги',
     mdPageSizeAuto: 'Ширина по умолчанию',
     mdPageSizePortrait: 'Книжная',
@@ -3946,6 +3985,9 @@ const upstreamStrings = {
     zoomOut: 'Уменьшить',
   },
   ar: {
+    capTable: 'جدول',
+    capImage: 'صورة',
+    capRedact: 'إخفاء عن الذكاء الاصطناعي',
     mdPageSizeTitle: 'حجم الورق',
     mdPageSizeAuto: 'العرض الافتراضي',
     mdPageSizePortrait: 'عمودي',
@@ -4245,6 +4287,9 @@ const upstreamStrings = {
     zoomOut: 'تصغير',
   },
   pt: {
+    capTable: 'Tabela',
+    capImage: 'Imagem',
+    capRedact: 'Ocultar da IA',
     mdPageSizeTitle: 'Tamanho do papel',
     mdPageSizeAuto: 'Largura padrão',
     mdPageSizePortrait: 'Retrato',
@@ -4550,6 +4595,9 @@ const upstreamStrings = {
     zoomOut: 'Reduzir',
   },
   it: {
+    capTable: 'Tabella',
+    capImage: 'Immagine',
+    capRedact: 'Nascondi all’IA',
     mdPageSizeTitle: 'Formato carta',
     mdPageSizeAuto: 'Larghezza predefinita',
     mdPageSizePortrait: 'Verticale',
@@ -4856,6 +4904,9 @@ const upstreamStrings = {
     zoomOut: 'Riduci',
   },
   pl: {
+    capTable: 'Tabela',
+    capImage: 'Obraz',
+    capRedact: 'Ukryj przed AI',
     mdPageSizeTitle: 'Rozmiar papieru',
     mdPageSizeAuto: 'Domyślna szerokość',
     mdPageSizePortrait: 'Pionowa',
@@ -5159,6 +5210,9 @@ const upstreamStrings = {
     zoomOut: 'Pomniejsz',
   },
   cs: {
+    capTable: 'Tabulka',
+    capImage: 'Obrázek',
+    capRedact: 'Skrýt před AI',
     mdPageSizeTitle: 'Formát papíru',
     mdPageSizeAuto: 'Výchozí šířka',
     mdPageSizePortrait: 'Na výšku',
@@ -5461,6 +5515,9 @@ const upstreamStrings = {
     mermaidError: 'Chyba syntaxe diagramu',
   },
   nl: {
+    capTable: 'Tabel',
+    capImage: 'Afbeelding',
+    capRedact: 'Verbergen voor de AI',
     mdPageSizeTitle: 'Papierformaat',
     mdPageSizeAuto: 'Standaardbreedte',
     mdPageSizePortrait: 'Staand',
@@ -5765,6 +5822,9 @@ const upstreamStrings = {
     zoomOut: 'Uitzoomen',
   },
   ms: {
+    capTable: 'Jadual',
+    capImage: 'Imej',
+    capRedact: 'Sembunyikan daripada AI',
     mdPageSizeTitle: 'Saiz kertas',
     mdPageSizeAuto: 'Lebar lalai',
     mdPageSizePortrait: 'Potret',
@@ -6067,6 +6127,9 @@ const upstreamStrings = {
     zoomOut: 'Zum keluar',
   },
   he: {
+    capTable: 'טבלה',
+    capImage: 'תמונה',
+    capRedact: 'הסתרה מהמודל',
     mdPageSizeTitle: 'גודל נייר',
     mdPageSizeAuto: 'רוחב ברירת מחדל',
     mdPageSizePortrait: 'לאורך',
@@ -6363,6 +6426,9 @@ const upstreamStrings = {
     zoomOut: 'הקטנה',
   },
   hi: {
+    capTable: 'तालिका',
+    capImage: 'छवि',
+    capRedact: 'AI से छिपाएँ',
     mdPageSizeTitle: 'कागज़ का आकार',
     mdPageSizeAuto: 'डिफ़ॉल्ट चौड़ाई',
     mdPageSizePortrait: 'पोर्ट्रेट',
@@ -6665,6 +6731,9 @@ const upstreamStrings = {
     zoomOut: 'ज़ूम आउट',
   },
   'zh-TW': {
+    capTable: '表格',
+    capImage: '圖片',
+    capRedact: '對 AI 隱藏',
     mdPageSizeTitle: '紙張大小',
     mdPageSizeAuto: '預設寬度',
     mdPageSizePortrait: '直向',

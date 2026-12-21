@@ -6,6 +6,7 @@ import {
   AI_QUEUE_LABELS,
   AiUsageChip,
   type AiTokenUsageView,
+  useAiStreamScroll,
   useChatRunQueue,
   AiSkillChips,
   AiSkillsMenu,
@@ -642,12 +643,14 @@ export function AiChatPanel({
               </>
             ) : (
               <>
-                {/* the working phase as one row: running until the answer starts, then folded */}
+                {/* the working phase as one row: folded once the answer starts and no step runs */}
                 {entry.tools.length > 0 && (
                   <AiWorkSession
                     steps={entry.tools}
-                    running={aiBusy && index === chat.length - 1 && !entry.text}
-                    since={aiBusy && index === chat.length - 1 && !entry.text ? workSince : null}
+                    running={workRowRunning(aiBusy, index === chat.length - 1, entry)}
+                    since={
+                      workRowRunning(aiBusy, index === chat.length - 1, entry) ? workSince : null
+                    }
                     workingLabel={t('aiGroupWorking')}
                     doneLabel={t('aiWorkedSteps', {
                       n: entry.tools.filter((step) => !step.running).length,

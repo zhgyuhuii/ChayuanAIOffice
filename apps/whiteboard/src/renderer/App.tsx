@@ -531,6 +531,18 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
     },
     dock.bars,
   )
+  const [aiAsked, setAiAsked] = useState<{ text: string; nonce: number }>()
+  // experimental voice control hands a request to the panel from the main process
+  useEffect(() => {
+    const ask = (event: Event): void => {
+      const text = (event as CustomEvent<unknown>).detail
+      if (typeof text !== 'string' || !text.trim()) return
+      setAiOpen(true)
+      setAiAsked((last) => ({ text, nonce: (last?.nonce ?? 0) + 1 }))
+    }
+    window.addEventListener('chaoffice:ask-assistant', ask)
+    return () => window.removeEventListener('chaoffice:ask-assistant', ask)
+  }, [])
   const [query, setQuery] = useState('')
   // which objects the Find list shows; the Comments button opens it on comments
   const [scope, setScope] = useState<FindScope>('all')
@@ -2393,6 +2405,8 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
               selection={selection}
               filePath={filePath ?? null}
               dockChrome={chrome}
+              asked={aiAsked}
+              generatePicture={initial.aiPictures ? api.generatePicture : undefined}
               onInsert={insertAiReply}
             />
           ) : null

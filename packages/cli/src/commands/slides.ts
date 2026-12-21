@@ -8,7 +8,12 @@ import {
   readAiSettingsFile,
 } from '@chaoffice/ai-search'
 import { aiSettingsPath, prepareCloud } from '../cloud'
-import { PickError, resolveDeckImages, writeContactSheets } from '../formats/deck-images'
+import {
+  oneAtATime,
+  PickError,
+  resolveDeckImages,
+  writeContactSheets,
+} from '../formats/deck-images'
 import { loadGeneratedImage } from './image'
 import { resultCount } from './search'
 import { flagBool, flagString } from '../args'
@@ -524,6 +529,20 @@ async function images(
   ctx: CommandContext,
 ): Promise<CommandResult> {
   const path = resolveInput(file, ctx)
+  const assets = assertAllowed(
+    resolve(ctx.cwd, flagString(args, 'out') ?? join(dirname(path), 'assets')),
+    ctx.env,
+    'write',
+  )
+  return oneAtATime(assets, () => imagesInto(assets, path, args, ctx))
+}
+
+async function imagesInto(
+  assets: string,
+  path: string,
+  args: Parameters<CommandDef['run']>[0],
+  ctx: CommandContext,
+): Promise<CommandResult> {
   const outline = readOutline(path)
   const only = pageFlagValue(args)
   if (only !== undefined && only >= outline.pages.length) {
@@ -534,11 +553,6 @@ async function images(
       { reason: 'out_of_range' },
     )
   }
-  const assets = assertAllowed(
-    resolve(ctx.cwd, flagString(args, 'out') ?? join(dirname(path), 'assets')),
-    ctx.env,
-    'write',
-  )
   const max = Math.min(MAX_CANDIDATES, resultCount(flagString(args, 'max')) ?? DEFAULT_CANDIDATES)
   await prepareCloud(ctx.env)
   const settings = aiSettingsPath(ctx.env)
@@ -562,6 +576,7 @@ async function images(
   const found = await resolveDeckImages(outline, assets, ctx, {
     max,
     ...(only === undefined ? {} : { only }),
+    ...(ctx.keepsRunning ? { keepsRunning: true } : {}),
     ...(reply === undefined
       ? {}
       : {

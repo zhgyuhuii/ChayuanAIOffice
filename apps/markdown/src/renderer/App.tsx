@@ -20,7 +20,7 @@ import {
 } from '@chaoffice/electron-utils/headless-export'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { FindPanel, type FindFocusRequest, type FindPanelStrings, type FindTarget } from '@chaoffice/ui'
-import type { Editor } from '@tiptap/core'
+import { viewError, viewFlow, type ViewRequest } from '@chaoffice/ui/view-control'import type { Editor } from '@tiptap/core'
 import { countWords } from '../../../docs/src/renderer/word-count'
 import { TextSelection } from '@tiptap/pm/state'
 import { exportImages } from './export/imageExport'
@@ -1255,6 +1255,38 @@ export default function App() {
     setAiOpen(true)
     setAiPreset((prev) => ({ text, nonce: (prev?.nonce ?? 0) + 1 }))
   }, [])
+
+  // experimental voice control hands a request to the panel from the main process
+  useEffect(() => {
+    const ask = (event: Event): void => {
+      const text = (event as CustomEvent<unknown>).detail
+      if (typeof text === 'string' && text.trim()) askSendNow(text)
+    }
+    window.addEventListener('chaoffice:ask-assistant', ask)
+    return () => window.removeEventListener('chaoffice:ask-assistant', ask)
+  }, [askSendNow])
+
+  // voice control ("scroll down", "zoom in"): the shell evaluates this hook
+  useEffect(() => {
+    ;(window as unknown as Record<string, unknown>).__genofficeControl = (req: {
+      cmd: string
+      view?: ViewRequest
+    }) =>
+      req.cmd !== 'view' || !req.view
+        ? viewError('unsupported', 'a Markdown tab only moves its view')
+        : status !== 'ready'
+          ? { status: 'not_ready' }
+          : viewFlow(req.view, {
+              // whichever of the three panes is showing: plain text, Markdown source, the page
+              scroller: () =>
+                sourceMode
+                  ? document.querySelector<HTMLElement>('.source-editor .cm-scroller')
+                  : sourceViewOpen
+                    ? document.querySelector<HTMLElement>('.source-textarea')
+                    : scrollRef.current,
+              zoom: { now: zoom, min: MIN_ZOOM, max: MAX_ZOOM, step: ZOOM_STEP, set: setZoom },
+            })
+  })
 
   const aiDeps: MarkdownAiDeps = {
     getEditor: () => editorRef.current,
