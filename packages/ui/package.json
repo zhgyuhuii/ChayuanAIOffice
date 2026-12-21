@@ -68,6 +68,7 @@
     "@chaoffice/ai-provider": "*",
     "@chaoffice/i18n": "*",
     "@chaoffice/pptx-render": "*",
+    "katex": "^0.18.2",
     "react-dom": "^19.0.0"
   }
 }
