@@ -48,6 +48,7 @@ export default defineConfig({
       '@chaoffice/ui/ModelSettingsPageLazy': local('../../packages/ui/src/ModelSettingsPageLazy.ts'),
       '@chaoffice/ui/ModelDefaultsPage': local('../../packages/ui/src/ModelDefaultsPage.tsx'),
       '@chaoffice/ui/measurement': local('../../packages/ui/src/measurement.ts'),
+      '@chaoffice/ui/view-control': local('../../packages/ui/src/view-control.ts'),
       '@chaoffice/ui': local('../../packages/ui/src/index.ts'),
       '@chaoffice/xlsx-gateway/*': local('../../packages/xlsx-gateway/src/*'),
     },
