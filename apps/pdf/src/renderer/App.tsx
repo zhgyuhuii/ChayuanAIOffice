@@ -606,8 +606,8 @@ export default function App() {
         setAiPreset({ text, nonce: Date.now() })
       }
     }
-    window.addEventListener('genoffice:ask-assistant', ask)
-    return () => window.removeEventListener('genoffice:ask-assistant', ask)
+    window.addEventListener('chaoffice:ask-assistant', ask)
+    return () => window.removeEventListener('chaoffice:ask-assistant', ask)
   }, [])
   const [ribbonTab, setRibbonTab] = useState<RibbonTab>('home')
   const [spread, setSpread] = useState<1 | 2>(1)

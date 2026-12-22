@@ -3000,7 +3000,7 @@ async function handToPanel(
   // a panel without attachments listens for the bare text
   const detail = attaches ? { text: sent, attachments: files } : sent
   await contents.executeJavaScript(
-    `window.dispatchEvent(new CustomEvent('genoffice:ask-assistant', { detail: ${JSON.stringify(detail)} }))`,
+    `window.dispatchEvent(new CustomEvent('chaoffice:ask-assistant', { detail: ${JSON.stringify(detail)} }))`,
   )
   watchPanel(contents, prompt, runningText || prompt, since)
   for (const entry of carried) usedFiles.add(entry.path)

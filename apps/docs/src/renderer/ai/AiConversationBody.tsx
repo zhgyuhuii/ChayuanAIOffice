@@ -18,7 +18,7 @@
  * (全空不落盘);恢复路径 loadChat limit 10_000 全量装载(D11)→ 缓冲 → 首次 runWith
  * 建 loop 时 restore 灌回(含半截文本);最后一轮 interrupted 显示「继续」入口。
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Editor } from '@tiptap/core'
 import type { Block } from '@chaoffice/docx-engine'
 import {
@@ -37,7 +37,11 @@ import { SECTION_GUARD_PASS } from '../editor/section-edit-guard'
 import { countWords, findNumId, type NumIds } from './protocol'
 import { DOC_NAV_SCHEME, navigateToBlock, parseDocNavHref } from './doc-nav'
 import { setInactiveSelectionShown } from '../editor/inactive-selection'
-import { applyRevisionsBy } from '../editor/revisions'
+import { applyRevisionsBy, type RevisionRange } from '../editor/revisions'
+import type { ReviewEntry } from '../editor/revision-filters'
+import { groupReviewEntries, type ReviewGroup } from '../editor/review-groups'
+import { KIND_LABEL } from '../components/ReviewingPane'
+import { STORY_LABEL } from '../editor/story-revisions'
 import { waitForFullContent } from '../phased-content'
 import { currentDocGeneration } from '../file-actions'
 import type { DocWriteResult, DocWriteSpec } from './doc-writer'
@@ -128,6 +132,17 @@ export interface AiConversationBodyProps {
   transport: AgentTransport
   trackChanges: boolean
   onToggleTrackChanges: (next: boolean) => void
+  /** protection (read-only or forced trackedChanges): the pill and the accept / reject bar cannot act */
+  trackChangesLocked?: boolean
+  /** pending revisions in the document, drives the accept-all / reject-all bar */
+  revisionCount?: number
+  onRevisions?: (action: 'accept' | 'reject') => void
+  /** the pending revisions one by one (Reviewing Pane data) for the expandable list under the bar */
+  reviewEntries?: ReviewEntry[]
+  activeReviewIndex?: number
+  onRevisionSelect?: (rev: RevisionRange) => void
+  /** one listed change: the revisions it stands for resolve together */
+  onRevisionRanges?: (action: 'accept' | 'reject', revs: RevisionRange[]) => void
   commentsAccess?: AiCommentsAccess
   hfAccess?: AiHeaderFooterAccess
   pageSetupAccess?: AiPageSetupAccess
@@ -220,6 +235,18 @@ async function insertSvgAsPng(
   })
 }
 
+const EMPTY_REVIEW: ReviewEntry[] = []
+const EMPTY_GROUPS: ReviewGroup[] = []
+
+/** what a listed change is called; a revision listed on its own keeps the reviewing pane's name for it */
+const GROUP_KIND_LABEL: Record<Exclude<ReviewGroup['kind'], 'single'>, StringKey> = {
+  replace: 'aiRevisionKindReplace',
+  // "added", not the reviewing pane's "insert": a row says what changed, it is not a step to run
+  insert: 'aiRevisionKindInsert',
+  delete: 'appRevKindDel',
+  format: 'appRevKindFormat',
+}
+
 export function AiConversationBody({
   chatId,
   projectId,
@@ -231,6 +258,13 @@ export function AiConversationBody({
   transport,
   trackChanges,
   onToggleTrackChanges,
+  trackChangesLocked = false,
+  revisionCount = 0,
+  onRevisions,
+  reviewEntries = EMPTY_REVIEW,
+  activeReviewIndex = -1,
+  onRevisionSelect,
+  onRevisionRanges,
   commentsAccess,
   hfAccess,
   pageSetupAccess,
@@ -258,6 +292,23 @@ export function AiConversationBody({
   const { lang, t } = useI18n()
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  // LOCAL(R53 port): AI 修订栏——上游 #3305 面板级修订栏移植进本地多会话对话体
+  const [revisionListOpen, setRevisionListOpen] = useState(false)
+  // the list shows changes, not recorded revisions: a rewrite's deleted and
+  // inserted text are one row (see review-groups)
+  const reviewGroups = useMemo(
+    () =>
+      editor && reviewEntries.length
+        ? groupReviewEntries(editor.state.doc, reviewEntries)
+        : EMPTY_GROUPS,
+    [editor, reviewEntries],
+  )
+  // while a reply is still editing the document nothing can be resolved:
+  // accepting a deletion removes its paragraphs, and the reply's next edit
+  // would land on block numbers it read before they went. Looking is free —
+  // the list opens and its rows still go to their change
+  const reviewLocked = trackChangesLocked || busy
+  const revisionListShown = revisionListOpen && reviewGroups.length > 0
   const busyRef = useRef(false)
   /** R24 上游 #1876 织入: messages queued while a reply runs; the pump re-runs them through runWith on settle */
   const msgQueue = useChatRunQueue<{
@@ -1545,6 +1596,108 @@ export function AiConversationBody({
                 {t('aiPartialAdopt')}
               </button>
             </div>
+          </div>
+)}
+        {revisionCount > 0 && (
+          <div className="ai-revision-bar" role="group" aria-label={t('aiRevisionBarTitle')}>
+            <button
+              type="button"
+              className={`ai-revision-count${revisionListShown ? ' open' : ''}`}
+              disabled={reviewGroups.length === 0}
+              aria-expanded={revisionListShown}
+              onClick={() => setRevisionListOpen((v) => !v)}
+            >
+              {/* the rows below are what is counted; with no list to show, the document's own count */}
+              {t('aiRevisionCount', { count: reviewGroups.length || revisionCount })}
+              {reviewGroups.length > 0 && <span className="ai-revision-chevron" aria-hidden />}
+            </button>
+            <button
+              type="button"
+              className="ai-queue-discard"
+              disabled={reviewLocked}
+              onClick={() => onRevisions?.('reject')}
+            >
+              {t('aiRevisionRejectAll')}
+            </button>
+            <button
+              type="button"
+              className="ai-queue-send"
+              disabled={reviewLocked}
+              onClick={() => onRevisions?.('accept')}
+            >
+              {t('aiRevisionAcceptAll')}
+            </button>
+            {revisionListShown && (
+              <div className="ai-revision-list">
+                {reviewGroups.map((g) => {
+                  const first = g.entries[0]!.rev
+                  const revs = g.entries.map((e) => e.rev)
+                  const active = g.entries.some((e) => e.index === activeReviewIndex)
+                  // going to a change selects all of it in the document, so where it
+                  // is and how much it covers show there, not only where it starts
+                  const span = first.story
+                    ? first
+                    : {
+                        ...first,
+                        from: Math.min(...revs.map((r) => r.from)),
+                        to: Math.max(...revs.map((r) => r.to)),
+                      }
+                  return (
+                    <div
+                      key={first.story?.id ?? `${first.from}-${first.kind}-${first.author}`}
+                      className={`ai-revision-row${active ? ' active' : ''}`}
+                      onClick={() => onRevisionSelect?.(span)}
+                    >
+                      {/* what the change is, then its text; a rewrite shows the text
+                          that goes over the text that comes; a change outside the
+                          body says where */}
+                      <span className="ai-revision-row-kind">
+                        {t(g.kind === 'single' ? KIND_LABEL[first.kind] : GROUP_KIND_LABEL[g.kind])}
+                      </span>
+                      <span className="ai-revision-row-main">
+                        {g.kind === 'replace' ? (
+                          <span className="ai-revision-row-pair">
+                            <del className="ai-revision-row-text">{g.text}</del>
+                            <ins className="ai-revision-row-text">{g.newText}</ins>
+                          </span>
+                        ) : (
+                          g.text && <span className="ai-revision-row-text">{g.text}</span>
+                        )}
+                        {first.story && (
+                          <span className="ai-revision-row-where">
+                            {t(STORY_LABEL[first.story.kind])}
+                          </span>
+                        )}
+                      </span>
+                      <div className="ai-revision-row-actions">
+                        <button
+                          type="button"
+                          className="ai-revision-reject"
+                          disabled={reviewLocked}
+                          onClick={(ev) => {
+                            ev.stopPropagation()
+                            onRevisionRanges?.('reject', revs)
+                          }}
+                        >
+                          {t('appRevReject')}
+                        </button>
+                        <button
+                          type="button"
+                          className="ai-revision-accept"
+                          disabled={reviewLocked}
+                          onClick={(ev) => {
+                            ev.stopPropagation()
+                            onRevisionRanges?.('accept', revs)
+                          }}
+                        >
+                          {t('appRevAccept')}
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
         )}
         <EditQueueCard
