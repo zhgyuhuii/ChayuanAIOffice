@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@chaoffice/ai-search', () => ({ gskApiKey: () => 'key' }))
+vi.mock('@chaoffice/ai-search', () => ({ chaofficeApiKey: () => 'key' }))
 
 class FakeSocket {
   static OPEN = 1
