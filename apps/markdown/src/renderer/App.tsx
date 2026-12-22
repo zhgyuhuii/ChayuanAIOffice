@@ -1268,7 +1268,7 @@ export default function App() {
 
   // voice control ("scroll down", "zoom in"): the shell evaluates this hook
   useEffect(() => {
-    ;(window as unknown as Record<string, unknown>).__genofficeControl = (req: {
+    ;(window as unknown as Record<string, unknown>).__chaofficeControl = (req: {
       cmd: string
       view?: ViewRequest
     }) =>

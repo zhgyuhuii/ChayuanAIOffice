@@ -98,7 +98,7 @@ export function parseOpenPage(opts: unknown): number | undefined {
 
 /**
  * Ask an open editor view to jump to a control target (e.g. a 1-based PDF page),
- * reusing the same `window.__genofficeControl` hook as `genoffice open --page`.
+ * reusing the same `window.__chaofficeControl` hook as `chaoffice open --page`.
  */
 export async function gotoTabTarget(
   wc: WebContents,
@@ -108,7 +108,7 @@ export async function gotoTabTarget(
   return askTab(wc, { cmd: 'goto', target }, readyTimeoutMs)
 }
 
-/** One request to an open tab's `window.__genofficeControl`, asked again while its document is still loading. */
+/** One request to an open tab's `window.__chaofficeControl`, asked again while its document is still loading. */
 export async function askTab(
   wc: WebContents,
   request: RendererControlRequest,

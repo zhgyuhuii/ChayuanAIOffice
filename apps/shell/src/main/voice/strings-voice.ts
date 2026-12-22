@@ -4,7 +4,7 @@
  * them the way the document tools expect.
  */
 export const ASR_PROMPT =
-  '以下是用户对办公软件说的操作指令，使用简体中文。常用词：居中、加粗、斜体、下划线、字号、字体、标题、段落、表格、几行几列、插入一行、删除一列、求和公式、合计、单元格、幻灯片、文本框、撤销、Genspark、GenOffice。'
+  '以下是用户对办公软件说的操作指令，使用简体中文。常用词：居中、加粗、斜体、下划线、字号、字体、标题、段落、表格、几行几列、插入一行、删除一列、求和公式、合计、单元格、幻灯片、文本框、撤销、察元AI Office。'
 
 /** A whole utterance that only means "stop", in the languages the application speaks: it cancels the running command. */
 const STOP_WORDS = [

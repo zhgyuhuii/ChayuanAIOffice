@@ -10523,8 +10523,8 @@ app.whenReady().then(async () => {
     cli: {
       executable: process.execPath,
       entry: app.isPackaged
-        ? join(process.resourcesPath, 'cli', 'genoffice.cjs')
-        : join(APPS_ROOT, '..', 'packages', 'cli', 'dist', 'genoffice.cjs'),
+        ? join(process.resourcesPath, 'cli', 'chaoffice.cjs')
+        : join(APPS_ROOT, '..', 'packages', 'cli', 'dist', 'chaoffice.cjs'),
     },
     parentWindow: () => shellWindow,
     tabContents: (id) => tabManager?.webContentsForTab(id),

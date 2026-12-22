@@ -1,6 +1,6 @@
 /**
  * Moving what an open document shows without changing it: the `view` request of
- * `window.__genofficeControl`, which the shell sends for a spoken "next page" or "zoom in".
+ * `window.__chaofficeControl`, which the shell sends for a spoken "next page" or "zoom in".
  */
 export type ViewStep = 'down' | 'up' | 'left' | 'right' | 'next' | 'previous' | 'start' | 'end'
 export type ViewZoom = 'in' | 'out' | 'fit' | number
