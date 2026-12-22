@@ -145,7 +145,7 @@ import type { CropFractions, ImageBakeOp } from './image-bake'
 import { removeBackground, type PixelImage } from './cutout'
 import { navAction, shouldHandleDocumentUndo } from './keyNav'
 import { rowOfVisIdx, spreadRows, stepPage } from './spread'
-import { zoomStop } from '@genoffice/ui/view-control'
+import { zoomStop } from '@chaoffice/ui/view-control'
 import {
   captureViewState,
   loadLastZoom,

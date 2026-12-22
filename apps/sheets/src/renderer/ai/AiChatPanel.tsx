@@ -6,7 +6,6 @@ import {
   AI_QUEUE_LABELS,
   AiUsageChip,
   type AiTokenUsageView,
-  useAiStreamScroll,
   useChatRunQueue,
   AiSkillChips,
   AiSkillsMenu,
@@ -45,6 +44,7 @@ import { SHEET_NAV_SCHEME } from './sheet-nav'
 // LOCAL(2026-11-19, r43): 附件卡图标改用共享单字形瓦片（@chaoffice/ui
 // file-tiles 家族），九枚旧横幅 PNG 退役
 import { AttachmentCardIcon as SharedAttachmentCardIcon, fileImageIcon } from '@chaoffice/ui'
+import { workRowRunning } from './work-row'
 
 // 惰性加载:模型设置页(含厂商 logo 组)只在打开时拉取,不进启动图
 const ModelSettingsPage = lazy(() =>

@@ -45,7 +45,7 @@ export function AppFrame({ initialOnboardingSeen }: AppFrameProps) {
   // screen, and brings it out once the guide is finished or skipped.
   const onboardingOnScreen = showOnboarding && homeActive
   useEffect(() => {
-    void window.aiOffice.setOnboardingOnScreen?.(onboardingOnScreen)
+    void window.chaOffice.setOnboardingOnScreen?.(onboardingOnScreen)
   }, [onboardingOnScreen])
 
   const finishOnboarding = async (): Promise<boolean> => {

@@ -20,7 +20,8 @@ import '@chaoffice/ui/ai-scope-quote.css'
 import '@chaoffice/ui/image-viewer.css'
 import '@chaoffice/ui/ribbon-edge-scroll.css'
 import 'katex/dist/katex.min.css'
-import '@chaoffice/ui/ai-composer.css'import '@univerjs/preset-sheets-core/lib/index.css'
+import '@chaoffice/ui/ai-composer.css'
+import '@univerjs/preset-sheets-core/lib/index.css'
 
 import { App } from './App'
 import {

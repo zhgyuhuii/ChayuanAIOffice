@@ -13,7 +13,7 @@ import {
   toggleThinkingBodyFor,
 } from './thinking-effort'
 import type { AiChatResponse, AiProviderConfig, AiProviderId } from './types'
-import { AI_CHAT_RESPONSE_TIMEOUT_MS, createEndpointWatchdog } from './watchdog'
+import { AI_CHAT_RESPONSE_TIMEOUT_MS, createEndpointWatchdog, createStreamWatchdog } from './watchdog'
 
 /** route a one-shot (non-streaming, non-tool-calling) chat call by provider id */
 export async function chatForProvider(

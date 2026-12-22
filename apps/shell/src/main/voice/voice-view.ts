@@ -1,4 +1,4 @@
-import type { ControlReply, ControlTarget, ControlView } from '@genoffice/cli/control-protocol'
+import type { ControlReply, ControlTarget, ControlView } from '@chaoffice/cli/control-protocol'
 import type { VoiceTool } from './voice-agent'
 
 /** Tab kinds whose page answers a view request. */

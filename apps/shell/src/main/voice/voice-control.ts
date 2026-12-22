@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, extname, join } from 'node:path'
-import { sharedPathGrants } from '@genoffice/electron-utils'
+import { sharedPathGrants } from '@chaoffice/electron-utils'
 import {
   app,
   BrowserWindow,
@@ -27,12 +27,14 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { bundleGrants, settleGrant, type Grant } from './voice-grants'
 import {
   activeProvider,
+  CHAOFFICE_LLM_BASE_URLS,
   defaultAiSettings,
-  GENSPARK_LLM_BASE_URLS,
   resolveAiSettings,
-} from '@genoffice/ai-provider'
-import { gskApiKey } from '@genoffice/ai-search'
-import { getUiLang } from '@genoffice/i18n'
+  type AiSettings,
+  type LegacyAiSettings,
+} from '@chaoffice/ai-provider'
+import { chaofficeApiKey } from '@chaoffice/ai-search'
+import { getUiLang } from '@chaoffice/i18n'
 import type { OpenDocumentTab } from '../../shared/tabs-api'
 import {
   VOICE_CHANNELS,
@@ -3225,7 +3227,7 @@ function rememberTool(): VoiceTool {
   }
 }
 
-function aiSettingsFile(): unknown {
+function aiSettingsFile(): Partial<AiSettings> & LegacyAiSettings {
   try {
     return JSON.parse(readFileSync(join(app.getPath('userData'), 'ai-settings.json'), 'utf8'))
   } catch {
@@ -3235,11 +3237,11 @@ function aiSettingsFile(): unknown {
 }
 
 function mainModel() {
-  return resolveNamingProvider(aiSettingsFile(), gskApiKey())
+  return resolveNamingProvider(aiSettingsFile(), chaofficeApiKey())
 }
 
 function modelAccount(): VoiceModelAccount {
-  const signedIn = Boolean(gskApiKey())
+  const signedIn = Boolean(chaofficeApiKey())
   const target = mainModel()
   return {
     signedIn,
@@ -3247,7 +3249,7 @@ function modelAccount(): VoiceModelAccount {
     mainModel: target ? target.config.model || target.provider : '',
     mainNeedsSignIn:
       !signedIn &&
-      activeProvider(resolveAiSettings(aiSettingsFile(), defaultAiSettings())) === 'genspark',
+      activeProvider(resolveAiSettings(aiSettingsFile(), defaultAiSettings())) === 'chaoffice',
   }
 }
 
@@ -3283,7 +3285,7 @@ async function fastRound(
 ): Promise<ChatMessage> {
   const began = Date.now()
   requireReady(settings, 'fast')
-  const provider = chosenVoiceModels(settings, Boolean(gskApiKey())).fast
+  const provider = chosenVoiceModels(settings, Boolean(chaofficeApiKey())).fast
   if (provider === 'main') {
     const target = mainModel()!
     const message = await completeWithProvider(target.provider, target.config, request, signal)
@@ -3293,8 +3295,8 @@ async function fastRound(
   const { message, usage } = await completeOpenAi(
     provider === 'genspark'
       ? {
-          baseUrl: GENSPARK_LLM_BASE_URLS.openai,
-          apiKey: gskApiKey(),
+          baseUrl: CHAOFFICE_LLM_BASE_URLS.openai,
+          apiKey: chaofficeApiKey(),
           model: GENSPARK_FAST_MODEL,
           headers: GENSPARK_HEADERS,
           // this tier has no no-thinking alias; left alone it reasons on some rounds
@@ -3678,7 +3680,7 @@ function dropWarm(): void {
 /** `ready` is a connection already open and unused, kept instead of dialing again. */
 function warmUp(ready: CloudAsrStream | null = null): void {
   const online =
-    chosenVoiceModels(voiceModels(), Boolean(gskApiKey())).asr === 'genspark' && cloudAsrAvailable()
+    chosenVoiceModels(voiceModels(), Boolean(chaofficeApiKey())).asr === 'genspark' && cloudAsrAvailable()
   if (!online) return void ready?.cancel()
   dropWarm()
   const stream = ready?.usable() ? ready : openLive()
@@ -3707,7 +3709,7 @@ function onUtteranceStart(pcm: ArrayBuffer): void {
   speakingNow = true
   dropUtterance()
   const online =
-    chosenVoiceModels(voiceModels(), Boolean(gskApiKey())).asr === 'genspark' && cloudAsrAvailable()
+    chosenVoiceModels(voiceModels(), Boolean(chaofficeApiKey())).asr === 'genspark' && cloudAsrAvailable()
   live = online ? takeLive() : null
   live?.push(pcm)
 }
@@ -3756,7 +3758,7 @@ async function recognizeWith(
   stream: CloudAsrStream | null,
   said: Promise<string>[] = [],
 ): Promise<string> {
-  const custom = chosenVoiceModels(settings, Boolean(gskApiKey())).asr === 'custom'
+  const custom = chosenVoiceModels(settings, Boolean(chaofficeApiKey())).asr === 'custom'
   if (custom) stream?.cancel()
   requireReady(settings, 'asr')
   if (custom) {
@@ -3862,7 +3864,7 @@ async function speakWith(
   onPart: (part: VoiceSpeechPart) => void,
 ): Promise<void> {
   requireReady(settings, 'tts')
-  if (chosenVoiceModels(settings, Boolean(gskApiKey())).tts === 'custom') {
+  if (chosenVoiceModels(settings, Boolean(chaofficeApiKey())).tts === 'custom') {
     const signal = AbortSignal.timeout(FIRST_AUDIO_TIMEOUT_MS)
     return onPart({ audio: await speechOpenAi(settings.tts.custom, text, signal) })
   }
@@ -3890,8 +3892,8 @@ async function speakWith(
   try {
     await streamSpeechOpenAi(
       {
-        baseUrl: GENSPARK_LLM_BASE_URLS.openai,
-        apiKey: gskApiKey(),
+        baseUrl: CHAOFFICE_LLM_BASE_URLS.openai,
+        apiKey: chaofficeApiKey(),
         // the fast voices are English speakers and read CJK text with an accent (heard 2026-12-17);
         // kana marks Japanese, which the Mandarin voice was not tried on
         ...(/[\u4e00-\u9fff]/.test(text) && !/[\u3040-\u30ff]/.test(text)
@@ -3942,7 +3944,7 @@ async function speak(text: string, send: (part: VoiceSpeechPart) => void): Promi
   const failed = (error: unknown): void =>
     trace(`speech failed: ${error instanceof Error ? error.message : String(error)}`, Date.now())
   const pieces =
-    chosenVoiceModels(settings, Boolean(gskApiKey())).tts === 'custom' ? spokenPieces(text) : [text]
+    chosenVoiceModels(settings, Boolean(chaofficeApiKey())).tts === 'custom' ? spokenPieces(text) : [text]
   const later = pieces.slice(1).map(async (piece) => {
     const parts: VoiceSpeechPart[] = []
     await speakWith(settings, piece, (part) => parts.push(part))
@@ -3992,7 +3994,7 @@ async function testVoiceModels(settings: VoiceModelSettings): Promise<VoiceModel
   }
   const [asr, tts, fast] = await Promise.all([
     timed('asr', async () => {
-      if (chosenVoiceModels(settings, Boolean(gskApiKey())).asr === 'genspark') {
+      if (chosenVoiceModels(settings, Boolean(chaofficeApiKey())).asr === 'genspark') {
         requireReady(settings, 'asr')
         // the streaming recognizer waits seconds on silence: its ticket is what can be refused
         await checkCloudAsr()

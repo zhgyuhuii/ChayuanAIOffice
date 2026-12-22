@@ -287,6 +287,9 @@ export function PresenterView({
   // ── Multi-screen: open the audience window on entry, close on exit ─────────────
   useEffect(() => {
     let disposed = false
+    const offAudience = window.slidesApi.onPresenterAudienceChanged?.((audience) => {
+      if (!disposed) setHasAudience(audience)
+    })
     void window.slidesApi.presenterStart(displayId ?? undefined).then((r) => {
       if (!disposed) setHasAudience(r.audience)
     })

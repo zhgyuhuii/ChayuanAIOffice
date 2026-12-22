@@ -33,14 +33,12 @@ AiHistoryPopover,
 AiTabConfirm,
 AI_CONTINUE_INSTRUCTION,
 type AiActiveTab,
-KbCitePreview
-useAiStreamScroll
-useChatRunQueue
-
+KbCitePreview,
+  useAiStreamScroll,
+  useChatRunQueue,
   type AiScopeQuoteData,
   type AiTokenUsageView,
   type KbCitation,
-  useChatRunQueue,
   AiRollbackButton,
   AiRolledBackNote,
   AiWorkSession,

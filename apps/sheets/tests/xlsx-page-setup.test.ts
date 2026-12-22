@@ -6,7 +6,6 @@ import {
   buildHeaderFooterXml,
   PageSetupError,
 } from '@chaoffice/xlsx-gateway/gateway/xlsx-page-setup'
-} from '@chaoffice/xlsx-gateway/gateway/xlsx-page-setup'
 import {
   createEditJournal,
   recordPageSetup,

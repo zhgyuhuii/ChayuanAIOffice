@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { FileBadge } from './file-badge'
-import { VoiceTabButton } from './voice/shell-entry'import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactElement } from 'react'
+import { VoiceTabButton } from './voice/shell-entry'
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactElement } from 'react'
 import type { TabsApi, TabSummary, WindowControlsApi } from '../../shared/tabs-api'
 import { TEAR_OFF_SLACK, insertionIndexForX, isBeyondBand } from '../../shared/tab-drag-geometry'
 import { notifyFilesChanged } from './file-events'

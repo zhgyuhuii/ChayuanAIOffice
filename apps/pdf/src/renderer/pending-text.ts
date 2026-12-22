@@ -1,4 +1,4 @@
-import { foldCase } from '@genoffice/ui'
+import { foldCase } from '@chaoffice/ui'
 import type { TextEditInput } from '../shared/ipc'
 import { rangeRects } from './search'
 import type { IndexedItem, PageEntry } from './search'

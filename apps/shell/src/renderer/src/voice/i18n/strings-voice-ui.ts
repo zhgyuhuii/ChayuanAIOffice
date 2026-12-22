@@ -1,4 +1,4 @@
-import { defineStrings, htmlDir, htmlLang, normalizeLang, type Lang } from '@genoffice/i18n'
+import { defineStrings, htmlDir, htmlLang, normalizeLang, type Lang } from '@chaoffice/i18n'
 import { zh } from './ui/zh'
 import { en } from './ui/en'
 import { ja } from './ui/ja'

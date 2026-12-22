@@ -20,6 +20,7 @@ import type { AiCommentsAccess, AiDocExtras, AiHeaderFooterAccess } from './tool
 import { showToast } from '../components/toast-bus'
 import type { AiPageSetupAccess } from './page-setup'
 import type { AiNotesAccess } from './note-ops'
+import type { AttachmentMeta } from '../../shared/ipc'
 import type { RevisionRange } from '../editor/revisions'
 import type { ReviewEntry } from '../editor/revision-filters'
 import { createElectronTransport } from './transport'
@@ -173,7 +174,6 @@ export function AiPanel({
   docExtras,
   notesAccess,
 
-  trackChanges = false,
   trackChangesLocked = false,
   revisionCount = 0,
   onRevisions,
@@ -404,17 +404,15 @@ export function AiPanel({
     // into the composer first, so the run consumes them like picked files; by path,
     // safe when the effect runs twice (adapted: shell holds one composer list via
     // functional update — upstream's attachmentsRef lives in their single body)
-    if (preset.attachments?.length) {
-      const adding = preset.attachments
-      setAttachments((last) => {
-        const seen = new Set(last.map((a) => a.path))
-        return [...last, ...adding.filter((a) => !seen.has(a.path))]
-      })
+    // attachments ride the target conversation body's composer (adapted: the
+    // shell has no composer of its own — the pool's body holds it, D9)
+    const target = targetChatId()
+    const handle = target ? bodyHandlesRef.current.get(target) : undefined
+    if (preset.attachments?.length && handle) {
+      handle.addAttachmentPaths(preset.attachments.map((a) => a.path))
     }
     if (preset.autoRun) routeRun(preset.text)
     else {
-      const target = targetChatId()
-      const handle = target ? bodyHandlesRef.current.get(target) : undefined
       if (handle) handle.setDraft(preset.text)
       else {
         pendingRunRef.current = { instruction: preset.text }

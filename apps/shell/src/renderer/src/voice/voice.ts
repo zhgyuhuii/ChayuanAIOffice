@@ -1,4 +1,4 @@
-import '@genoffice/ui/tokens.css'
+import '@chaoffice/ui/tokens.css'
 import {
   VOICE_SAMPLE_RATE,
   type VoiceEvent,
@@ -8,7 +8,7 @@ import {
   type VoiceSpeechReport,
   type VoiceWindowApi,
 } from '../../../shared/voice-api'
-import { isLang, type Lang } from '@genoffice/i18n'
+import { isLang, type Lang } from '@chaoffice/i18n'
 import { applyDocumentLang, voiceUiStrings, windowLang } from './i18n/strings-voice-ui'
 import {
   type SpeechDecoder,

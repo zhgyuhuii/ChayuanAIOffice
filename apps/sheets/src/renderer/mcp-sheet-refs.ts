@@ -14,7 +14,7 @@
  * open workbook's sheets. A caller that still sends ids keeps working
  * unchanged.
  */
-import { isStructuralOp, type WorkbookOperation } from '@genoffice/xlsx-gateway/domain/workbook-dsl'
+import { isStructuralOp, type WorkbookOperation } from '@chaoffice/xlsx-gateway/domain/workbook-dsl'
 
 /** one worksheet of the open workbook, as the read context reports it */
 export interface SheetRef {

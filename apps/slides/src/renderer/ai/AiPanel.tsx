@@ -130,10 +130,7 @@ import {
   AI_QUEUE_LABELS,
   AiUsageChip,
   addTokenUsage,
-
-useAiPanelPrefs
-useAiStreamScroll
-
+  useAiStreamScroll,
   useChatRunQueue,
   type AiTokenUsageView,
 } from '@chaoffice/ui'

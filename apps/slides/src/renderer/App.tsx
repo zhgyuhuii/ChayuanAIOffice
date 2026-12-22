@@ -1,6 +1,7 @@
 import bootLogo from './assets/boot-logo.png'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { handleSlidesControl, type ControlRequest } from './control'
+import { showRemote } from './show-remote'
 import type {
   GroupRenderNode,
   RenderNode,
@@ -9,7 +10,8 @@ import type {
   ChartRenderNode,
   PictureRenderNode,
   TableRenderNode,
-} from '@chaoffice/pptx-render'import type {
+} from '@chaoffice/pptx-render'
+import type {
   AiSettingsV2,
   AnimEffectKind,
   AnimTrigger,
@@ -5116,7 +5118,8 @@ export function App() {
 
   const controlSlideRef = useRef(current)
   controlSlideRef.current = current
-  // chaoffice CLI (`open --slide/--el`, `selection`): the shell evaluates this hook  useEffect(() => {
+  // chaoffice CLI (`open --slide/--el`, `selection`): the shell evaluates this hook
+  useEffect(() => {
     ;(window as unknown as Record<string, unknown>).__chaofficeControl = (req: ControlRequest) =>
       handleSlidesControl(req, {
         slides,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LANGS } from '@genoffice/i18n'
+import { LANGS } from '@chaoffice/i18n'
 import { voiceUiStrings } from '../src/renderer/src/voice/i18n/strings-voice-ui'
 
 const placeholders = (text: string): string[] => (text.match(/\{[a-z]+\}/g) ?? []).sort()

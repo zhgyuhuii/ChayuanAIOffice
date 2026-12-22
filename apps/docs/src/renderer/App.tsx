@@ -196,7 +196,8 @@ import type {
 } from '../shared/ipc'
 
 import { AI_PROVIDERS } from '../shared/ipc'
-import type { AttachmentMeta } from '../shared/ipc'import {
+import type { AttachmentMeta } from '../shared/ipc'
+import {
   buildMailMergeFiles,
   type MailMergeRequest,
   type MailMergeResponse,
@@ -6517,7 +6518,8 @@ export function App() {
     // effect and only locates again.
     const liveFactor = () =>
       canvasZoomOf(scroller.querySelector<HTMLElement>('.doc-zoom'), zoomLiveRef.current / 100)
-    let factor = liveFactor()    const mTopPx = canvasTop
+    let factor = liveFactor()
+    const mTopPx = canvasTop
     // shared paper = the widest section's page; narrower pages are centered on it
     const paperWPx = paperWidthPx(sections, sections[0]?.settings ?? section)
     const pageLeftOf = (set: SectionSettings) => pageLeftPx(set, paperWPx)

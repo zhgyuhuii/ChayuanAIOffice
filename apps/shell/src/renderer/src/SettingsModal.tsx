@@ -47,8 +47,6 @@ import {
   type MeasurementUnitState,
 } from '@chaoffice/ui/measurement'
 
-const IDLE_TIMEOUT_MAX_SECONDS = AI_WATCHDOG_MAX_TIMEOUT_MS / 1000
-
 const UNIT_LABEL_KEYS = {
   in: 'setUnitIn',
   cm: 'setUnitCm',

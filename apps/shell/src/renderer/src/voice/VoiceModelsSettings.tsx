@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Dropdown } from '@genoffice/ui'
+import { Dropdown } from '@chaoffice/ui'
 import { chosenVoiceModels, voiceModelGaps } from '../../../shared/voice-models'
 import type {
   VoiceEndpoint,

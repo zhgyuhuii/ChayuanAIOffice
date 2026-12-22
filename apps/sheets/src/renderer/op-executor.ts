@@ -419,7 +419,8 @@ async function applyChangePlanNow(
 
   const opsOf = (planned: ChangePlan) => planned.structuralChanges.map((change) => change.op)
   const precheck = async (planned: ChangePlan): Promise<void> => {
-    const spanError = await precheckStructuralDeletes(state, workbook, opsOf(planned))    if (spanError) throw new Error(options.userFacing ? t('appDeleteSpanFormulas') : spanError)
+    const spanError = await precheckStructuralDeletes(state, workbook, opsOf(planned))
+    if (spanError) throw new Error(options.userFacing ? t('appDeleteSpanFormulas') : spanError)
     for (const sheetId of planTargetSheets(planned)) {
       if (!(await ensureSheetFileState(state, sheetId, lazyWorkbookRef))) {
         throw new Error(t('appProtectionNeedsIndexed'))

@@ -539,7 +539,8 @@ import {
 import { InsertDeleteCellsDialog } from './InsertDeleteCellsDialog'
 import { runCellsChoice } from './insert-delete-cells'
 import type { CellsMode } from './insert-delete-cells'
-import { installFormatPainter } from './format-painter'import { installCopyMaterialize } from './copy-materialize'
+import { installFormatPainter } from './format-painter'
+import { installCopyMaterialize } from './copy-materialize'
 import {
   applyPasteSpecial,
   readPasteSpecialSource,
@@ -1842,11 +1843,10 @@ export function App({
     await activeHandle?.addPastedImage(data, ext)
   }
 
-  /** Files handed over with a request join the composer first, so the send that follows consumes them like picked ones. */
+  /** Files handed over with a request join the composer first, so the send that follows consumes them like picked ones.
+   *  (adapted: attachments live per conversation — routed to the active host, deduped by path there) */
   function handleAttach(files: readonly AttachmentMeta[]): void {
-    const seen = new Set(attachmentsRef.current.map((a) => a.path))
-    attachmentsRef.current = [...attachmentsRef.current, ...files.filter((a) => !seen.has(a.path))]
-    setAttachments(attachmentsRef.current)
+    void activeHandle?.addAttachmentPaths(files.map((a) => a.path))
   }
 
   function handleRemoveAttachment(path: string): void {

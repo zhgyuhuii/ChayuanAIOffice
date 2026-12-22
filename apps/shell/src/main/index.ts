@@ -206,8 +206,8 @@ import { handleDroppedFiles, unsupportedDropMessage } from './dropped-files'
 import { ProjectStore } from '@chaoffice/project-store'
 import { bindRemoteFilesIpc, isRemoteUri, parseRemoteUri } from '@chaoffice/storage-adapter'
 import { collectLaunchPaths } from './launch-paths'
-import { MAX_GENERATED_IMAGE_BYTES } from '@genoffice/electron-utils/generated-images'
-import { fetchRemoteImage, readBodyCapped } from '@genoffice/electron-utils/remote-image'
+import { MAX_GENERATED_IMAGE_BYTES } from '@chaoffice/electron-utils/generated-images'
+import { fetchRemoteImage, readBodyCapped } from '@chaoffice/electron-utils/remote-image'
 import {
   ensureChaofficeLogin,
   chaofficeLogout,
@@ -10390,7 +10390,8 @@ app.whenReady().then(async () => {
   void refreshPurchaseMenu()
   startPurchaseScheduler(() =>
     shellWindow !== null && !shellWindow.isDestroyed() && shellWindow.isVisible() ? shellWindow : null,
-  )  startSheetsCaptureServer()
+  )
+  startSheetsCaptureServer()
   // Register the docs renderer bridge listeners before the MCP server can take
   // a visible-editing request.
   installDocsBridge()

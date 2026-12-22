@@ -263,6 +263,8 @@ describe('mcp server', () => {
     // local schemas are flat zod shapes (no per-op catalog); measured ~31 KB
     expect(bytes).toBeLessThanOrEqual(48 * 1024)
     expect(bytes).toBeGreaterThan(20 * 1024)
+  })
+
   it('creates, reads and edits a whiteboard through the tools', async () => {
     const file = join(dir, 'board.whiteboard')
     const created = await call('create_whiteboard', {

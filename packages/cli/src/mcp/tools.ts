@@ -293,7 +293,7 @@ export const TOOLS: ToolSpec[] = [
       'layouts',
       'max-chars',
       'comments',
-      { key: 'units', choices: READ_UNITS },
+      { key: 'units' }, // choices validated in slides.ts unitsFlag（本地 ParamSpec 无 enum 面）
     ],
   },
   {

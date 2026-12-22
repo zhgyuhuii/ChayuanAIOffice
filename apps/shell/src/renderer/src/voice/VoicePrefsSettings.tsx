@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Dropdown } from '@genoffice/ui'
+import { Dropdown } from '@chaoffice/ui'
 import { NOTES_MAX, shortcutFromKey, shortcutLabel } from '../../../shared/voice-prefs'
 import {
   VOICE_SUMMON_SHORTCUT,

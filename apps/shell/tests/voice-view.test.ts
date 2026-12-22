@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ControlReply } from '@genoffice/cli/control-protocol'
+import type { ControlReply } from '@chaoffice/cli/control-protocol'
 import { viewTools, type ViewAsk, type ViewFront } from '../src/main/voice/voice-view'
 
 const ok = (result: Record<string, unknown>): ControlReply => ({ ok: true, result })

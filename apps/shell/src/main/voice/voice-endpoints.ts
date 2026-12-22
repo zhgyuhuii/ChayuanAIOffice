@@ -5,8 +5,8 @@
  * Electron-free, so the request shapes run under vitest against a fake fetch.
  */
 
-import type { AgentImage, AgentMessage, AgentToolCall, AgentToolDef } from '@genoffice/agent-core'
-import { streamForProvider, type AiProviderConfig, type AiProviderId } from '@genoffice/ai-provider'
+import type { AgentImage, AgentMessage, AgentToolCall, AgentToolDef } from '@chaoffice/agent-core'
+import { streamForProvider, type AiProviderConfig, type AiProviderId } from '@chaoffice/ai-provider'
 import type { VoiceEndpoint } from '../../shared/voice-shell-api'
 import type { ChatMessage, ChatRequest, ChatToolCall } from './voice-agent'
 

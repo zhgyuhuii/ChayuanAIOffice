@@ -1,4 +1,4 @@
-import { gskApiKey } from '@genoffice/ai-search'
+import { chaofficeApiKey } from '@chaoffice/ai-search'
 import { VOICE_SAMPLE_RATE } from '../../shared/voice-api'
 
 /**
@@ -26,7 +26,7 @@ const REFUSED_MS = 60_000
 let refused = { key: '', at: 0 }
 
 export function cloudAsrAvailable(): boolean {
-  const key = gskApiKey()
+  const key = chaofficeApiKey()
   return Boolean(key && (key !== refused.key || Date.now() - refused.at >= REFUSED_MS))
 }
 
@@ -36,7 +36,7 @@ interface Ticket {
 }
 
 async function ticket(): Promise<Ticket> {
-  const key = gskApiKey() ?? ''
+  const key = chaofficeApiKey() ?? ''
   const response = await fetch(`${origin()}/api/tool_cli/stt/stream/session`, {
     method: 'POST',
     headers: { 'X-Api-Key': key, 'Content-Type': 'application/json' },
@@ -103,7 +103,7 @@ async function dial(): Promise<Line> {
   const { ticket: value, path } = await ticket()
   const socket = new (WebSocket as unknown as HeaderSocket)(
     `${origin().replace(/^http/, 'ws')}${path}?ticket=${encodeURIComponent(value)}`,
-    { headers: { 'X-Api-Key': gskApiKey() ?? '' } },
+    { headers: { 'X-Api-Key': chaofficeApiKey() ?? '' } },
   )
   socket.binaryType = 'arraybuffer'
   // kept beside the line, not on it: the bundler drops a call through a property it saw set to null
