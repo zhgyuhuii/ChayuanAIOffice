@@ -10,6 +10,7 @@ import { createCommand } from './commands/create'
 import { guideCommand } from './commands/guide'
 import { imageCommand } from './commands/image'
 import { mediaCommand } from './commands/media'
+import { mergeCommand } from './commands/merge'
 import { searchCommand } from './commands/search'
 import { selectionCommand } from './commands/selection'
 import { infoCommand } from './commands/info'
@@ -63,6 +64,7 @@ export function defaultRegistry(): CommandRegistry {
     .register(searchCommand)
     .register(imageCommand)
     .register(mediaCommand)
+    .register(mergeCommand)
     .register(openCommand)
     .register(selectionCommand)
     .register(capabilitiesCommand)
