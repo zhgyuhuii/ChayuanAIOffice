@@ -853,6 +853,11 @@ const api: SlidesApi = {
     ipcRenderer.on('slides:audience-nav', listener)
     return () => ipcRenderer.removeListener('slides:audience-nav', listener)
   },
+  onPresenterAudienceChanged: (handler: (hasAudience: boolean) => void) => {
+    const listener = (_e: IpcRendererEvent, hasAudience: boolean) => handler(hasAudience)
+    ipcRenderer.on('slides:presenter-audience-changed', listener)
+    return () => ipcRenderer.removeListener('slides:presenter-audience-changed', listener)
+  },
 }
 
   // LOCAL(2026-09-20): unified media capability bridge; upstream: additive-only; converge: never (local feature)

@@ -292,6 +292,7 @@ export function PresenterView({
     })
     return () => {
       disposed = true
+      offAudience?.()
       // the audience window stays with the show underneath
       if (!nested) void window.slidesApi.presenterEnd()
     }
