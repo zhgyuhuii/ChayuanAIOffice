@@ -194,8 +194,9 @@ function barPlace(
   bar: { width: number; height: number },
   board: { width: number; height: number },
 ) {
-  const minLeft = 60
-  const maxLeft = board.width - 8 - bar.width
+  // the side lanes are 64px wide at 8px from the edge: keep the bar clear of both
+  const minLeft = 78
+  const maxLeft = board.width - 78 - bar.width
   const minTop = 64
   const maxTop = board.height - 56 - bar.height
   const under = selection.bottom + 14
@@ -663,7 +664,7 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
   }
 
   // the objects in view, clear of the AI panel when it lies over the board
-  function fitBeside(items: Shape[], panel = aiSidebarEnabled && aiOpen && !present) {
+  function fitBeside(items: Shape[], panel = aiOpen && !present) {
     const svg = surface.current
     if (!svg) return
     // LOCAL(R52-restore): 悬浮对话栏也占画布——新对象落进它没盖住的部分（R51 freeArea 判例）；
@@ -2221,21 +2222,19 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
     ),
     navigation: (
       <>
-        {aiSidebarEnabled && (
-          <button
-            className="icon-button"
-            type="button"
-            data-tip={t('aiProductName')}
-            aria-label={t('aiProductName')}
-            aria-pressed={aiOpen}
-            onClick={() => {
-              setPanel(undefined)
-              setAiOpen((value) => !value)
-            }}
-          >
-            <GensparkMark size={20} />
-          </button>
-        )}
+        <button
+          className="icon-button ai-toggle"
+          type="button"
+          data-tip={t('aiProductName')}
+          aria-label={t('aiProductName')}
+          aria-pressed={aiOpen}
+          onClick={() => {
+            setPanel(undefined)
+            setAiOpen((value) => !value)
+          }}
+        >
+          <GensparkMark size={20} />
+        </button>
         <Button
           icon="comments"
           label={panelTitle.comments}
@@ -2379,7 +2378,7 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
       <DockShell
         className="whiteboard-dock"
         storageKey={AI_DOCK_KEY}
-        open={aiSidebarEnabled && aiOpen && !present}
+        open={aiOpen && !present}
         onOpenChange={setAiOpen}
         panelAvailable={aiSidebarEnabled || aiOpen}
         labels={dockLabels}
@@ -2401,6 +2400,10 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
       >
         <main className={`whiteboard${present ? ' presenting' : ''}`}>
       <header className="board-header">
+        {/* LOCAL(R52-restore): 标题行中间的车道——导航条（含 AI 对话栏开关）等停靠在两条头胶囊之间 */}
+        <div className={`bar-lane lane-top chrome${dock.hot === 'top' ? ' is-hot' : ''}`}>
+          {topRow.map((id) => slot(id, 'top', dock.drag?.id === id))}
+        </div>
         <div className="header-actions">
           <label className={`autosave-toggle${autoSave ? ' on' : ''}`} data-tip={t('autoSaveTip')}>
             <input
@@ -2645,10 +2648,8 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
             ))}
           </g>
         </svg>
-        {/* LOCAL(R52-restore): R51 四向停靠车道取代上游固定工具条（canvas-top/left-rail/canvas-bottom） */}
-        <div className={`bar-lane lane-top chrome${dock.hot === 'top' ? ' is-hot' : ''}`}>
-          {topRow.map((id) => slot(id, 'top', dock.drag?.id === id))}
-        </div>
+        {/* LOCAL(R52-restore): R51 四向停靠车道取代上游固定工具条（canvas-top/left-rail/canvas-bottom）；
+            title 行的 lane-top 在 .board-header 里（它是标题行 flex 项，见 dock.css） */}
         <div className={`bar-lane lane-top2 chrome${dock.hot === 'top' ? ' is-hot' : ''}`}>
           {topBelow.map((id) => slot(id, 'top2', dock.drag?.id === id))}
         </div>
@@ -2801,7 +2802,6 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
                 width: surface.current?.clientWidth ?? 900,
                 height: surface.current?.clientHeight ?? 700,
               },
-
             )}
           >
             {palette.map((color) => (

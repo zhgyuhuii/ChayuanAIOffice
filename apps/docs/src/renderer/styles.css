@@ -1,3 +1,9 @@
+/* LOCAL(R52-restore): 上游 12-13 快照洗掉了 docs styles.css 头部的 genspark-panel.css
+   @import（AI 对话栏空态/推荐词/消息/输入区基础样式）；上游又把 composer 基础样式从
+   genspark-panel.css 拆到 ai-composer.css，本地需同时引入两者，否则对话栏整体失样式。 */
+@import '@chaoffice/ui/genspark-panel.css';
+@import '@chaoffice/ui/ai-composer.css';
+
 /* Per-app accent (word-blue family) + docs-only tokens.
  * Chrome tokens (surface/text/border/…, AI panel --color-*) come from
  * @chaoffice/ui/tokens.css; nothing here may shadow those names. */
@@ -12574,14 +12580,6 @@ body.docs-crop-active
   box-shadow: 0 0 0 3px var(--docs-focus-ring);
   border-radius: 4px;
 }
-@media (prefers-reduced-motion: reduce) {
-.ai-step-row,
-  .ai-step-icon.running svg,
-  .ai-work-group-summary.running .ai-work-group-label {
-    animation: none;
-  }
-
-}
 /* caret: text glyph right after the label, always visible, rotates open */
 .ai-tool-chip-caret {
   margin-left: 4px;
@@ -12595,6 +12593,151 @@ body.docs-crop-active
 /* "Selection only" (#3161): the track-changes pill, sized to sit beside the chip */
 .ai-scope-only-btn {
   height: 22px;
+}
+
+/* LOCAL(R52-restore-2): 上一轮按「类名差集」回植只补了零散规则（:hover/:focus 等），
+   漏掉了这些类的基础声明——工作会话摘要行按浏览器默认按钮渲染、步骤组无法折叠、
+   图标槽/标题失位、动画 keyframes 全缺。自 main 逐块补齐完整规则。 */
+
+.ai-work-group-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  margin: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  user-select: none;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-tertiary);
+  transition: color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ai-work-group-summary.running {
+  color: var(--color-text-secondary);
+}
+.ai-work-group-summary.running .ai-work-group-label {
+  animation: ai-summary-pulse 1500ms linear infinite;
+}
+@keyframes ai-summary-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.ai-work-group-body {
+  align-self: stretch;
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ai-work-group-body.open {
+  grid-template-rows: 1fr;
+}
+.ai-work-group-body-inner {
+  overflow: hidden;
+  min-height: 0;
+  padding: 0 0 0 8px;
+  transition: padding 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ai-step-row:not(:last-child) {
+  padding-bottom: 16px;
+}
+.ai-step-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-tertiary);
+}
+.ai-step-icon.running svg {
+  animation: ai-hourglass-flip 1.8s ease-in-out infinite;
+}
+@keyframes ai-hourglass-flip {
+  0%,
+  12% {
+    transform: rotate(0);
+  }
+  44%,
+  56% {
+    transform: rotate(180deg);
+  }
+  88%,
+  100% {
+    transform: rotate(360deg);
+  }
+}
+.ai-step-title {
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--color-text-secondary);
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
+}
+.ai-step-title.clickable {
+  cursor: pointer;
+  transition: color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ai-tool-chip-spinner::before {
+  animation: ai-tool-dot-grow 2s infinite;
+}
+.ai-tool-chip-spinner::after {
+  animation: ai-tool-dot-shrink 2s infinite;
+}
+@keyframes ai-tool-dot-grow {
+  0%,
+  100% {
+    transform: scale(0.333);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes ai-tool-dot-shrink {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.333);
+    opacity: 0.45;
+  }
+}
+
+@keyframes ai-row-ease-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ai-scope-hint::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
 }
 /* ================= status bar ================= */
 
