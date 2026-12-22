@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { READ_UNITS } from '../length-units'
 import type { CommandRegistry, OptionDef } from '../registry'
 import type { McpMode } from './run'
 

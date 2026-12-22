@@ -195,7 +195,6 @@ import type {
   GiantOpenResult,
 } from '../shared/ipc'
 
-import { AI_PROVIDERS } from '../shared/ipc'
 import type { AttachmentMeta } from '../shared/ipc'
 import {
   buildMailMergeFiles,

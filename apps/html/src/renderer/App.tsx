@@ -58,7 +58,8 @@ import {
   viewTimes,
   type ViewReply,
   type ViewRequest,
-} from '@chaoffice/ui/view-control'import { FloatToolbar } from './components/FloatToolbar'
+} from '@chaoffice/ui/view-control'
+import { FloatToolbar } from './components/FloatToolbar'
 import { RedactDialog } from './components/RedactDialog'
 import { redactClearPlan, redactMarkPlan, type RedactPlan } from './document/redact-edit'
 import {

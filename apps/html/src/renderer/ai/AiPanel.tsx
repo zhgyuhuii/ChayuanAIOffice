@@ -28,9 +28,8 @@ AiConversationsEmpty,
 AiHistoryPopover,
 AiTabConfirm,
 AI_CONTINUE_INSTRUCTION,
-type AiActiveTab
-useAiStreamScroll
-
+  type AiActiveTab,
+  useAiStreamScroll,
   useChatRunQueue,
   type AiScopeQuoteData,
   type AiTokenUsageView,

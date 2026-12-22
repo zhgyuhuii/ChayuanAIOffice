@@ -26,7 +26,6 @@ import './markdown-themes.css'
 // host stylesheets so its scoped overrides win the cascade
 import '@chaoffice/ui/zcode-theme.css'
 import { applyAiPanelPrefs, installScreenTips } from '@chaoffice/ui'
-import type { MarkdownTheme } from '../shared/markdown-theme'
 import { applyMarkdownTheme } from './user-theme'
 
 installScreenTips()

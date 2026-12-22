@@ -19,7 +19,6 @@ import {
   IconNewChat,
   PanelTabs,
   useAiConversations,
-  useAiPanelPrefs,
   type AiActiveTab,
   type DockChrome,
 } from '@chaoffice/ui'

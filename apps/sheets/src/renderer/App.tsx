@@ -536,10 +536,6 @@ import {
   SELECT_SHEET_END_ID,
   SELECT_SHEET_HOME_ID,
 } from './excel-shortcuts'
-import { InsertDeleteCellsDialog } from './InsertDeleteCellsDialog'
-import { runCellsChoice } from './insert-delete-cells'
-import type { CellsMode } from './insert-delete-cells'
-import { installFormatPainter } from './format-painter'
 import { installCopyMaterialize } from './copy-materialize'
 import {
   applyPasteSpecial,

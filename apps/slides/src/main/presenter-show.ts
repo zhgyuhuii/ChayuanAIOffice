@@ -10,7 +10,7 @@ import { rendererUrl } from '@chaoffice/electron-utils'
 import { BrowserWindow, ipcMain, nativeImage, screen } from 'electron'
 import type { WebContents } from 'electron'
 import type { AudienceNavAction, ShowInkEvent, ShowSyncState } from '../shared/ipc'
-import { hostWindowFor, runtime, sessions, viewerWcIds, windowRefs } from './session-state'
+import { hostWindowFor, runtime, sessions, viewerWcIds } from './session-state'
 import appIconPath from '../../../shell/src/main/assets/app-icon.png?asset'
 
 // Brand icon for the audience window's taskbar / Alt-Tab entry
@@ -33,7 +33,6 @@ const pendingFullScreenMoves = new WeakMap<BrowserWindow, () => void>()
 const FULLSCREEN_LEAVE_FALLBACK_MS = 2000
 /** macOS native fullscreen exit animation still clamps bounds immediately on leave-full-screen. */
 const MAC_FULLSCREEN_SETTLE_MS = 600
-let screenListenersRegistered = false
 
 /** The presenter an audience window mirrors, by webContents id */
 export const audiencePresenterId = (audienceWcId: number): number | undefined =>
@@ -231,52 +230,6 @@ function openAudienceWindow(show: PresenterShow, external: Electron.Display): bo
   return true
 }
 
-function ensureScreenListeners(): void {
-  if (screenListenersRegistered) return
-  screenListenersRegistered = true
-
-  screen.on('display-added', () => {
-    for (const show of presenterShows.values()) {
-      if (show.audienceWin && !show.audienceWin.isDestroyed()) continue
-      const external = pickExternalDisplay(presenterHostWindow(show.presenterWc))
-      if (external && openAudienceWindow(show, external)) {
-        notifyAudienceState(show)
-      }
-    }
-  })
-
-  screen.on('display-removed', (_e, oldDisplay) => {
-    const remainingIds = new Set(screen.getAllDisplays().map((d) => d.id))
-    for (const show of presenterShows.values()) {
-      const win = show.audienceWin
-      if (!win || win.isDestroyed()) continue
-      const lostDisplay =
-        show.audienceDisplayId === oldDisplay.id ||
-        (show.audienceDisplayId != null && !remainingIds.has(show.audienceDisplayId))
-      if (!lostDisplay) continue
-      const nextExternal = pickExternalDisplay(presenterHostWindow(show.presenterWc))
-      if (nextExternal) {
-        show.audienceDisplayId = nextExternal.id
-        fullScreenOnDisplay(win, nextExternal.bounds)
-      } else {
-        // Close cleanly rather than letting the WM relocate a fullscreen audience window onto the presenter display
-        closeAudienceWindow(show)
-        notifyAudienceState(show)
-      }
-    }
-  })
-
-  screen.on('display-metrics-changed', (_e, display, changedMetrics) => {
-    if (!changedMetrics.some((m) => m === 'bounds' || m === 'scaleFactor')) return
-    for (const show of presenterShows.values()) {
-      const win = show.audienceWin
-      if (!win || win.isDestroyed()) continue
-      if (show.audienceDisplayId === display.id) {
-        fullScreenOnDisplay(win, display.bounds)
-      }
-    }
-  })
-}
 
 /** Register the slides:presenter-* / slides:audience-* channels (called from registerSlidesIpc). */
 export function registerPresenterIpc(): void {

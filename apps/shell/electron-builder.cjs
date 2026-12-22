@@ -1111,10 +1111,11 @@ const config = {
     artifactName: 'ChaAIOffice-Setup-${version}.${ext}',
   },
   beforePack: async (context) => {
-    // 上游顺序：平台辅助/sidecar/资源断言 → 通告 → 模块树 → CLI 版本门(测试契约按此断言)
-    ensurePlatformHelpers()
+    // 上游顺序：sidecar → 通告 → 模块树 → CLI 版本门(测试契约按此断言)
+    // (ensurePlatformHelpers/assertExtraResourceSources 为上游 builder 自有机制，
+    //  本地 builder 的平台辅助编译走下方 linux/win 分支自有路径，资源断言由
+    //  assertModuleTreesPresent 承担)
     ensureDesktopSidecar()
-    assertExtraResourceSources()
     ensureThirdPartyNotices()
     assertModuleTreesPresent()
     ensureCliBundleCarriesAppVersion()
