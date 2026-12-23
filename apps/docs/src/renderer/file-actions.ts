@@ -1995,22 +1995,31 @@ async function saveOnce(
         !newDocName && !doc.filePath && doc.fileName === t('appUntitledDocx') && ctx.editor
           ? deriveAutoFileName(ctx.editor)
           : null
-      // Save As keeps the dialog; a new document's first save lands silently in the default
-      // folder. The source path identifies the desired password state to snapshot.
+      // Save As keeps the dialog — and so does a manual first save: the dialog
+      // opens on the derived (or caller-proposed) name and the reader still
+      // chooses where the file lives. Only the unattended first save (auto=true:
+      // create_document's already-titled draft, ai-docs-run-done's silent
+      // persist) keeps writing save-new, so a finished generation never
+      // interrupts with a dialog.
+      // LOCAL(2026-12-23，用户报告「新建文档点保存直接保存了」)：延迟落盘共识
+      // 4327d4de8 收编了表格/PDF/演示/markdown/白板的首存对话框，docs 漏网——
+      // save-new 自初始导入即静默落默认目录，本轮把手动首存对齐共识族。
+      // The source path identifies the desired password state to snapshot.
       // `newDocName` is a name the caller proposed for this pass — the manual
       // trigger's model stem — so it leads the dialog's default on both
       // branches. It is a proposal, not a decision: the dialog is the
       // confirmation, and nothing is renamed on disk behind the reader.
-      const result = saveAs
-        ? await window.desktop.saveDocxAs(
-            dialogNameFor(newDocName, autoName, doc.fileName),
-            buffer,
-            doc.filePath,
-          )
-        : await window.desktop.saveDocxNew(
-            dialogNameFor(newDocName, autoName, doc.fileName),
-            buffer,
-          )
+      const result =
+        saveAs || !auto
+          ? await window.desktop.saveDocxAs(
+              dialogNameFor(newDocName, autoName, doc.fileName),
+              buffer,
+              doc.filePath,
+            )
+          : await window.desktop.saveDocxNew(
+              dialogNameFor(newDocName, autoName, doc.fileName),
+              buffer,
+            )
       if (!result.ok) {
         const exportAs = (result as Awaited<ReturnType<typeof window.desktop.saveDocxAs>>).exportAs
         if (exportAs && result.path && exportRequest) {

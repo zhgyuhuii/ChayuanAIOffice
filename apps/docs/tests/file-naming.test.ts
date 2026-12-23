@@ -361,23 +361,43 @@ describe('the first save of a document that has never been on disk', () => {
     expect(saved).toEqual([{ kind: 'as', name: FILE_NAME }])
   })
 
-  it('keeps the current name when the document is empty', async () => {
+  it('a manual first save asks where the file goes — the dialog opens on the derived name', async () => {
+    // LOCAL(2026-12-23): 手动首存走另存为对话框（延迟落盘共识族对齐——表格/PDF/
+    // 演示/markdown 首存均弹框，docs 是漏网的一个）。模型仍不被问：对话框预填
+    // 派生名，读者选择位置。
+    const opened = await open('\u5b63\u5ea6\u8425\u6536\u603b\u7ed3\u4e0e\u660e\u7ec6')
+    await save(ctxFor(opened, t('appUntitledDocx'), null), false)
+    expect(sent).toHaveLength(0)
+    expect(saved.map((entry) => entry.kind)).toEqual(['as'])
+  })
+
+  it('an unattended first save still lands silently (auto)', async () => {
+    // create_document 的产物已带读者见过的标题、ai-docs-run-done 的静默落盘：
+    // 无人值守首存保持 save-new，生成结束不得被对话框打断。
+    const opened = await open('\u5b63\u5ea6\u8425\u6536\u603b\u7ed3\u4e0e\u660e\u7ec6')
+    await save(ctxFor(opened, t('appUntitledDocx'), null), false, true)
+    expect(sent).toHaveLength(0)
+    expect(saved.map((entry) => entry.kind)).toEqual(['new'])
+  })
+
+  it('opens the dialog on the current name when the document is empty', async () => {
     const opened = await open('')
     await save(ctxFor(opened, t('appUntitledDocx'), null), false)
     expect(sent).toHaveLength(0)
-    expect(saved).toEqual([{ kind: 'new', name: t('appUntitledDocx') }])
+    expect(saved).toEqual([{ kind: 'as', name: t('appUntitledDocx') }])
   })
 
   it('does not ask the model when the caller already carries a name', async () => {
     // The AI's create_document writes a document under the title it was given.
     // That name is settled, so the save path asks nobody: a second opinion
     // would be a model call nobody asked for, spent on every document the
-    // model itself wrote.
+    // model itself wrote. The unattended save (auto=true) is what
+    // applyAiDocContent actually issues.
     const opened = await open('\u5b63\u5ea6\u8425\u6536\u603b\u7ed3\u4e0e\u660e\u7ec6')
     await save(
       ctxFor(opened, t('appUntitledDocx'), null),
       false,
-      false,
+      true,
       'AI \u5199\u597d\u7684\u6807\u9898.docx',
     )
     expect(sent).toHaveLength(0)
