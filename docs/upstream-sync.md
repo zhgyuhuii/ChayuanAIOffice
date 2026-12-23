@@ -853,6 +853,46 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 
 **R52 起点=f444c55a，终点=b3344ade**（=upstream/main 当前）。分支链：38 pick（6159e627d 前后）+适配 4 提交+12-17 适配层（本次提交收口）。下轮 R53 起点=b3344ade。
 
+## 第五十三轮（2026-12-22，上游 b3344ade..bf8a650e9（=v0.15.259-5-gbf8a650e9）26 提交全吸收逐 pick，施工于 sync/r53；区间新 tag v0.14.1121/v0.15.259——六段待发版轮定 1.0.27.0.15.259，chaofficeUpstreamVersion 待同步 0.15.259）
+
+> 上游 26 提交=**快照巨件 ×1**（#3305，336 文件 +30.2k/−1.2k，主体=语音控制实验特性 ~9k 行：voice-control/voice-desktop/voice-agent/voice-endpoints/云 ASR/desktop-sidecar.swift universal 二进制/strings-voice 829 行/VoiceModelsSettings+VoicePrefsSettings；加 docs AI 修订栏、AiModelPicker/work-session 面组件、view-control、KaTeX 前置、electron-utils excluded-folders/default-save-dir/font-catalog/font-store 四新子路径导出）+ **特性 4**（#3074 sheets Excel 版 Home+逐组收缩 / #3233 KaTeX 数学渲染 / #3177 markdown 用户 CSS 主题 / #3273 CLI 读幻灯片批注+表格备注）+ **修复 21**（pptx-engine ×2、cli ×5、sheets ×4、docx-engine #3272、docs #3287、pdf #3290、slides #3295、e2e #3302、xlsx-gateway ×2、markdown MCP #3254、shell NSIS #3255）+ docs #3261。
+
+### 施工形态
+
+- 分支 sync/r53 自 main=7b9ec1833（含 R52 修复轮二补遗）切出。26 件逐 pick（保留原提交信息），冲突 80 处文件级裁决；空 pick 4（#3255/#3253 意图已在本地；#3254/#3261 按 Q3-①/Q5-② 跳过）。
+- 适配件 6 个：快照收口提交（5a2c4e89b，75 冲突全裁）/品牌 pass（b62585bb7）/门禁修复批 ×3（e03f37e83 typecheck 链 0 / lint 0 批 / cli 测试四件+merge 采纳）/vitest 别名补件。
+
+### 《冲突与裁决清单》（三栏审计摘要）
+
+| 上游意图 | 本地状态 | 裁决 |
+|---|---|---|
+| #3305 语音控制 ~9k 行 | 本地无 | 全收；事件 genoffice:ask-assistant→chaoffice:ask-assistant 双端品牌化；sidecar 进 builder（品牌）；鉴权面 gskApiKey→chaofficeApiKey、GENSPARK_LLM_BASE_URLS→CHAOFFICE_LLM_BASE_URLS、provider 'genspark'→'chaoffice'、aiSettingsFile 类型化（X-Agent-Type: genoffice 头值与 voice tier 词表保留=服务器路由值豁免） |
+| #3305 docs AI 修订栏 | 本地多会话壳 | 壳保本地；修订栏（accept/reject/展开列表/GROUP_KIND_LABEL）整块移植进 AiConversationBody；App 侧七 props 嫁接 DockShell 挂载；trackChangesLocked 语义保留 |
+| #3305 AiModelPicker/work-session/queue-strip 面组件 | 本地外壳架构 | ui 组件随快照落位；面板级重写不采纳（R50 #3162 判例）；六端 AiPanel import 并集+useAiStreamScroll/useChatRunQueue/useAiPanelPrefs 消费端嫁接 |
+| #3254 markdown MCP 源码面实时读取 | 本地源码模式架构 | Q3-①：本地 onReadTextRequest 已回实时文本（SourcePane onChange 同步写 ref，无防抖），flushSource/pending 概念无对应需求；current-file-text.ts 模块不采纳 |
+| #3074 sheets Excel 版 Home+逐组收缩 | 本地 WPS 布局重设计 | Q3-①（R50 #3162 判例）：ExcelShell/ribbon-fit/ribbon-scaling/styles/underline-test 保本地；selection-format/i18n 幂等落地；excel-shortcuts 取上游 brand 化（需 export SELECT_SHEET_*） |
+| #3295 Presenter View 多屏稳定 | 本地 display picker+图标两本地特性 | Q6 结构差异：本地保（放映到[显示器]+APP_ICON+GENOFFICE_E2E_AUDIENCE 单屏 e2e 通道）；上游重构不采纳，370 行 multimonitor 测试撤；preload/shared audience-changed IPC 保留为闲置面（PresenterView 已挂监听）；**挂账 R54：多屏热插拔稳定化** |
+| #3261 skill 命令表修复 | 本地技能独立演化线 | Q5-② 跳过；**但 #3281 merge 工具面本轮补齐**（见下） |
+| #3281 HTTP merge 默认输出 | 本地 merge 工具面缺失（历史轮未采纳） | **本轮补齐采纳**：merge 命令 505 行品牌化+registry+mcp tools spec+readOpsStream 移植+ErrorReason 扩四值；README/SKILL 补 fence/行（help-sync 契约） |
+| #3233 KaTeX | 本地 Markdown.tsx 六参架构 | Q3-③ 织入：math 分支并 renderInline+parseBlocks+块渲染；katex ^0.18.2 手工入 ui package.json；六端 main katex css 并集 |
+| #3177 markdown 用户主题 | 本地 zcode-theme/DockShell | main.tsx import 并集；Ribbon labels 保本地（类型 BuiltinMarkdownTheme 化）+上游用户主题菜单节；App 嫁接 userThemes/onOpenThemesFolder 两 props；markdown-main import 并集+watcher/IPC 干净落地 |
+| #3305 op-executor precheck 重构 | 本地预算门（office_1gb） | 上游 opsOf/precheck 重构采纳；本地预算门重植进 try 块前置 |
+| #3305 watchdog heartbeat/budgets | 本地回环 5min connect 判例 | 上游机件全收（max 3.6M 超集本地 1.8M）+本地回环耐心经 createEndpointWatchdog 第 4 参 connectMs 保留 |
+| README×23/vitest.config | 本地重定基 23 语 | Q5-② 保本地 |
+
+### 三轮审查记录（逐项）
+
+1. **第一遍·合并完整性**：上游区间 417 改动文件全量对账（品牌归一哈希比对）——**202 件 1:1 逐字节一致**、210 件适配全部有上表裁决账、缺失 5 件全部有裁定（current-file-text×2=#3254 不采纳、ribbon-scaling=#3074 不采纳、multimonitor.test=#3296 撤、skills/genoffice=#3261 跳过）；i18n 三代表分片键集**上游侧 0 缺失**（docs ai/sheets app/markdown strings）；快照净改抽验（generate.ts posXFromMargin/rawToggleEqual 等在树）。
+2. **第二遍·政策回归**：V2 卫生守卫在位；品牌闸=豁免外零命中（本地 ChaAI Office 品牌文案命中为合法）；六端 main katex/genspark-panel/ai-composer css 并集齐；check:* 六门绿（english-comments/help-langs/skill-version/upstream-links/font-metrics-provenance/generated-fonts）；新导出面（excluded-folders/default-save-dir/font-catalog/font-store）四文件落地+package.json exports 并集。
+3. **第三遍·正确性细读**：白板 send(spoken/generatePicture) 多会话流逐行核（busyChat 派生 busy、sendSpoken ref、aborted 草稿回填限本 tab）；docs 修订栏 i18n 键全（StringKey 联合 typecheck 强制）；watchdog 融合语义核（localEngine→connectMs 300k；声明 idle 预算仍 ≥ connect）；op-executor 预算门位（try 块前置、return 契约不变）；electron-builder sidecar 三函数序（上游两函数撤=本地自有机制，node --check 过）。
+
+### 门禁终态
+
+（typecheck 链 0（两轮收口）/lint 0 error 36 warning（基线）/cargo 363+9 全绿/check:* 六门绿/品牌闸零新增；根测试链三轮：round1 cli 4 失败（merge 面缺失+品牌+README 契约）→ 采纳 merge+品牌化+文档面修复；round2 docs vitest 别名缺 view-control → 补；round3 见测试报告 docs/upstream-sync-r53-test.md 回填。）
+
+**R53 起点=b3344ade，终点=bf8a650e9**（=upstream/main 当前）。分支链：26 pick（5 件干净直落+3 件空 pick 对账+18 件裁决）+适配 6 提交 → merge main=（待真机测试过）。
+
+
 ### R52 修复轮（2026-12-19，69092cd74 + e5ce2c2d7；真机测试报告 docs/upstream-sync-r52-test.md 已回填）
 
 首轮门禁收口后真机测试**未跑完即中断**（r52-test.md 阶段 2/3/判定留占位），用户验收发现两类损坏（docs 对话框样式错乱 / 白板对话栏被改回）。全库扫描定位**四族静默丢失**——全部是 12-15/12-17 快照整取洗掉、上游无对应物的本地特性，属门禁规则 v2 §3 违例（R52 graft 清单漏项，三栏审计没拦住）：
