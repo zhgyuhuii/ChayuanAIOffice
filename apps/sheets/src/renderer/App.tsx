@@ -530,7 +530,12 @@ import { installVertAlignRender } from './vert-align-render'
 import { installMultiRowAutofit } from './autofit-multi-row'
 import { registerExcelJumpNav } from './excel-jump-nav'
 import { registerEditorWordJump } from './editor-word-jump'
-import { registerExcelShortcuts } from './excel-shortcuts'
+
+import {
+  registerExcelShortcuts,
+  SELECT_SHEET_END_ID,
+  SELECT_SHEET_HOME_ID,
+} from './excel-shortcuts'
 import { installCopyMaterialize } from './copy-materialize'
 import {
   applyPasteSpecial,
@@ -1834,6 +1839,12 @@ export function App({
     await activeHandle?.addPastedImage(data, ext)
   }
 
+  /** Files handed over with a request join the composer first, so the send that follows consumes them like picked ones.
+   *  (adapted: attachments live per conversation — routed to the active host, deduped by path there) */
+  function handleAttach(files: readonly AttachmentMeta[]): void {
+    void activeHandle?.addAttachmentPaths(files.map((a) => a.path))
+  }
+
   function handleRemoveAttachment(path: string): void {
     activeHandle?.removeAttachment(path)
   }
@@ -3013,9 +3024,10 @@ export function App({
             autoHeightInfo?: number | Record<number, number>
           }
           const uniform = axisAttr.axis === 'row' ? attrParams.rowHeight : attrParams.colWidth
+          // a row of no pixels saves as one pixel: the save refuses a size of 0
           const toFileSize = (pixels: number): number =>
             axisAttr.axis === 'row'
-              ? Math.round(pixels * 0.75 * 100) / 100
+              ? Math.max(Math.round(pixels * 0.75 * 100) / 100, 0.75)
               : pixelsToCharacterWidth(pixels)
           for (const range of attrParams.ranges ?? []) {
             const start = axisAttr.axis === 'row' ? range.startRow : range.startColumn
@@ -5846,15 +5858,25 @@ export function App({
     ops: readonly WorkbookOperation[],
     successMessage?: string | null,
   ): Promise<ApplyOutcome> {
+    return runUiOpSteps([() => ops], successMessage)
+  }
+
+  /** Each step's ops are planned once the steps before it have applied; all of them are one undo step. */
+  function runUiOpSteps(
+    steps: ReadonlyArray<() => readonly WorkbookOperation[]>,
+    successMessage?: string | null,
+    batch: readonly WorkbookOperation[] = [],
+  ): Promise<ApplyOutcome> {
     const runtime = univerRef.current
     const state = lazyWorkbookRef.current
     const workbook = runtime?.univerAPI.getActiveWorkbook()
     if (!runtime || !state || !workbook) {
       return Promise.resolve({ ok: false, reason: t('appNoWorkbookOpen') })
     }
+    const plans = steps.map((step) => () => planFromOps(step(), workbook, 'ribbon'))
     let plan: ChangePlan
     try {
-      plan = planFromOps(ops, workbook, 'ribbon')
+      plan = plans[0]!()
     } catch (error: unknown) {
       const reason = error instanceof Error ? error.message : t('appApplyTxFailed')
       setMessage(reason)
@@ -5863,6 +5885,7 @@ export function App({
     return applyChangePlan(plan, opExecutorContext(runtime, workbook, state), {
       userFacing: true,
       ...(successMessage === undefined ? {} : { successMessage }),
+      then: { ops: batch, plans: plans.slice(1) },
       // The apply queues behind in-flight applies; the file may be closed or
       // replaced meanwhile — drop the click silently rather than mutate the
       // wrong workbook.
@@ -7440,7 +7463,7 @@ export function App({
         /* the address is malformed, or the workbook closed mid-jump */
       }
     },
-    applyOps: async (ops, dryRun) => {
+    applyOps: async (steps, dryRun, batch) => {
       const runtime = univerRef.current
       const state = lazyWorkbookRef.current
       const workbook = runtime?.univerAPI.getActiveWorkbook()
@@ -7449,7 +7472,7 @@ export function App({
       }
       if (dryRun) {
         try {
-          const plan = planFromOps(ops, workbook, 'mcp')
+          const plan = planFromOps(steps[0]!(), workbook, 'mcp')
           return {
             ok: true,
             dryRun: true,
@@ -7465,7 +7488,16 @@ export function App({
           return { ok: false, reason: error instanceof Error ? error.message : String(error) }
         }
       }
-      const outcome = await runUiOps(ops)
+      const ops: WorkbookOperation[] = []
+      const outcome = await runUiOpSteps(
+        steps.map((step) => () => {
+          const next = step()
+          ops.push(...next)
+          return next
+        }),
+        undefined,
+        batch,
+      )
       if (!outcome.ok) return outcome
       // A formula's text lands synchronously but its result is computed
       // asynchronously, so an immediate read of the cells this batch targeted
@@ -7494,8 +7526,11 @@ export function App({
       readCells: (addresses, sheetId) => handlers.current?.readCells(addresses, sheetId) ?? {},
       sheets: () => handlers.current?.sheets() ?? [],
       focusSheet: (sheetId, address) => handlers.current?.focusSheet(sheetId, address),
-      applyOps: async (ops, dryRun) =>
-        (await handlers.current?.applyOps(ops, dryRun)) ?? { ok: false, reason: 'not ready' },
+      applyOps: async (steps, dryRun, batch) =>
+        (await handlers.current?.applyOps(steps, dryRun, batch)) ?? {
+          ok: false,
+          reason: 'not ready',
+        },
       saveTo: async (path, overwrite) =>
         (await handlers.current?.saveTo(path, overwrite)) ?? {
           ok: false,
@@ -7850,6 +7885,18 @@ export function App({
         req,
         univerRef.current?.univerAPI.getActiveWorkbook(),
         lazyWorkbookRef.current !== null,
+        {
+          ribbon: handleRibbonCommand,
+          edge: async (edge) => {
+            await univerRef.current?.univerAPI.executeCommand(
+              edge === 'start' ? SELECT_SHEET_HOME_ID : SELECT_SHEET_END_ID,
+            )
+          },
+          zoomPercent: () => {
+            const sheet = univerRef.current?.univerAPI.getActiveWorkbook()?.getActiveSheet()
+            return sheet ? percentFromRatio(sheet.getZoom()) : zoomPercent
+          },
+        },
       )
   })
 
@@ -8110,6 +8157,7 @@ export function App({
         onAddAttachmentPaths={(paths) => void handleAddAttachmentPaths(paths)}
         onAddPastedImage={(data, ext) => void handleAddPastedImage(data, ext)}
         onRemoveAttachment={handleRemoveAttachment}
+        onAttach={handleAttach}
         onPromptChange={setPrompt}
         onSend={handleSend}
         onStop={handleStopAgent}

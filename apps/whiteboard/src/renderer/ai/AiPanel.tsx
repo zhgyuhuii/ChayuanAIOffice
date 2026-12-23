@@ -22,12 +22,14 @@ import {
   type AiActiveTab,
   type DockChrome,
 } from '@chaoffice/ui'
-import type { WhiteboardAiApi } from '../../shared/api'
+import type { WhiteboardAiApi, WhiteboardApi } from '../../shared/api'
+import { fitPicture } from './fit-picture'
 import type { Board } from '../../shared/board'
 import { Icon } from '../icons'
 import { summarizeOps, type OpName, type RejectedOp, type RejectReason } from '../../ops'
 import {
   BOARD_SYSTEM_PROMPT,
+  PICTURE_PROMPT,
   buildBoardRequest,
   parseBoardReply,
   type BoardReply,
@@ -96,6 +98,8 @@ export function AiPanel({
   selection,
   filePath,
   dockChrome,
+  asked,
+  generatePicture,
   onInsert,
 }: {
   api: WhiteboardAiApi
@@ -107,6 +111,10 @@ export function AiPanel({
   filePath: string | null
   /** chrome handed out by DockShell: layout buttons go into the header, dragProps enable tear-off */
   dockChrome: DockChrome
+  /** a request spoken to voice control: sent as it arrives, and its reply goes onto the board */
+  asked?: { text: string; nonce: number }
+  /** absent where no image can be generated: the assistant is then not told about pictures */
+  generatePicture?: WhiteboardApi['generatePicture']
   onInsert(
     reply: BoardReply,
     ids: ReadonlyMap<string, string>,
@@ -210,10 +218,10 @@ export function AiPanel({
     }
   }
 
-  async function send(retry?: Request) {
+  async function send(retry?: Request, spoken?: string) {
     const chatId = activeRef.current
     if (!chatId || run.current) return
-    const prompt = retry?.prompt ?? draft.trim().slice(0, 2000)
+    const prompt = retry?.prompt ?? (spoken ?? draft).trim().slice(0, 2000)
     if (!prompt) return
     const request = retry ?? {
       prompt,
@@ -223,7 +231,7 @@ export function AiPanel({
     run.current = controller
     conv.setRunning(chatId, true)
     conv.reportTitle(chatId, prompt)
-    if (!retry) setDraft('')
+    if (!retry && spoken === undefined) setDraft('')
     setBusyChat(chatId)
     setPendingPrompt(prompt)
     setFailed((last) => {
@@ -255,7 +263,7 @@ export function AiPanel({
       })
       const result = await streamText({
         transport,
-        system: BOARD_SYSTEM_PROMPT,
+        system: generatePicture ? `${BOARD_SYSTEM_PROMPT} ${PICTURE_PROMPT}` : BOARD_SYSTEM_PROMPT,
         user: request.user,
         signal: controller.signal,
         maxChars: 22000,
@@ -271,9 +279,36 @@ export function AiPanel({
         return
       }
       const reply = parseBoardReply(result.text)
+      if (reply.picture && generatePicture) {
+        // generation cannot be cancelled: Stop leaves it behind instead of waiting it out
+        const stopped = new Promise<undefined>((resolve) =>
+          controller.signal.addEventListener('abort', () => resolve(undefined), { once: true }),
+        )
+        const made = await Promise.race([
+          generatePicture(reply.picture.prompt, reply.picture.aspect),
+          stopped,
+        ])
+        if (!made || controller.signal.aborted) return
+        if (!made.dataUrl) {
+          fail(made.error || t('aiRequestFailed'))
+          return
+        }
+        reply.image = await fitPicture(made.dataUrl)
+        if (controller.signal.aborted) return
+      }
+      // nobody is at the panel to press Apply for a spoken request
+      const outcome = spoken !== undefined && insert.current(reply, request.ids)
       setLogs((last) => ({
         ...last,
-        [chatId]: [...(last[chatId] ?? []), { prompt, reply, ids: request.ids }],
+        [chatId]: [
+          ...(last[chatId] ?? []),
+          {
+            prompt,
+            reply,
+            ids: request.ids,
+            ...(outcome ? { inserted: outcome.applied, rejected: outcome.rejected } : {}),
+          },
+        ],
       }))
       conv.touch(chatId)
     } catch {
@@ -286,11 +321,19 @@ export function AiPanel({
         setPendingPrompt('')
         setReceiving(false)
         // an aborted first attempt gives the text back — but only to the tab it was typed in
-        if (controller.signal.aborted && !retry && activeRef.current === chatId)
+        if (controller.signal.aborted && !retry && spoken === undefined && activeRef.current === chatId)
           setDraft((current) => current || prompt)
       }
     }
   }
+
+  const insert = useRef(onInsert)
+  insert.current = onInsert
+  const sendSpoken = useRef(send)
+  sendSpoken.current = send
+  useEffect(() => {
+    if (asked) void sendSpoken.current(undefined, asked.text)
+  }, [asked])
 
   function startDraft(text: string, useBoard = false) {
     if (useBoard) setScope('auto')
@@ -352,8 +395,7 @@ export function AiPanel({
               onRestore={(chatId) => conv.restore(chatId)}
               onDelete={(chatId) => conv.removeClosed(chatId)}
               onDeleteAll={() => conv.removeAllClosed()}
-            />
-          </>
+            />          </>
         }
         chromeActions={dockChrome.buttons}
         dragProps={dockChrome.dragProps}

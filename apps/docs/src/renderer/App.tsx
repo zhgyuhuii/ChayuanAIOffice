@@ -194,6 +194,8 @@ import type {
   OpenDocxResult,
   GiantOpenResult,
 } from '../shared/ipc'
+
+import type { AttachmentMeta } from '../shared/ipc'
 import {
   buildMailMergeFiles,
   type MailMergeRequest,
@@ -450,6 +452,7 @@ import { syncLineNumbers } from './editor/line-numbers'
 import { syncColumnRules } from './editor/column-rules'
 import { formattingMarksPluginKey, sectionBreakMap } from './editor/formatting-marks'
 import { draftAutoBreaks, syncDraftBreaks } from './editor/draft-view'
+import { pageFrames } from './components/NavPageThumbs'
 import {
   COMMENT_AREA_W,
   clearMarginAnnotations,
@@ -946,9 +949,11 @@ import {
   TRACK_IGNORE,
   collectRevisions,
   selectRevision,
+  revealSelectedRevision,
   type RevisionRange,
   type TrackChangesStorage,
 } from './editor/revisions'
+import { listsRead } from './editor/listed-positions'
 import { retintThemeRuns } from './editor/theme-retint'
 import { rethemeBody, type BodyReading } from './editor/theme-retheme'
 import {
@@ -1163,6 +1168,7 @@ import {
   gotoComment as gotoCommentImpl,
   handleRevision as handleRevisionImpl,
   handleRevisionRange as handleRevisionRangeImpl,
+  handleRevisionRanges as handleRevisionRangesImpl,
   removeInks as removeInksImpl,
   replyToComment as replyToCommentImpl,
   resolveComment as resolveCommentImpl,
@@ -1789,6 +1795,7 @@ export function App() {
   /** runs the debounced pagination pass now (set by the scheduler effect);
    *  `fresh` runs one even when none is pending */
   const flushPaginationRef = useRef<(fresh?: boolean) => void>(() => {})
+  const locatePageRef = useRef<() => void>(() => {})
   /** the current pass's layout, after any pending pass: readers that need
    *  the document as it stands (TOC numbers, the preview snapshot) */
   const layoutNow = useCallback((fresh = false): PageLayout | null => {
@@ -2093,7 +2100,23 @@ export function App() {
     text: string
     nonce: number
     autoRun?: boolean
+    attachments?: AttachmentMeta[]
   } | null>(null)
+  // experimental voice control hands a request and the files it is about to the panel from the main process
+  useEffect(() => {
+    const ask = (event: Event): void => {
+      const request = (event as CustomEvent<unknown>).detail as {
+        text?: string
+        attachments?: AttachmentMeta[]
+      } | null
+      const text = request?.text
+      if (typeof text !== 'string' || !text.trim()) return
+      setShowAi(true)
+      setAiPreset({ text, nonce: Date.now(), autoRun: true, attachments: request?.attachments })
+    }
+    window.addEventListener('chaoffice:ask-assistant', ask)
+    return () => window.removeEventListener('chaoffice:ask-assistant', ask)
+  }, [])
   // selection-scoped AI edit queue (anchors live as editor decorations)
   const [editQueue, setEditQueue] = useState<DocsEditQueueItem[]>([])
   const editQueueRef = useRef(editQueue)
@@ -5264,11 +5287,16 @@ export function App() {
       if (pending.closePreview && !showPrintDialogRef.current) {
         flushSync(() => setShowPagePreview(false))
       }
-      if (pending.closePreview) await unparkPrintLayout().catch(() => {})
+      if (pending.closePreview) {
+        const unparked = unparkPrintLayout()
+        // the pass the closed preview asked for was put off while the export was parked
+        layoutNow()
+        await unparked.catch(() => {})
+      }
       pending.resolve(ok)
     }, 1200)
     return () => window.clearTimeout(timer)
-  }, [showPagePreview, pendingExportTick, exportPdf])
+  }, [showPagePreview, pendingExportTick, exportPdf, layoutNow])
 
   // Highlight Changes > in printed document: the print sheet prints the live pages, so
   // the Markup view switches while the sheet is open and comes back when it closes
@@ -5545,16 +5573,24 @@ export function App() {
       handleRevisionRangeImpl(reviewCtxRef.current, action, target),
     [],
   )
+  const handleRevisionRanges = useCallback(
+    (action: 'accept' | 'reject', targets: RevisionRange[]) =>
+      handleRevisionRangesImpl(reviewCtxRef.current, action, targets),
+    [],
+  )
   // Word: navigating onto a change hidden by the current view shows All
   // Markup; the view switch must commit before the scroll can find the text
   const showRevision = useCallback(
-    (target: RevisionRange) => {
+    // reveal: the caller sits outside the editor (the AI panel's list), where
+    // selecting alone shows nothing
+    (target: RevisionRange, reveal = false) => {
       if (!editor) return
       const show = target.story
         ? () => showStoryRevisionRef.current(target as StoryRevision)
         : () => {
             setActiveStoryId(null)
             selectRevision(editor, target)
+            if (reveal) revealSelectedRevision(editor)
           }
       if (revisionHiddenIn(revisionDisplayRef.current, target)) {
         setRevisionDisplay('all')
@@ -6474,9 +6510,14 @@ export function App() {
     // pixels, so block heights read under a 10% (or 88%) canvas zoom differ from
     // the 100% layout by up to a pixel per line — enough to move page breaks and
     // to park a paragraph in the wrong column of an unequal-width section
+
     // (chaoffice#1970). Passes measure the canvas at zoom 1 and restore the
-    // view zoom before the viewport-dependent reads (locate).
-    let factor = zoom / 100
+    // view zoom before the viewport-dependent reads (locate). What a pass
+    // lays out is therefore the same at every zoom: a zoom change keeps this
+    // effect and only locates again.
+    const liveFactor = () =>
+      canvasZoomOf(scroller.querySelector<HTMLElement>('.doc-zoom'), zoomLiveRef.current / 100)
+    let factor = liveFactor()
     const mTopPx = canvasTop
     // shared paper = the widest section's page; narrower pages are centered on it
     const paperWPx = paperWidthPx(sections, sections[0]?.settings ?? section)
@@ -6493,7 +6534,7 @@ export function App() {
     const chain = new FollowUpChain()
     let selfScheduled = false
     // set by the cleanup: document.fonts.ready and other promise callbacks of
-    // this run can still fire after the effect was re-created (zoom change)
+    // this run can still fire after the effect was re-created (a new section)
     // and would schedule a pass of this stale closure next to the live one
     let disposed = false
     let retrigger: string[] = []
@@ -6529,6 +6570,7 @@ export function App() {
     const locate = () => {
       const pm = pmEl()
       if (!pm || slices.length === 0) return
+      factor = liveFactor()
       const pmRect = pm.getBoundingClientRect()
       const scrollRect = scroller.getBoundingClientRect()
       const origin = pmRect.top + mTopPx * factor
@@ -6769,14 +6811,12 @@ export function App() {
         // the canvas zoom as applied, not this closure's: a pass reaching the
         // DOM through a late async callback must never read a zoomed canvas at
         // factor 1 (split-row fills then land in zoomed px and rows overlap)
-        const liveZoom = canvasZoomOf(zoomEl, zoom / 100)
+        const liveZoom = canvasZoomOf(zoomEl, zoomLiveRef.current / 100)
         const swapZoom = zoomEl !== null && Math.abs(liveZoom - 1) > 0.0001
         const scrollTop = scroller.scrollTop
         const scrollLeft = scroller.scrollLeft
-        if (swapZoom) {
-          zoomEl.style.zoom = '1'
-          factor = 1
-        }
+        if (swapZoom) zoomEl.style.zoom = '1'
+        factor = swapZoom ? 1 : liveZoom
         let fast = false
         try {
           const turned =
@@ -8427,7 +8467,7 @@ export function App() {
       const secs = lastSecListRef.current
       const view = editor.view
       // the canvas zoom as applied (see remeasure), not this closure's
-      const zoomNow = canvasZoomOf(scroller.querySelector<HTMLElement>('.doc-zoom'), zoom / 100)
+      const zoomNow = liveFactor()
       const factsAt = (screenY: number): PageFacts | null => {
         const i = pageAtCanvasY(cuts, mTopPx, (screenY - pm.getBoundingClientRect().top) / zoomNow)
         return i === null ? null : factsOf(i)
@@ -8563,6 +8603,7 @@ export function App() {
     const landed = fontAliasAnswers()
     if (landed.seq !== seenAliasSeqRef.current) onAliases(landed.names)
     scroller.addEventListener('scroll', locate, { passive: true })
+    locatePageRef.current = locate
     const onDocUpdate = ({ transaction }: { transaction: Transaction }) => {
       resetWidthPassHistory(colWidthPass)
       onUpdate(singleInlineEditIndex(transaction), firstChangedTopLevelIndex(transaction))
@@ -8629,6 +8670,7 @@ export function App() {
       document.removeEventListener(MATH_WRAP_CHANGED_EVENT, onMathWrap)
       floatWatch.dispose()
       flushPaginationRef.current = () => {}
+      locatePageRef.current = () => {}
       pageSourceRef.current = () => null
       if (timer) window.clearTimeout(timer)
       if (hfTimer) window.clearTimeout(hfTimer)
@@ -8642,7 +8684,6 @@ export function App() {
     doc,
     section,
     sections,
-    zoom,
     editor,
     viewMode,
     readMode,
@@ -8690,6 +8731,20 @@ export function App() {
     pendingWatermarkImage,
     watermarkDirty,
   ])
+  // the page under the viewport middle moves with the zoom, the layout does not
+  useEffect(() => locatePageRef.current(), [zoom])
+
+  // the preview measures the canvas without its page gaps (clearPageGaps) and
+  // nothing else asks for a pass when it closes: this puts the pages back,
+  // before the uncovered canvas paints
+  const previewStrippedGapsRef = useRef(false)
+  useLayoutEffect(() => {
+    if (showPagePreview) previewStrippedGapsRef.current = true
+    else if (previewStrippedGapsRef.current) {
+      previewStrippedGapsRef.current = false
+      layoutNow(true)
+    }
+  }, [showPagePreview, layoutNow])
 
   // Shapes sized as a share of the page follow a page setup the user changed.
   // A file's own cached sizes stay as they are until then: a section counts
@@ -8839,7 +8894,7 @@ export function App() {
     () => (editor ? buildReviewEntries(editor.state.doc, allRevisions, reviewAuthors) : []),
     [editor, allRevisions, reviewAuthors],
   )
-  const _activeAllReviewIndex = useMemo(
+  const activeAllReviewIndex = useMemo(
     () => allReviewEntries.findIndex(isActiveEntry),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [allReviewEntries, selectionHead, activeStoryId],
@@ -8872,7 +8927,10 @@ export function App() {
       timer = 0
       const started = performance.now()
       setWordCount(wordCountOfDoc(editor.state.doc, editor.storage.listNumbering?.defs))
-      setRevisionRanges(doc ? revisionsOfDoc(editor.state.doc) : [])
+      const ranges = doc ? revisionsOfDoc(editor.state.doc) : []
+      // a click on a listed change finds it again through the edits made since this read
+      listsRead(editor, ranges)
+      setRevisionRanges(ranges)
       setSelectionWordCount(
         selectedWordCount(
           editor.state.doc,
@@ -10735,9 +10793,31 @@ export function App() {
 
   // chaoffice CLI (`open --block`, `selection`): the shell evaluates this hook
   useEffect(() => {
+
     ;(window as unknown as Record<string, unknown>).__chaofficeControl = (req: ControlRequest) =>
-      handleDocsControl(req, editor, doc !== null)
-  })
+      handleDocsControl(req, editor, doc !== null, {
+        scroller: () => scrollContainerRef.current,
+        pageTops: () => {
+          const el = scrollContainerRef.current
+          if (!editor || !el || viewMode !== 'print' || readMode || multipageMode) return null
+          const frames = pageFrames(editor.view.dom, zoom / 100, cutsNow())
+          if (!frames) return null
+          const wrapTop = frames.wrapRect.top - el.getBoundingClientRect().top + el.scrollTop
+          return frames.pages.map((page) => Math.max(0, wrapTop + (page.top * zoom) / 100 - 8))
+        },
+        zoom: (to) => {
+          let next: number
+          if (to === 'fit') {
+            zoomFit('width')
+            next = lastFitRef.current?.value ?? zoom
+          } else {
+            next =
+              typeof to === 'number' ? clampDocsZoom(to) : stepDocsZoom(zoom, to === 'in' ? 1 : -1)
+            setZoom(next)
+          }
+          return { percent: Math.round(next), changed: Math.abs(next - zoom) > 0.5 }
+        },
+      })  })
 
   useEffect(() => (editor ? installSelectionBar(editor) : undefined), [editor])
 
@@ -12817,6 +12897,17 @@ export function App() {
                 doc.isBlank ? { bullet: BLANK_BULLET_NUM_ID, ordered: BLANK_ORDERED_NUM_ID } : null
               }
               preset={aiPreset}
+              trackChangesLocked={isProtected || trackChangesForced}
+              revisionCount={revisionCount}
+              onRevisions={(action) => {
+                if (!isProtected && !trackChangesForced) handleRevision(action, 'all')
+              }}
+              reviewEntries={allReviewEntries}
+              activeReviewIndex={activeAllReviewIndex}
+              onRevisionSelect={(rev) => showRevision(rev, true)}
+              onRevisionRanges={(action, revs) => {
+                if (!isProtected && !trackChangesForced) handleRevisionRanges(action, revs)
+              }}
               assistantRequest={aiAssistantReq}
               filePath={doc?.filePath ?? null}
               editQueue={editQueue}
@@ -12936,8 +13027,7 @@ export function App() {
               labels={{
                 readonlyBadge: t('giantReadonly'),
                 blocksLabel: (count) => t('giantBlocks', { count: String(count) }),
-                closeLabel: t('giantClose'),
-              }}
+                closeLabel: t('giantClose'),              }}
             />
           ) : null}
           <div className={workspaceClass}>

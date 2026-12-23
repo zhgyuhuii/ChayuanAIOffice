@@ -339,6 +339,8 @@ interface ExcelShellProps {
   readonly onAddAttachmentPaths: (paths: readonly string[]) => void
   readonly onAddPastedImage: (data: ArrayBuffer, ext: string) => void
   readonly onRemoveAttachment: (path: string) => void
+  /** files that arrive with a request handed over from outside the panel */
+  readonly onAttach: (files: readonly AttachmentMeta[]) => void
   readonly onPromptChange: (prompt: string) => void
   /** Send the composer text, or the given instruction when provided (Retry also
    *  resends that message's original attachments and passes the failed bubble's
@@ -635,6 +637,7 @@ export function ExcelShell({
   onAddAttachmentPaths,
   onAddPastedImage,
   onRemoveAttachment,
+  onAttach,
   onGetSortColumns,
   onGetSheetProtection,
   onGetSheetNames,
@@ -802,6 +805,27 @@ export function ExcelShell({
   }, [])
   // the sidebar switch is a soft hide; it closes the panel when it turns off
   const aiSidebarEnabled = useAiSidebarEnabled(setIsCopilotOpen)
+  // experimental voice control hands a request to the panel from the main process
+  const sendRef = useRef(onSend)
+  sendRef.current = onSend
+  const attachRef = useRef(onAttach)
+  attachRef.current = onAttach
+  useEffect(() => {
+    const ask = (event: Event): void => {
+      const detail = (event as CustomEvent<unknown>).detail
+      const request =
+        typeof detail === 'string'
+          ? { text: detail }
+          : (detail as { text?: string; attachments?: AttachmentMeta[] } | null)
+      const text = request?.text
+      if (typeof text !== 'string' || !text.trim()) return
+      setIsCopilotOpen(true)
+      if (request?.attachments?.length) attachRef.current(request.attachments)
+      sendRef.current(text)
+    }
+    window.addEventListener('chaoffice:ask-assistant', ask)
+    return () => window.removeEventListener('chaoffice:ask-assistant', ask)
+  }, [])
   // Native listener, delegated because each ribbon tab mounts its own `.ribbon`,
   // and because React registers wheel as passive, which forbids preventDefault.
   useEffect(() => {

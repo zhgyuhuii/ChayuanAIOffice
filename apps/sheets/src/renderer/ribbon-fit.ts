@@ -51,6 +51,7 @@ function overflows(ribbon: FitRibbon): boolean {
   return ribbon.scrollWidth > ribbon.clientWidth + 1
 }
 
+
 /// Fit one band. Starts from the untouched band, so a wider window gets its
 /// metrics and labels back. The class changes and the width reads all happen
 /// before the next paint, so nothing flickers.

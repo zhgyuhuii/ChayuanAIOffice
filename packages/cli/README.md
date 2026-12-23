@@ -33,6 +33,8 @@ chaoffice render deck.pptx --out shots/ --grid [--cols 4] [--tile 320]   # plus 
 chaoffice create --type xlsx --from table.json --out book.xlsx   # 2-D array or {sheets:[{name,rows}]}; "=..." cells are formulas
 chaoffice create --type xlsx --from data.csv --out data.xlsx [--header] [--decimal ,]   # ISO dates become real dates; sep= lines are honoured
 chaoffice sheet read book.xlsx [--sheet Data] [--range A1:D20] [--formats] --json   # values, formulas, sheet features; --formats adds styles, widths, heights
+chaoffice sheet read book.xlsx --notes --json                          # every cell note: sheet, address, author, text; without --notes notes stay out of the reply
+chaoffice merge template.docx --data values.json --out filled.docx --json   # {{key}} placeholders in a .docx/.pptx/.xlsx template filled from a JSON object; lists used_keys, unused_keys, unresolved_placeholders
 chaoffice sheet apply book.xlsx --cells cells.json    # [{cell:"B2", value|formula, style?, sheet?}]
 chaoffice sheet apply book.xlsx --ops ops.json [--dry-run]   # workbook DSL: cells, formats, charts, tables, filters, conditional formats, validation, links, notes, panes, page setup, sheets (`chaoffice guide sheets`)
 chaoffice sheet check book.xlsx --json                # formula errors, missing-sheet references, broken defined names, chart ranges off the data, ### columns (suggest: set_col_width), placeholder text, existing rules; exit 0

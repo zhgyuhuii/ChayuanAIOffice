@@ -20,6 +20,7 @@ import {
 } from '@chaoffice/electron-utils/headless-export'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { FindPanel, type FindFocusRequest, type FindPanelStrings, type FindTarget } from '@chaoffice/ui'
+import { viewError, viewFlow, type ViewRequest } from '@chaoffice/ui/view-control'
 import type { Editor } from '@tiptap/core'
 import { countWords } from '../../../docs/src/renderer/word-count'
 import { TextSelection } from '@tiptap/pm/state'
@@ -52,7 +53,12 @@ import { dirOf, setImageBaseDir, VIEW_IMAGE_EVENT } from './editor/localImage'
 import { Ribbon } from './components/Ribbon'
 import { deriveAutoFileName } from './auto-file-name'
 import { modelSaveAsName, proposedSaveName } from './file-naming'
-import type { MarkdownTheme } from '../shared/markdown-theme'
+import {
+  isUserMarkdownTheme,
+  type MarkdownTheme,
+  type UserMarkdownThemeInfo,
+} from '../shared/markdown-theme'
+import { applyMarkdownTheme } from './user-theme'
 import { pageSizeInches, pageViewWidthPx, type MarkdownPageSize } from '../shared/markdown-page'
 import { ImageHostDialog } from './components/ImageHostDialog'
 import { RedactMenu } from './components/RedactMenu'
@@ -208,6 +214,10 @@ export default function App() {
   )
   // paper theme (markdown-themes.css scopes the palette on data-markdown-theme)
   const [mdTheme, setMdTheme] = useState<MarkdownTheme>('default')
+  const mdThemeRef = useRef(mdTheme)
+  mdThemeRef.current = mdTheme
+  /** themes the user added as CSS files (genoffice#3170), listed after the built-in ones */
+  const [userThemes, setUserThemes] = useState<UserMarkdownThemeInfo[]>([])
   useEffect(() => {
     window.markdownApi
       .getMarkdownTheme?.()
@@ -216,11 +226,32 @@ export default function App() {
   }, [])
   const pickMarkdownTheme = (theme: MarkdownTheme): void => {
     setMdTheme(theme)
-    // the boot path sets this once; live picks re-scope it here
-    if (theme === 'default') document.documentElement.removeAttribute('data-markdown-theme')
-    else document.documentElement.setAttribute('data-markdown-theme', theme)
+    // the boot path applies the saved theme once; live picks apply here
+    void applyMarkdownTheme(theme).then((ok) => {
+      // the theme's file vanished between listing and picking: back to the default paper
+      if (!ok && mdThemeRef.current === theme) pickMarkdownTheme('default')
+    })
     window.markdownApi.setMarkdownTheme(theme).catch(() => {})
   }
+  const pickMarkdownThemeRef = useRef(pickMarkdownTheme)
+  pickMarkdownThemeRef.current = pickMarkdownTheme
+  // the themes folder changed: re-list, and re-read the picked user theme so an edit shows at once
+  useEffect(() => {
+    const refresh = (): void => {
+      void window.markdownApi
+        .listUserThemes?.()
+        .then((themes) => {
+          setUserThemes(themes)
+          const current = mdThemeRef.current
+          if (!isUserMarkdownTheme(current)) return
+          if (themes.some((theme) => theme.id === current)) void applyMarkdownTheme(current)
+          else pickMarkdownThemeRef.current('default')
+        })
+        .catch(() => {})
+    }
+    refresh()
+    return window.markdownApi.onUserThemesChanged?.(refresh)
+  }, [])
   // page geometry (genoffice#2950): the view shows the picked sheet, the PDF exports on it
   const [mdPageSize, setMdPageSize] = useState<MarkdownPageSize>('auto')
   useEffect(() => {
@@ -1226,6 +1257,38 @@ export default function App() {
     setAiPreset((prev) => ({ text, nonce: (prev?.nonce ?? 0) + 1 }))
   }, [])
 
+  // experimental voice control hands a request to the panel from the main process
+  useEffect(() => {
+    const ask = (event: Event): void => {
+      const text = (event as CustomEvent<unknown>).detail
+      if (typeof text === 'string' && text.trim()) askSendNow(text)
+    }
+    window.addEventListener('chaoffice:ask-assistant', ask)
+    return () => window.removeEventListener('chaoffice:ask-assistant', ask)
+  }, [askSendNow])
+
+  // voice control ("scroll down", "zoom in"): the shell evaluates this hook
+  useEffect(() => {
+    ;(window as unknown as Record<string, unknown>).__chaofficeControl = (req: {
+      cmd: string
+      view?: ViewRequest
+    }) =>
+      req.cmd !== 'view' || !req.view
+        ? viewError('unsupported', 'a Markdown tab only moves its view')
+        : status !== 'ready'
+          ? { status: 'not_ready' }
+          : viewFlow(req.view, {
+              // whichever of the three panes is showing: plain text, Markdown source, the page
+              scroller: () =>
+                sourceMode
+                  ? document.querySelector<HTMLElement>('.source-editor .cm-scroller')
+                  : sourceViewOpen
+                    ? document.querySelector<HTMLElement>('.source-textarea')
+                    : scrollRef.current,
+              zoom: { now: zoom, min: MIN_ZOOM, max: MAX_ZOOM, step: ZOOM_STEP, set: setZoom },
+            })
+  })
+
   const aiDeps: MarkdownAiDeps = {
     getEditor: () => editorRef.current,
     // envelopeRef, not fmText state: a write-then-read within one AI run must
@@ -1351,6 +1414,8 @@ export default function App() {
             imageEnabled={Boolean(filePath)}
             mdTheme={mdTheme}
             onMarkdownTheme={pickMarkdownTheme}
+        userThemes={userThemes}
+        onOpenThemesFolder={() => void window.markdownApi.openUserThemesFolder?.()}
         mdPageSize={mdPageSize}
         onMarkdownPageSize={pickMarkdownPageSize}
             onInsertImage={insertImage}

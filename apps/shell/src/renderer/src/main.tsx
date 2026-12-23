@@ -10,6 +10,7 @@ import '@chaoffice/ui/ai-model-picker.css'
 import '@chaoffice/ui/dock.css'
 import '@chaoffice/ui/ai-usage.css'
 import '@chaoffice/ui/ai-skills.css'
+import 'katex/dist/katex.min.css'
 import './home.css'
 import './tabbar.css'
 // LOCAL(2026-11-19, main@b4f4499d3): ZCode-style visual language — must stay

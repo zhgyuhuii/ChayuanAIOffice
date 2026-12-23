@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { FileBadge } from './file-badge'
+import { VoiceTabButton } from './voice/shell-entry'
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactElement } from 'react'
 import type { TabsApi, TabSummary, WindowControlsApi } from '../../shared/tabs-api'
 import { TEAR_OFF_SLACK, insertionIndexForX, isBeyondBand } from '../../shared/tab-drag-geometry'
 import { notifyFilesChanged } from './file-events'
-import { FileBadge } from './file-badge'
 import { useI18n } from './locale'
 import { FILES_PANE_WIDTH, getHomeLayout, onHomeLayoutChange, setHomeLayout } from './home-layout'
 import tabIconDocx from '@chaoffice/ui/file-tiles/file-docx.svg'
@@ -756,6 +757,7 @@ export function TabBar() {
         </button>
       </div>
       <div className="tab-bar-drag-gutter" />
+      <VoiceTabButton />
       <button
         className="tab-overflow-btn"
         title={t('tabList')}

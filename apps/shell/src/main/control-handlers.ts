@@ -53,7 +53,7 @@ export function controlHandler(host: ControlHost): (req: ControlRequest) => Prom
           supported: expected ? [flagFor(expected)] : [],
         })
       }
-      return ask(tab.webContents, { cmd: 'goto', target: req.target }, host.readyTimeoutMs)
+      return askTab(tab.webContents, { cmd: 'goto', target: req.target }, host.readyTimeoutMs)
     }
     const tab = host.findTab(req.path)
     if (!tab) {
@@ -61,7 +61,7 @@ export function controlHandler(host: ControlHost): (req: ControlRequest) => Prom
         suggestion: `chaoffice open ${req.path}`,
       })
     }
-    return ask(tab.webContents, { cmd: 'selection' }, host.readyTimeoutMs)
+    return askTab(tab.webContents, { cmd: 'selection' }, host.readyTimeoutMs)
   }
 }
 
@@ -98,17 +98,18 @@ export function parseOpenPage(opts: unknown): number | undefined {
 
 /**
  * Ask an open editor view to jump to a control target (e.g. a 1-based PDF page),
- * reusing the same `window.__genofficeControl` hook as `genoffice open --page`.
+ * reusing the same `window.__chaofficeControl` hook as `chaoffice open --page`.
  */
 export async function gotoTabTarget(
   wc: WebContents,
   target: ControlTarget,
   readyTimeoutMs?: number,
 ): Promise<ControlReply> {
-  return ask(wc, { cmd: 'goto', target }, readyTimeoutMs)
+  return askTab(wc, { cmd: 'goto', target }, readyTimeoutMs)
 }
 
-async function ask(
+/** One request to an open tab's `window.__chaofficeControl`, asked again while its document is still loading. */
+export async function askTab(
   wc: WebContents,
   request: RendererControlRequest,
   readyTimeoutMs = 20_000,

@@ -36,6 +36,7 @@ import type {
 import type { UpdateUiState } from '../../shared/update-api'
 import { StoragePane } from './StoragePane'
 import { IntegrationsPane, skillUpdateDue } from './IntegrationsPane'
+import { VoiceSettingsSection } from './voice/shell-entry'
 import { FoundSkills } from './FoundSkills'
 import { McpServerSettings } from './McpServerSettings'
 import { McpManagePane } from './McpManagePane'
@@ -1465,6 +1466,7 @@ export function SettingsModal({
                     }}
                   />
                 </div>
+                <VoiceSettingsSection t={t} />
               </>
             )}
             {section === 'integrations' && (

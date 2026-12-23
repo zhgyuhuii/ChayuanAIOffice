@@ -226,6 +226,26 @@ export const TOOLS: ToolSpec[] = [
     ],
   },
   {
+    name: 'merge',
+    command: 'merge',
+    description:
+      'Fill {{key}} placeholders in a .docx, .pptx or .xlsx template with values from a JSON object and write the result to out (nested objects flatten to dotted keys; whitespace inside the braces is tolerated; a whole-cell placeholder in xlsx takes the value type). The result lists used_keys, unused_keys and unresolved_placeholders with their location (block / slide + element / sheet + cell) and reason (no_key; split_placeholder when the braces sit where a flat text match cannot reach them, such as across a line break or a block boundary; unreachable_nested inside a nested pptx group); strict makes an unresolved placeholder an error. ' +
+      GUI_OPEN,
+    positionals: [{ key: 'file', description: 'path of the template (.docx, .pptx or .xlsx)' }],
+    options: [
+      {
+        key: 'data',
+        kind: OPS_JSON,
+        typed: 'object',
+        description: 'the values as a JSON object, e.g. { "name": "Ada", "amount": 12 }',
+        required: true,
+      },
+      { key: 'out', description: 'output path (required)', required: true },
+      'force',
+      'strict',
+    ],
+  },
+  {
     name: 'docs_check',
     command: 'docs',
     verb: 'check',
@@ -240,9 +260,9 @@ export const TOOLS: ToolSpec[] = [
     verb: 'read',
     readOnly: true,
     description:
-      'Cells of one worksheet as raw values (0.25, date serials) with formulas keyed by A1 address, plus sheet features (panes, filter, charts, tables). Defaults to the active sheet and up to 500x100 cells; the result says when it truncated. stats for counts and the sheet list, formats for styling, column widths and row heights, where to list only cells of one kind.',
+      'Cells of one worksheet as raw values (0.25, date serials) with formulas keyed by A1 address, plus sheet features (panes, filter, charts, tables). Defaults to the active sheet and up to 500x100 cells; the result says when it truncated. stats for counts and the sheet list, formats for styling, column widths and row heights, where to list only cells of one kind. notes lists cell notes and threaded comments (sheet, A1 address, author, text; threads add id, parentId, date, done).',
     positionals: [{ key: 'file', description: 'path of the .xlsx' }],
-    options: ['sheet', 'range', 'cols', 'max-rows', 'where', 'stats', 'formats'],
+    options: ['sheet', 'range', 'cols', 'max-rows', 'where', 'stats', 'formats', 'notes'],
   },
   {
     name: 'sheet_apply',
@@ -284,9 +304,16 @@ export const TOOLS: ToolSpec[] = [
     verb: 'read',
     readOnly: true,
     description:
-      'Structure of a .pptx: slides s_<n> with their elements e_* (kind, text preview, EMU geometry), tables and with full the whole text and speaker notes. The ids are what slides_apply ops target; ids of edited or created elements change, so read again before a second batch. layouts lists the master layouts for addSlideWithLayout.',
+      'Structure of a .pptx: slides s_<n> with their elements e_* (kind, text preview, EMU geometry), tables and with full the whole text and speaker notes. The ids are what slides_apply ops target; ids of edited or created elements change, so read again before a second batch. layouts lists the master layouts for addSlideWithLayout. comments lists review comments (slide, slideId, authorId, idx for deleteComment, author, date, text); each page carries commentCount.',
     positionals: [{ key: 'file', description: 'path of the .pptx' }],
-    options: ['slide', 'full', 'layouts', 'max-chars'],
+    options: [
+      'slide',
+      'full',
+      'layouts',
+      'max-chars',
+      'comments',
+      { key: 'units' }, // choices validated in slides.ts unitsFlag（本地 ParamSpec 无 enum 面）
+    ],
   },
   {
     name: 'slides_apply',

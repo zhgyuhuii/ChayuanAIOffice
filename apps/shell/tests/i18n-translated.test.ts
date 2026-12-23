@@ -102,6 +102,7 @@ const SAME_AS_ENGLISH: Record<string, readonly string[]> = {
     'intgSkillsCatMarketing',
     'secChats',
     'setAiEndpoint',
+    'setGrpExperimental',
     'setSecGeneral',
     'setUnitPi',
   ],
@@ -119,7 +120,14 @@ const SAME_AS_ENGLISH: Record<string, readonly string[]> = {
     'setMcpPort',
     'zcProjFolder',
   ],
-  pt: ['appMenu', 'intgSkillsCatMarketing', 'itemCountOne', 'setAiEndpoint', 'setGrpInterface'],
+  pt: [
+    'appMenu',
+    'intgSkillsCatMarketing',
+    'itemCountOne',
+    'setAiEndpoint',
+    'setGrpInterface',
+    'setGrpExperimental',
+  ],
   it: [
     'account',
     'appMenu',

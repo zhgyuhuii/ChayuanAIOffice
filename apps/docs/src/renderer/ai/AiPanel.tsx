@@ -20,6 +20,9 @@ import type { AiCommentsAccess, AiDocExtras, AiHeaderFooterAccess } from './tool
 import { showToast } from '../components/toast-bus'
 import type { AiPageSetupAccess } from './page-setup'
 import type { AiNotesAccess } from './note-ops'
+import type { AttachmentMeta } from '../../shared/ipc'
+import type { RevisionRange } from '../editor/revisions'
+import type { ReviewEntry } from '../editor/revision-filters'
 import { createElectronTransport } from './transport'
 import { docsModelBridge } from './model-bridge'
 import { aiLangDirective, t as tModule, useI18n } from '../i18n/locale'
@@ -81,10 +84,26 @@ interface AiPanelProps {
   /** fallback numbering ids for documents created from the blank template */
   numIdFallback?: NumIds | null
   /** preset instruction pushed from the ribbon or start screen; autoRun sends it immediately */
-  preset?: { text: string; nonce: number; autoRun?: boolean } | null
+  preset?: {
+    text: string
+    nonce: number
+    autoRun?: boolean
+    attachments?: AttachmentMeta[]
+  } | null
   /** run a core-pack assistant (context menu / ribbon entry): resolved against the live selection */
   assistantRequest?: { id: string; nonce: number } | null
   /** upstream parity: the panel's own header controls flip the app's showAi state */
+  /** the document's Track Changes state (shared with the Review ribbon and status bar) */
+  trackChangesLocked?: boolean
+  /** pending revisions in the document, drives the accept-all / reject-all bar */
+  revisionCount?: number
+  onRevisions?: (action: 'accept' | 'reject') => void
+  /** the pending revisions one by one (Reviewing Pane data) for the expandable list under the bar */
+  reviewEntries?: ReviewEntry[]
+  activeReviewIndex?: number
+  onRevisionSelect?: (rev: RevisionRange) => void
+  /** one listed change: the revisions it stands for resolve together */
+  onRevisionRanges?: (action: 'accept' | 'reject', revs: RevisionRange[]) => void
   onExpand?: () => void
   onCollapse?: () => void
   /** chrome injected by the DockShell: header buttons + header drag behavior */
@@ -121,7 +140,6 @@ interface AiPanelProps {
 //  ModelSettingsPage 契约,chaoffice 命名),见 ./model-bridge.ts)
 const isChatTab = (tab: AiActiveTab): tab is string =>
   typeof tab === 'string' && tab !== 'assistant' && tab !== 'empty'
-
 // LOCAL(2026-09-21, d8201ad0): 多会话改造——本面板由「单会话 + 销毁式 newChat」改为会话池
 // (useAiConversations)+ 按会话实例化的 AiConversationBody;对话体 JSX、每会话 loop 与
 // 会话私有状态整体迁入 AiConversationBody(B 区)。上游暂无同类实现(基点 d8201ad0 无多
@@ -130,6 +148,8 @@ const isChatTab = (tab: AiActiveTab): tab is string =>
 // LOCAL(2026-09-22, d8201ad0): D12/D13 增量——历史不再是 tab:tab 行 = [会话…][助手],
 // 「🕘 历史对话」改为 actions 槽常驻图标([+][🕘])的下拉浮层 AiHistoryPopover;空会话
 // (从未发言)关闭时直接丢弃、不进历史(hook close() 内分流)。上游动向与收敛条件同上。
+const EMPTY_REVIEW: ReviewEntry[] = []
+
 export function AiPanel({
   editor,
   blocks,
@@ -153,6 +173,14 @@ export function AiPanel({
   pageSetupAccess,
   docExtras,
   notesAccess,
+
+  trackChangesLocked = false,
+  revisionCount = 0,
+  onRevisions,
+  reviewEntries = EMPTY_REVIEW,
+  activeReviewIndex = -1,
+  onRevisionSelect,
+  onRevisionRanges,
 }: AiPanelProps) {
   const { lang, t } = useI18n()
   // 知识库选库与发送前检索增强(共享选中态,与首页对话一致)——面板级(§4.5)
@@ -373,10 +401,18 @@ export function AiPanel({
 
   useEffect(() => {
     if (!preset) return
+    // into the composer first, so the run consumes them like picked files; by path,
+    // safe when the effect runs twice (adapted: shell holds one composer list via
+    // functional update — upstream's attachmentsRef lives in their single body)
+    // attachments ride the target conversation body's composer (adapted: the
+    // shell has no composer of its own — the pool's body holds it, D9)
+    const target = targetChatId()
+    const handle = target ? bodyHandlesRef.current.get(target) : undefined
+    if (preset.attachments?.length && handle) {
+      handle.addAttachmentPaths(preset.attachments.map((a) => a.path))
+    }
     if (preset.autoRun) routeRun(preset.text)
     else {
-      const target = targetChatId()
-      const handle = target ? bodyHandlesRef.current.get(target) : undefined
       if (handle) handle.setDraft(preset.text)
       else {
         pendingRunRef.current = { instruction: preset.text }
@@ -447,7 +483,6 @@ export function AiPanel({
     routeRun(instruction, display)
     conv.setActiveTab(targetChatId() ?? 'assistant')
   }
-
   // tab 行 = [会话1][会话2]…[助手](D1/D13:历史不是 tab,走 🕘 浮层)
   const aiTabs = [
     ...conv.open.map((c) => ({
@@ -507,8 +542,7 @@ export function AiPanel({
               onRestore={(chatId) => conv.restore(chatId)}
               // 单删/全删只作用于历史(未打开)会话,确认在浮层内完成(D3)
               onDelete={(chatId) => conv.removeClosed(chatId)}
-              onDeleteAll={() => conv.removeAllClosed()}
-            />
+              onDeleteAll={() => conv.removeAllClosed()}            />
           </>
         }
         chromeActions={dockChrome?.buttons}
@@ -550,6 +584,13 @@ export function AiPanel({
             transport={transportRef.current!}
             trackChanges={trackChanges}
             onToggleTrackChanges={toggleTrackChangesState}
+            trackChangesLocked={trackChangesLocked}
+            revisionCount={revisionCount}
+            onRevisions={onRevisions}
+            reviewEntries={reviewEntries}
+            activeReviewIndex={activeReviewIndex}
+            onRevisionSelect={onRevisionSelect}
+            onRevisionRanges={onRevisionRanges}
             commentsAccess={commentsAccess}
             hfAccess={hfAccess}
             pageSetupAccess={pageSetupAccess}

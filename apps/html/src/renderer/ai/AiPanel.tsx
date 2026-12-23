@@ -19,16 +19,17 @@ import {
   KbCitePreview,
   KbPickerButton,
   Markdown,
-  ModelPickerButton,
-  PanelTabs,
-  useKbAugment,
-  usePanelTab,
-  useAiConversations,
-  AiConversationsEmpty,
-  AiHistoryPopover,
-  AiTabConfirm,
-  AI_CONTINUE_INSTRUCTION,
+ModelPickerButton,
+PanelTabs,
+useKbAugment,
+usePanelTab,
+useAiConversations,
+AiConversationsEmpty,
+AiHistoryPopover,
+AiTabConfirm,
+AI_CONTINUE_INSTRUCTION,
   type AiActiveTab,
+  useAiStreamScroll,
   useChatRunQueue,
   type AiScopeQuoteData,
   type AiTokenUsageView,
@@ -1073,17 +1074,8 @@ function AiConversationBody({
       })
   }, [filePath])
 
-  useEffect(() => {
-    if (stickToBottomRef.current) {
-      chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight })
-    }
-  }, [chat, busy])
-
-  const onChatScroll = (): void => {
-    const el = chatRef.current
-    if (!el) return
-    stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48
-  }
+  // a sent query rests at the top of the stream; the reply follows unless the reader scrolls up
+  const onChatScroll = useAiStreamScroll(chatRef, stickToBottomRef, [chat, busy])
 
   /** false when nothing was started (empty text or a run already active) */
   const send = (

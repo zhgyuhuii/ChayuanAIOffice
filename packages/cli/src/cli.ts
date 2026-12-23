@@ -10,6 +10,7 @@ import { createCommand } from './commands/create'
 import { guideCommand } from './commands/guide'
 import { imageCommand } from './commands/image'
 import { mediaCommand } from './commands/media'
+import { mergeCommand } from './commands/merge'
 import { searchCommand } from './commands/search'
 import { selectionCommand } from './commands/selection'
 import { infoCommand } from './commands/info'
@@ -63,6 +64,7 @@ export function defaultRegistry(): CommandRegistry {
     .register(searchCommand)
     .register(imageCommand)
     .register(mediaCommand)
+    .register(mergeCommand)
     .register(openCommand)
     .register(selectionCommand)
     .register(capabilitiesCommand)
@@ -81,6 +83,7 @@ export interface RunOptions {
   env?: NodeJS.ProcessEnv
   registry?: CommandRegistry
   io?: RunIo
+  keepsRunning?: boolean
 }
 
 /** Runs one invocation; returns the exit code instead of exiting so tests and hosts can embed it. */
@@ -157,6 +160,7 @@ export async function runCli(argv: readonly string[], opts: RunOptions = {}): Pr
     env: opts.env ?? process.env,
     log: (m) => io.stderr(m),
     warn: (w) => warnings.push(w),
+    ...(opts.keepsRunning ? { keepsRunning: true } : {}),
   }
   const started = Date.now()
   const audit = (status: 'ok' | 'error', code: ExitCode, outputPath?: string) =>

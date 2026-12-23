@@ -780,6 +780,31 @@ describe('structural save integration', () => {
     return zip.generateAsync({ type: 'nodebuffer' })
   }
 
+  it.each([
+    { kind: 'insert-cols', index: 5, cell: 'R1', range: 'A1:B3' },
+    { kind: 'insert-rows', index: 0, cell: 'Q2', range: 'A2:B4' },
+  ] as const)('preserves table column names on $kind', async ({ kind, index, cell, range }) => {
+    const zip = await JSZip.loadAsync(await buildAnchoredFixture())
+    const sheet = 'xl/worksheets/sheet1.xml'
+    const table = 'xl/tables/table1.xml'
+    const tableXml = anchoredTable
+      .replaceAll('"T1"', '"Sales"')
+      .replace('name="a"', 'name="Q1"')
+      .replace('name="b"', 'name="Q2"')
+    zip.file(table, tableXml)
+    const formula = 'SUM(Sales[Q1])+SUM(Sales[[#Data],[Q2]])'
+    zip.file(sheet, (await zip.file(sheet)!.async('text')).replace('SUM(A1:A2)', formula + '+Q1'))
+    const mutation = await applyCellEditsToXlsx(
+      await zip.generateAsync({ type: 'nodebuffer' }),
+      [],
+      [{ sheetName: SHEET, ops: [{ kind, index, count: 1 }] }],
+    )
+    assertOnlyTouchedEntriesChanged(mutation)
+    const saved = await JSZip.loadAsync(mutation.buffer)
+    expect(await saved.file(sheet)!.async('text')).toContain(`<f>${formula}+${cell}</f>`)
+    expect(await saved.file(table)!.async('text')).toBe(tableXml.replaceAll('A1:B3', range))
+  })
+
   it('a row insert inside the table shifts table, drawing anchors, and chart refs together', async () => {
     const mutation = await applyCellEditsToXlsx(
       await buildAnchoredFixture(),
@@ -968,6 +993,30 @@ describe('axis attribute operations', () => {
     // Row 3 has no element in the fixture; it is created between rows 2 and 4.
     expect(xml).toMatch(/<row r="3" ht="24.75" customHeight="1"\/>\s*<row r="4">/)
     expect(xml).toContain('<row r="1" spans="1:4">')
+  })
+
+  it('updates a row that has customHeight without ht without mangling the attribute', () => {
+    // WPS-exported sheets often contain rows carrying only customHeight="1".
+    // This must not turn `customHeight` into the bare attribute `customHeig`.
+    const xml =
+      '<worksheet><sheetData><row r="1" customHeight="1" spans="1:4"><c r="A1"><v>1</v></c></row></sheetData></worksheet>'
+    const resized = applyStructuralOps(
+      xml,
+      [{ kind: 'set-row-size', start: 0, end: 0, size: 30 }],
+      SHEET,
+    )
+    expect(resized).toContain(
+      '<row r="1" spans="1:4" ht="30" customHeight="1"><c r="A1"><v>1</v></c></row>',
+    )
+    expect(resized).not.toContain('customHeig ')
+
+    const fitted = applyStructuralOps(
+      xml,
+      [{ kind: 'set-row-size', start: 0, end: 0, size: 20.25, fitted: true }],
+      SHEET,
+    )
+    expect(fitted).toContain('<row r="1" spans="1:4" ht="20.25"><c r="A1"><v>1</v></c></row>')
+    expect(fitted).not.toContain('customHeight')
   })
 
   it('stores a fitted row height without customHeight, as Excel does', async () => {

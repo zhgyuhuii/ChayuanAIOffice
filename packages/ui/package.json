@@ -10,6 +10,7 @@
     "./popover-dismiss": "./src/popover-dismiss.ts",
     "./ai-panel-prefs": "./src/ai-panel-prefs.ts",
     "./command-key": "./src/command-key.ts",
+    "./view-control": "./src/view-control.ts",
     "./ribbon-fit-motion": "./src/ribbon-fit-motion.ts",
     "./font-list": "./src/font-list.ts",
     "./measurement": "./src/measurement.ts",
@@ -68,6 +69,7 @@
     "@chaoffice/ai-provider": "*",
     "@chaoffice/i18n": "*",
     "@chaoffice/pptx-render": "*",
+    "katex": "^0.18.2",
     "react-dom": "^19.0.0"
   }
 }

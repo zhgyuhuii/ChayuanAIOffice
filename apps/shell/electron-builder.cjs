@@ -282,6 +282,37 @@ if (process.platform === 'win32' && !existsSync(join(__dirname, WIN_OCR_HELPER))
   }
 }
 
+// Desktop sidecar of the experimental voice control (read and operate other
+// applications). Universal on macOS so either arch package can run it. A
+// compile failure only warns: without the sidecar the voice tools for other
+// applications are simply not offered.
+const DESKTOP_SIDECAR = 'native/desktop-sidecar'
+
+function ensureDesktopSidecar() {
+  try {
+    if (process.platform === 'darwin') {
+      const out = join(__dirname, DESKTOP_SIDECAR)
+      const src = `${out}.swift`
+      const slices = ['arm64', 'x86_64'].map((arch) => {
+        const slice = `${out}.${arch}`
+        execFileSync('swiftc', ['-O', src, '-target', `${arch}-apple-macos12`, '-o', slice], {
+          stdio: 'inherit',
+        })
+        return slice
+      })
+      execFileSync('lipo', ['-create', ...slices, '-output', out], { stdio: 'inherit' })
+      for (const slice of slices) rmSync(slice, { force: true })
+    } else if (process.platform === 'win32') {
+      execFileSync(process.execPath, [join(__dirname, 'native/build-win.mjs')], {
+        stdio: 'inherit',
+      })
+    }
+  } catch (err) {
+    rmSync(join(__dirname, DESKTOP_SIDECAR), { force: true })
+    console.warn(`desktop sidecar not built, voice control ships without it: ${err}`)
+  }
+}
+
 // Dual-arch packs share one extraResources path, so the shipped helper must be
 // a lipo fat binary. A stale host-arch build (dev path above) is rebuilt in
 // place; if a universal build cannot be produced, packaging aborts — otherwise
@@ -837,6 +868,9 @@ const config = {
       from: '../../packages/pdf2docx/ocr-helper/win-ocr.exe',
       to: 'ocr/win-ocr.exe',
     },
+    // 语音控制桌面 sidecar（实验特性）：mac universal 二进制 + win exe，随包装配
+    { from: 'native/desktop-sidecar', to: 'native/desktop-sidecar' },
+    { from: 'native/desktop-sidecar.exe', to: 'native/desktop-sidecar.exe' },
     // chaoffice 命令行 (headless ChaAI Office CLI): runs on the app binary
     // with ELECTRON_RUN_AS_NODE (as the gsk CLI above already does), so the
     // RunAsNode fuse must stay enabled. Layout (Resources/cli next to wasm/,
@@ -920,7 +954,11 @@ const config = {
     // audio-input entitlement, and macOS asks for it with this text
     extendInfo: {
       NSMicrophoneUsageDescription:
-        'ChaAI Office records your narration when you record a slide show.',
+        'ChaAI Office records your narration when you record a slide show, and listens for your commands while voice control is on.',
+      // Photo Booth's library sits behind the Photos permission; without this text macOS refuses
+      // the read with no prompt
+      NSPhotoLibraryUsageDescription:
+        'ChaAI Office reads a photo another application saved to your library when you ask voice control to use it.',
     },
     notarize: true,
     artifactName: 'ChaAIOffice-${version}-${arch}.${ext}',
@@ -1073,7 +1111,11 @@ const config = {
     artifactName: 'ChaAIOffice-Setup-${version}.${ext}',
   },
   beforePack: async (context) => {
-    // 上游顺序：平台辅助/资源断言 → 通告 → 模块树 → CLI 版本门(测试契约按此断言)
+    // 上游顺序：sidecar → 通告 → 模块树 → CLI 版本门(测试契约按此断言)
+    // (ensurePlatformHelpers/assertExtraResourceSources 为上游 builder 自有机制，
+    //  本地 builder 的平台辅助编译走下方 linux/win 分支自有路径，资源断言由
+    //  assertModuleTreesPresent 承担)
+    ensureDesktopSidecar()
     ensureThirdPartyNotices()
     assertModuleTreesPresent()
     ensureCliBundleCarriesAppVersion()
