@@ -1,8 +1,8 @@
 {
   "name": "@chaoffice/shell",
   "productName": "ChaAI Office",
-  "version": "1.0.26",
-  "chaofficeUpstreamVersion": "0.14.625",
+  "version": "1.0.27",
+  "chaofficeUpstreamVersion": "0.15.259",
   "license": "Apache-2.0",
   "homepage": "https://github.com/zhgyuhuii/ChayuanAIOffice",
   "private": true,
