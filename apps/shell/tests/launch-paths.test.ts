@@ -99,17 +99,17 @@ describe('collectLaunchPaths', () => {
     const legacy = resolve('/tmp/old.rtf')
     const exists = (path: string) => path === report || path === legacy
     expect(
-      collectLaunchPaths(['genoffice', pathToFileURL(report).href], undefined, exists),
+      collectLaunchPaths(['ChaAI Office.app', pathToFileURL(report).href], undefined, exists),
     ).toEqual([report])
     expect(
-      collectLaunchPaths(['genoffice', pathToFileURL(legacy).href], undefined, exists),
+      collectLaunchPaths(['ChaAI Office.app', pathToFileURL(legacy).href], undefined, exists),
     ).toEqual([legacy])
   })
 
   it('skips a malformed file:// URL without losing the other files', () => {
     expect(
       collectLaunchPaths(
-        ['genoffice', 'file:///tmp/%zz.docx', 'file:///tmp/a%2Fb.docx', 'first.docx'],
+        ['ChaAI Office.app', 'file:///tmp/%zz.docx', 'file:///tmp/a%2Fb.docx', 'first.docx'],
         undefined,
         (path) => path === 'first.docx',
       ),

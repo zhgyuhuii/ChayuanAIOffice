@@ -48,6 +48,8 @@ const SAME_AS_ENGLISH_EVERYWHERE = new Set([
   'alipayPayLabel',
   'acWxWechat',
   'rsProtocolOss',
+  // 协议名是产品专名，各语言与英文同形（R54 #3303 随轮）
+  'setAiApiResponses',
 ])
 
 /**
