@@ -888,9 +888,32 @@ packages 层 3-way 补漏后全量测试暴露 apps/shell 同样落后于上游�
 
 ### 门禁终态
 
-（typecheck 链 0（两轮收口）/lint 0 error 36 warning（基线）/cargo 363+9 全绿/check:* 六门绿/品牌闸零新增；根测试链三轮：round1 cli 4 失败（merge 面缺失+品牌+README 契约）→ 采纳 merge+品牌化+文档面修复；round2 docs vitest 别名缺 view-control → 补；round3 见测试报告 docs/upstream-sync-r53-test.md 回填。）
+（typecheck 链 0（两轮收口）/lint 0 error 36 warning（基线）/cargo 363+9 全绿/check:* 六门绿/品牌闸零新增；根测试链三轮：round1 cli 4 失败（merge 面缺失+品牌+README 契约）→ 采纳 merge+品牌化+文档面修复；round2 docs vitest 别名缺 view-control → 补；round3 终态 **ROOT-TEST-EXIT=0** 全绿——2026-12-23 R54 轮内复跑回填。）
 
-**R53 起点=b3344ade，终点=bf8a650e9**（=upstream/main 当前）。分支链：26 pick（5 件干净直落+3 件空 pick 对账+18 件裁决）+适配 6 提交 → merge main=（待真机测试过）。
+**R53 起点=b3344ade，终点=bf8a650e9**（=upstream/main 当时）。分支链：26 pick（5 件干净直落+3 件空 pick 对账+18 件裁决）+适配 6 提交+台账回写 67e32e719 → **merge main=6bba1094b（2026-12-23，用户令真机测试前先行合并；真机测试随后补全于 docs/upstream-sync-r53-test.md）**。下轮 R54 起点=bf8a650e9。
+
+## 第五十四轮（2026-12-23，上游 bf8a650e9..6f20ab638 2 提交全吸收逐 pick，施工于 sync/r54；区间无新 tag——六段维持 1.0.27.0.15.259 待发版轮定版）
+
+> 上游 2 提交=**特性 1**（#3303 ai-provider 自定义端点新增 OpenAI Responses 协议：AI_CUSTOM_PROTOCOLS 收录/customProtocolBaseUrl 共享 openai-compatible 契约/listCustomModelsForIpc 校验面扩 AI_CUSTOM_PROTOCOLS 表/desktop-api 透传/schema+流式+一次性测试三件）+ **修复 1**（#3325 shell launch-paths 支持 desktop entry %U 传入的 file:// URL）。
+
+### 冲突与裁决
+
+| 文件 | 裁决 |
+|---|---|
+| SettingsModal.tsx（#3303 +1 行：PROTOCOL_LABEL_KEYS 收 'openai-responses'） | **Q3-① 本地赢整文件**：本地 portal 版+本地模型设置面（ModelSettingsPage）无上游 PROTOCOL_LABEL_KEYS；本地 AiWireProtocol 线协议族已含 openai-responses（含中文描述 model-settings-strings）——上游 UI 意图本地架构已覆盖，无死代码织入 |
+| launch-paths.test.ts（#3325 新增 2 测试） | 干净 pick 后适配：argv 占位 'genoffice'→'ChaAI Office.app'（同文件既有夹具惯例） |
+
+其余 10 文件与上游**逐字节一致**（内容级 diff 对账）。适配 1 提交（26432c486）：品牌占位+i18n 同形词登记 setAiApiResponses（各语言同产品专名，SAME_AS_ENGLISH_EVERYWHERE 收录，i18n-translated 93 绿）。
+
+### 随轮本地修复
+
+- **docs 手动首存接入延迟落盘共识族**（fd819b21f，2026-12-23 用户报告「新建文档点保存直接保存了」）：saveOnce 首存分支 auto=false 走 saveDocxAs 弹框预填派生名；auto=true（create_document 标题草稿/ai-docs-run-done/writeRecoveryCopy）保持静默 save-new；close-guard 取消即停不循环；file-naming 测试适配+新增两条规则覆盖。考古定论=save-new 静默自初始导入即在、非合并洗损，4327d4de8 共识收编时 docs 漏网。真机双验 PASS（docs/upstream-sync-r53-test.md 阶段 2）。
+
+### 门禁终态
+
+typecheck 链 0 / lint 0 error（38 warning=R53 尾部漂移，本轮触碰文件定向 0）/ 根测试链 ROOT-TEST-EXIT=0 / check:* 八门绿 / 品牌 grep 区间内仅测试占位一处已品牌化 / build:all EXIT=0。真机冒烟=chayuan-smoke 九编辑器（报告 docs/upstream-sync-r53-test.md）：docs 首存弹框+原位回环 PASS、markdown 原位回环 PASS、白板/导图/演稿/pdf 渲染 PASS、AI 面板挂载 PASS、13 张截图审查。
+
+**R54 起点=bf8a650e9，终点=6f20ab638**（=upstream/main 当前）。分支链：2 pick（SettingsModal 一处 Q3-①）+适配 1+docs 修复 1+台账/报告随轮 → merge main=（本提交随批）。下轮 R55 起点=6f20ab638。
 
 
 ### R52 修复轮（2026-12-19，69092cd74 + e5ce2c2d7；真机测试报告 docs/upstream-sync-r52-test.md 已回填）

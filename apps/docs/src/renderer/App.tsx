@@ -9029,9 +9029,11 @@ export function App() {
     const offSave = window.desktop.onCloseSaveRequest?.(() => {
       // Closing must not report success while edits are still unpersisted, so a
       // save that raced with typing is retried until the file catches up.
-      // save(false) never prompts — a pathless first save lands silently in the
-      // default folder — so retrying is always safe; reporting "persisted" just
-      // because the snapshot had no path yet would close over mid-save edits.
+      // A pathless first save opens the Save As dialog (manual first saves ask
+      // where the file lives); a cancelled dialog returns false and ends the
+      // flow without retrying, so no dialog loops — the window simply stays
+      // open. Reporting "persisted" just because the snapshot had no path yet
+      // would close over mid-save edits.
       void saveUntilPersisted({
         save: () => save(false),
         wasIncomplete: () => saveIncompleteRef.current,
